@@ -2,8 +2,6 @@
 // Disable error reporting to prevent leaking credentials
 error_reporting(0);
 ini_set('display_errors', 0);
-// Disable mysqli exceptions (use error codes instead)
-mysqli_report(MYSQLI_REPORT_OFF);
 
 // DATABASE CREDENTIALS
 // -------------------------------------------------------------------------
@@ -21,7 +19,7 @@ if (strpos($hostname, 'aptitude') !== false || strpos($hostname, 'cattle') !== f
     // LOCAL CONFIGURATION (For your Mac)
     $host = 'localhost';
     $user = 'root'; // Standard MAMP/XAMPP user
-    $pass = 'root'; // Standard MAMP/XAMPP password
+    $pass = 'wrongpass'; // TEMPORARY: Testing security - should output generic error
     $db_name = 'cse442_2026_spring_team_b_db'; // Make sure you created this locally!
     $env_label = "Local";
 }

@@ -1,0 +1,161 @@
+import { useState, useEffect } from 'react'
+import './Login.css'
+import illustrationImage from '../assets/login-illustration.png'
+
+function Login() {
+  const [formData, setFormData] = useState({
+    email: '',
+    password: ''
+  })
+  const [showPassword, setShowPassword] = useState(false)
+  const [error, setError] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
+
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth <= 768)
+    }
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [])
+
+  const handleChange = (e) => {
+    const { name, value } = e.target
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }))
+    if (error) setError('')
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+    setIsLoading(true)
+
+    // TODO: Replace with actual API call
+    try {
+      await new Promise(resolve => setTimeout(resolve, 1000))
+      console.log('Login attempt:', formData)
+      // TODO: Handle successful login
+      alert('Login functionality will be connected to backend API')
+    } catch (err) {
+      setError('Login failed. Please check your credentials.')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  return (
+    <div className="login-container">
+      <div className="login-wrapper">
+        {/* Mobile Background Illustration */}
+        <div className="mobile-illustration-background">
+          <img 
+            src={illustrationImage} 
+            alt="Login illustration background" 
+            className="mobile-illustration-image"
+          />
+        </div>
+
+        {/* Left Panel - Login Form */}
+        <div className="login-form-panel">
+          <div className="login-content">
+            <h1 className="login-title">Welcome back!</h1>
+            <p className="login-subtitle">Enter your Credentials to access your account</p>
+
+            <form onSubmit={handleSubmit} className="login-form">
+              {error && (
+                <div className="error-message" role="alert">
+                  {error}
+                </div>
+              )}
+
+              <div className="form-group">
+                <label htmlFor="email">Email address</label>
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  required
+                  autoComplete="email"
+                  placeholder={isMobile ? "input email address" : "Enter your email"}
+                  className="form-input"
+                />
+              </div>
+
+              <div className="form-group">
+                <div className="password-label-row">
+                  <label htmlFor="password">Password</label>
+                  <a href="#forgot" className="forgot-password-link">Forgot password?</a>
+                </div>
+                <div className="password-input-wrapper">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    id="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    required
+                    autoComplete="current-password"
+                    placeholder={isMobile ? "input your password" : "Enter your password"}
+                    className="form-input password-input"
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? (
+                      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M10 3C5 3 1.73 7.11 1 10c.73 2.89 4 7 9 7s8.27-4.11 9-7c-.73-2.89-4-7-9-7zM10 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" fill="currentColor"/>
+                        <path d="M2 2l16 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                      </svg>
+                    ) : (
+                      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M10 3C5 3 1.73 7.11 1 10c.73 2.89 4 7 9 7s8.27-4.11 9-7c-.73-2.89-4-7-9-7zM10 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" fill="currentColor"/>
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <button 
+                type="submit" 
+                className="login-button"
+                disabled={isLoading}
+              >
+                {isLoading ? 'Logging in...' : 'Login'}
+              </button>
+            </form>
+
+            <div className="signup-link">
+              <span className="signup-text-desktop">Don't have an account? </span>
+              <span className="signup-text-mobile">You don't have an account? </span>
+              <a href="#signup">Sign up</a>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Panel - Illustration (Desktop only) */}
+        <div className="login-illustration-panel">
+          <div className="illustration-content">
+            {/* Custom illustration image */}
+            <img 
+              src={illustrationImage} 
+              alt="Login illustration" 
+              className="illustration-image"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default Login
