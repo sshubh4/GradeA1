@@ -2,16 +2,22 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Login from './pages/Login'
 import Home from './pages/Home'
 import HomePage from './pages/HomePage'
+import ForgetPassword from './pages/ForgetPassword'
 import './App.css'
+
+// Match Vite base (e.g. /CSE442/2026-Spring/cse-442b/) – basename must not have trailing slash
+const basename = (import.meta.env.BASE_URL || '/').replace(/\/$/, '')
 
 function App() {
   return (
-    <Router basename="/CSE442/2026-Spring/cse-442b">
+    <Router basename={basename}>
       <Routes>
-        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/" element={<Navigate to="/home" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/home" element={<Home />} />
         <Route path="/homepage" element={<HomePage />} />
+        <Route path="/forget-password" element={<ForgetPassword />} />
+        <Route path="*" element={<Navigate to="/home" replace />} />
       </Routes>
     </Router>
   )
