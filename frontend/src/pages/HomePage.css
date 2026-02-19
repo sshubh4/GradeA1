@@ -1,0 +1,148 @@
+.homepage-root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  color: #0b2540;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--primary);
+  color: var(--nav-foreground);
+  padding: 14px 28px;
+}
+.topbar .brand {
+  font-weight: 700;
+  font-size: 20px;
+}
+.topbar .navlinks {
+  display: flex;
+  gap: 18px;
+  opacity: 0.95;
+  margin-left: 18px;
+}
+.topbar .navlinks a {
+  color: var(--nav-foreground);
+  text-decoration: none;
+  font-size: 14px;
+}
+.topbar .logout {
+  background: var(--surface);
+  color: var(--primary);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 28px auto;
+  padding: 0 20px 80px;
+}
+
+.page-inner {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 28px;
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 28px;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+  position: relative;
+}
+
+.main-column {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+}
+
+.stress-forecast h2 {
+  margin: 0 0 12px 0;
+}
+.week-markers {
+  display: flex;
+  gap: 18px;
+  padding: 12px 0 18px;
+}
+.marker { text-align: center; width: 40px }
+.marker .dot { width: 18px; height: 18px; background: linear-gradient(180deg,var(--accent-start),var(--accent-end)); border-radius: 50%; margin: 0 auto 8px }
+.marker .label { font-size: 12px; color: var(--muted) }
+
+.load-row { display:flex; align-items:center; gap:12px }
+.load-label { font-size: 14px; color: var(--muted) }
+.load-bar { flex:1; background: #f3f5f7; height: 12px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border) }
+.load-fill { height:100%; width:62%; background: linear-gradient(90deg,var(--accent-start),var(--accent-end)) }
+
+.section-title { text-align:left; margin: 8px 0 0; color: #0b2540 }
+.section-header { display:flex; align-items:center; justify-content:space-between }
+.add-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--nav-foreground);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow: 0 6px 18px rgba(11,37,64,0.08);
+  border: none;
+}
+.courses { display:flex; flex-direction:column; gap:12px }
+.course-card { display:flex; align-items:center; justify-content:space-between; position: relative }
+.course-left { text-align:left; flex: 1; min-width: 0 }
+.course-action { margin-left: 18px; display:flex; align-items:center; justify-content:flex-end; min-width: 110px }
+.course-code { font-weight:700; margin-bottom:6px }
+.course-title { color: #4b5563; margin-bottom:6px }
+.course-next { color: #9aa3ad; font-size: 13px; margin-bottom:10px }
+.course-progress { display:flex; flex-direction:column; gap:8px }
+.progress-label { font-size:13px; color:var(--muted) }
+.progress-row { display:flex; align-items:center; gap:16px }
+.progress-bar { flex:1; background: #f3f5f7; height:12px; border-radius:12px; overflow:hidden; border: 1px solid var(--border) }
+.progress-fill { height:100%; background: linear-gradient(90deg,var(--accent-start),var(--accent-end)) }
+.progress-percent { width:48px; text-align:right; color:#0b2540 }
+.view-btn { background: #0b3357; color: #fff; border: none; padding:8px 14px; border-radius:8px; min-width:84px; z-index: 5; display:inline-flex; align-items:center; gap:8px; font-weight:600 }
+.view-btn svg { margin-left:0; display:block }
+
+/* Override generic .card button rules from App.css for our view buttons */
+.page-inner .card .view-btn {
+  background: #0b3357;
+  color: #fff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+  min-width: 84px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(11,37,64,0.08);
+}
+
+
+.insight blockquote { margin: 8px 0 12px; color: #334155 }
+.insight .insight-date { color: var(--muted); font-size:13px }
+
+.sidebar { position:relative }
+.sidebar-card { position:sticky; top:24px; padding-left:18px; border-left: 1px solid var(--border) }
+.deadlines { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:12px }
+.deadline-item { display:flex; gap:12px; align-items:flex-start }
+.deadline-item .dot { width:12px; height:12px; border-radius:50%; margin-top:6px }
+.deadline-item .dot.red { background:#FB2C36 }
+.deadline-item .dot.yellow { background:#F0B100 }
+.deadline-item .dot.green { background:#10B981 }
+.deadline-info .deadline-title { font-weight:600 }
+.deadline-info .deadline-meta { color: var(--muted); font-size:13px }
+
+@media (max-width: 900px) {
+  .container { grid-template-columns: 1fr; }
+  .progress-bar { width: 220px }
+}
