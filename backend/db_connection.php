@@ -12,7 +12,6 @@ if (strpos($hostname, 'aptitude') !== false || strpos($hostname, 'cattle') !== f
     // APTITUDE/CATTLE CONFIGURATION (For UB Servers)
     $host = 'localhost';
     $user = 'murray87';
-    $pass = '50468158';
     $db_name = 'cse442_2026_spring_team_b_db';
     $env_label = "Aptitude";
 } else {

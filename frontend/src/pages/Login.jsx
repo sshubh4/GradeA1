@@ -9,6 +9,7 @@ function Login() {
   })
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const [emailError, setEmailError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
 
@@ -21,6 +22,12 @@ function Login() {
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
 
+  // Email validation function
+  const validateEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    return emailRegex.test(email)
+  }
+
   const handleChange = (e) => {
     const { name, value } = e.target
     setFormData(prev => ({
@@ -28,11 +35,32 @@ function Login() {
       [name]: value
     }))
     if (error) setError('')
+    // Clear email error when user starts typing
+    if (name === 'email' && emailError) {
+      setEmailError('')
+    }
+  }
+
+  const handleEmailBlur = (e) => {
+    const email = e.target.value
+    if (email && !validateEmail(email)) {
+      setEmailError('Please enter a valid email address')
+    } else {
+      setEmailError('')
+    }
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    setEmailError('')
+    
+    // Validate email format
+    if (!validateEmail(formData.email)) {
+      setEmailError('Please enter a valid email address')
+      return
+    }
+
     setIsLoading(true)
 
     // TODO: Replace with actual API call
@@ -81,11 +109,18 @@ function Login() {
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
+                  onBlur={handleEmailBlur}
                   required
                   autoComplete="email"
                   placeholder={isMobile ? "input email address" : "Enter your email"}
-                  className="form-input"
+                  className={`form-input ${emailError ? 'input-error' : ''}`}
+                  maxLength={255}
                 />
+                {emailError && (
+                  <div className="field-error-message" role="alert">
+                    {emailError}
+                  </div>
+                )}
               </div>
 
               <div className="form-group">
