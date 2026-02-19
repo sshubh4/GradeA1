@@ -1,9 +1,10 @@
 /* Main Container */
 .login-container {
   min-height: 100vh;
+  height: 100vh;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: stretch; /* Stretch to fill height */
+  justify-content: stretch; /* Stretch to fill width */
   background: #2c2c2c; /* Dark grey background */
   padding: 0;
   margin: 0;
@@ -13,13 +14,11 @@
 .login-wrapper {
   display: flex;
   width: 100%;
-  max-width: 1200px;
-  height: 100vh;
-  max-height: 800px;
+  height: 100vh; /* Full viewport height */
   background: white;
   border-radius: 0;
   overflow: hidden;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  box-shadow: none; /* Remove shadow for edge-to-edge */
 }
 
 /* Left Panel - Login Form */
