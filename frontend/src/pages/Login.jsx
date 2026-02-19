@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import './Login.css'
 import illustrationImage from '../assets/login-illustration.png'
 
@@ -37,16 +38,18 @@ function Login() {
 
     // TODO: Replace with actual API call
     try {
-      await new Promise(resolve => setTimeout(resolve, 1000))
+      await new Promise(resolve => setTimeout(resolve, 800))
       console.log('Login attempt:', formData)
-      // TODO: Handle successful login
-      alert('Login functionality will be connected to backend API')
+      // On success, navigate to the visual homepage
+      navigate('/homepage')
     } catch (err) {
       setError('Login failed. Please check your credentials.')
     } finally {
       setIsLoading(false)
     }
   }
+
+  const navigate = useNavigate()
 
   return (
     <div className="login-container">
