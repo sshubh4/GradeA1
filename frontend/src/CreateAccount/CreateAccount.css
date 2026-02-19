@@ -1,74 +1,46 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import './CreateAccount.css';
+/* --- Desktop Styles (Default) --- */
+.auth-container {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+}
 
-const CreateAccount = () => {
-  const [formData, setFormData] = useState({
-    username: '',
-    email: '',
-    password: '',
-    confirmPassword: ''
-  });
-  const navigate = useNavigate();
+.form-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 40px;
+}
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    // Trim logic for Test 2
-    const emailToTest = formData.email.trim();
-    
-    // Strict Case-Sensitivity Check for Test 1
-    if (formData.password !== formData.confirmPassword) {
-      alert("Passwords must match exactly (case-sensitive)!");
-      return;
-    }
+.image-section {
+  flex: 1;
+  background-color: #0047AB; /* Figma Blue */
+  background-image: url('../../assets/auth-bg.jpg');
+  background-size: cover;
+  background-position: center;
+}
 
-    // Email Regex allowing '+' for Test 2
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(emailToTest)) {
-      alert("Please enter a valid email address.");
-      return;
-    }
+.signup-btn {
+  height: 44px; /* Mobile Touch Target */
+  width: 100%;
+  background-color: #0047AB;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-top: 20px;
+}
 
-    console.log("Form Submitted", formData);
-    // Successful Redirect for Test 3
-    navigate('/login');
-  };
-
-  return (
-    <div className="auth-container">
-      <div className="form-section">
-        <h1>Get Started Now</h1>
-        <form onSubmit={handleSubmit}>
-          <input 
-            type="text" 
-            placeholder="Username" 
-            required 
-            onChange={(e) => setFormData({...formData, username: e.target.value})}
-          />
-          <input 
-            type="email" 
-            placeholder="Email" 
-            required 
-            onChange={(e) => setFormData({...formData, email: e.target.value})}
-          />
-          <input 
-            type="password" 
-            placeholder="Password" 
-            required 
-            onChange={(e) => setFormData({...formData, password: e.target.value})}
-          />
-          <input 
-            type="password" 
-            placeholder="Confirm Password" 
-            required 
-            onChange={(e) => setFormData({...formData, confirmPassword: e.target.value})}
-          />
-          <button type="submit" className="signup-btn">Sign Up</button>
-        </form>
-      </div>
-      <div className="image-section"></div>
-    </div>
-  );
-};
-
-export default CreateAccount;
+/* --- Mobile Styles (Alex's Requirement) --- */
+@media (max-width: 768px) {
+  .image-section {
+    display: none; /* Hide side image for Test 3 */
+  }
+  
+  .form-section {
+    width: 100%;
+    padding: 20px;
+  }
+}
