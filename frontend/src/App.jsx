@@ -1,7 +1,9 @@
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { useState } from 'react'
+import ForgetPassword from './pages/ForgetPassword'
 import './App.css'
 
-function App() {
+function Home() {
   const [count, setCount] = useState(0)
 
   return (
@@ -26,6 +28,22 @@ function App() {
         </div>
       </header>
     </div>
+  )
+}
+
+// Match Vite base (e.g. /CSE442/2026-Spring/cse-442b/) – basename must not have trailing slash
+const basename = (import.meta.env.BASE_URL || '/').replace(/\/$/, '')
+
+function App() {
+  return (
+    <Router basename={basename}>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/forget-password" element={<ForgetPassword />} />
+        <Route path="/forgot-password" element={<ForgetPassword />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Router>
   )
 }
 
