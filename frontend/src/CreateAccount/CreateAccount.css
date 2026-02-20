@@ -1,0 +1,46 @@
+/* --- Desktop Styles (Default) --- */
+.auth-container {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+}
+
+.form-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 40px;
+}
+
+.image-section {
+  flex: 1;
+  background-color: #0047AB; /* Figma Blue */
+  background-image: url('../../assets/auth-bg.jpg');
+  background-size: cover;
+  background-position: center;
+}
+
+.signup-btn {
+  height: 44px; /* Mobile Touch Target */
+  width: 100%;
+  background-color: #0047AB;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-top: 20px;
+}
+
+/* --- Mobile Styles (Alex's Requirement) --- */
+@media (max-width: 768px) {
+  .image-section {
+    display: none; /* Hide side image for Test 3 */
+  }
+  
+  .form-section {
+    width: 100%;
+    padding: 20px;
+  }
+}
