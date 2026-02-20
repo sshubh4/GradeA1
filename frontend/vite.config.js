@@ -8,5 +8,6 @@ export default defineConfig({
     outDir: 'dist',
     assetsDir: 'assets',
   },
-  base: '/CSE442/2026-Spring/cse-442b/',
+  base: '/CSE442/2026-Spring/cse-442b/homepage/',
 })
+

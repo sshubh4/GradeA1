@@ -1,5 +1,7 @@
 import React from 'react'
+import { useNavigate } from 'react-router-dom'
 import './HomePage.css'
+import insightImage from '../assets/image.png'
 
 const courses = [
   { id: 1, code: 'CSE 442', title: 'Database Systems', next: 'Tomorrow, 10:00 AM', progress: 68 },
@@ -16,23 +18,60 @@ const deadlines = [
 ]
 
 export default function HomePage() {
+  const navigate = useNavigate()
+
+  const handleLogout = () => {
+    navigate('/login')
+  }
+
   return (
     <div className="homepage-root">
       <header className="topbar">
         <div className="brand">Wellness Hub</div>
         <nav className="navlinks">
-          <a>My Performance</a>
-          <a>Settings</a>
-          <a>Piazza</a>
-          <a>Schedule Upload</a>
+          <button className="nav-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            My Performance
+          </button>
+          <button className="nav-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/>
+              <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+            Settings
+          </button>
+          <button className="nav-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
+              <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+            Piazza
+          </button>
+          <button className="nav-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
+              <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+            Schedule Upload
+          </button>
         </nav>
-        <div className="logout">Logout</div>
+        <button className="logout-btn" onClick={handleLogout}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M16 17l5-5-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M21 12H9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          Logout
+        </button>
       </header>
 
       <main className="container">
         <div className="page-inner">
           <section className="main-column">
-          <div className="card stress-forecast">
+          <button type="button" className="card stress-forecast clickable-tile">
             <h2>Weekly Stress Forecast</h2>
             <div className="week-markers">
               {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
@@ -44,11 +83,17 @@ export default function HomePage() {
             </div>
             <div className="load-row">
               <div className="load-label">Load:</div>
-              <div className="load-bar">
-                <div className="load-fill" />
+              <div className="load-bar-wrapper">
+                <div className="load-bar">
+                  <div className="load-fill" />
+                </div>
+                <div className="load-labels">
+                  <span className="load-low">Low</span>
+                  <span className="load-high">High</span>
+                </div>
               </div>
             </div>
-          </div>
+          </button>
 
           <div className="section-header">
             <h3 className="section-title">Current Courses</h3>
@@ -56,7 +101,7 @@ export default function HomePage() {
           </div>
           <div className="courses">
             {courses.map((c) => (
-              <div className="card course-card" key={c.id}>
+              <button type="button" className="card course-card clickable-tile" key={c.id}>
                 <div className="course-left">
                   <div className="course-code">{c.code}</div>
                   <div className="course-title">{c.title}</div>
@@ -72,20 +117,23 @@ export default function HomePage() {
                   </div>
                 </div>
                 <div className="course-action">
-                  <button className="view-btn" aria-label={`View ${c.code}`}>
+                  <span className="view-btn">
                     <span>View</span>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-                      <path d="M5 12h14" stroke="#e0e0ea" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                      <path d="M13 5l7 7-7 7" stroke="#e1e1eca7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M13 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                  </button>
+                  </span>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
 
           <div className="card insight">
-            <h4>Daily Insight</h4>
+            <h4 className="insight-title">
+              <img src={insightImage} alt="Daily Insight" className="insight-icon" />
+              Daily Insight
+            </h4>
             <blockquote>
               "Balance is not something you find, it's something you create. Take time today to focus on what truly matters."
             </blockquote>
@@ -102,7 +150,14 @@ export default function HomePage() {
                   <span className={`dot ${d.color}`} />
                   <div className="deadline-info">
                     <div className="deadline-title">{d.title}</div>
-                    <div className="deadline-meta">{d.course} · {d.date}</div>
+                    <div className="deadline-course">{d.course}</div>
+                    <div className="deadline-date">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.5"/>
+                        <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                      </svg>
+                      <span>{d.date}</span>
+                    </div>
                   </div>
                 </li>
               ))}

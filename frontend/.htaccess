@@ -3,7 +3,7 @@
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteBase /CSE442/2026-Spring/cse-442b/
+  RewriteBase /CSE442/2026-Spring/cse-442b/homepage/
   
   # Don't rewrite files or directories
   RewriteCond %{REQUEST_FILENAME} !-f
