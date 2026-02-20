@@ -67,7 +67,13 @@ function Login() {
     setIsLoading(true)
 
     try {
-      const response = await fetch('/CSE442/2026-Spring/cse-442b/backend/api/login.php', {
+      // Local dev: use PHP server on port 8000
+      // Production: use relative path (works on Aptitude/Cattle)
+      const apiUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+        ? 'http://localhost:8000/backend/api/login.php'
+        : '/CSE442/2026-Spring/cse-442b/backend/api/login.php'
+      
+      const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -79,6 +85,14 @@ function Login() {
         })
       })
 
+      // Check if response is ok before parsing JSON
+      if (!response.ok) {
+        const errorText = await response.text()
+        console.error('Login API error:', response.status, errorText)
+        setError('Login failed. Please check your credentials.')
+        return
+      }
+
       const data = await response.json()
 
       if (data.success) {
@@ -87,7 +101,7 @@ function Login() {
         setLoginSuccessPopup(displayName)
         setTimeout(() => {
           setLoginSuccessPopup(null)
-          navigate('/home')
+          navigate('/homepage')
         }, 1500)
       } else {
         // Login failed - show error message
@@ -95,7 +109,8 @@ function Login() {
       }
     } catch (err) {
       // Network error or other exception
-      setError('Login failed. Please check your connection and try again.')
+      console.error('Login error:', err)
+      setError(`Login failed: ${err.message}. Make sure PHP server is running on port 8000.`)
     } finally {
       setIsLoading(false)
     }
