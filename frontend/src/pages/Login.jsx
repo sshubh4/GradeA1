@@ -4,6 +4,7 @@ import './Login.css'
 import illustrationImage from '../assets/login-illustration.png'
 
 function Login() {
+  const navigate = useNavigate()
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -12,6 +13,7 @@ function Login() {
   const [error, setError] = useState('')
   const [emailError, setEmailError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [loginSuccessPopup, setLoginSuccessPopup] = useState(null)
   const [isMobile, setIsMobile] = useState(false)
 
   useEffect(() => {
@@ -64,23 +66,63 @@ function Login() {
 
     setIsLoading(true)
 
-    // TODO: Replace with actual API call
     try {
-      await new Promise(resolve => setTimeout(resolve, 800))
-      console.log('Login attempt:', formData)
-      // On success, navigate to the visual homepage
-      navigate('/homepage')
+      // Local dev: use PHP server on port 8000
+      // Production: use relative path (works on Aptitude/Cattle)
+      const apiUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+        ? 'http://localhost:8000/backend/api/login.php'
+        : '/CSE442/2026-Spring/cse-442b/backend/api/login.php'
+      
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include', // Important for cookies
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password
+        })
+      })
+
+      // Check if response is ok before parsing JSON
+      if (!response.ok) {
+        const errorText = await response.text()
+        console.error('Login API error:', response.status, errorText)
+        setError('Login failed. Please check your credentials.')
+        return
+      }
+
+      const data = await response.json()
+
+      if (data.success) {
+        // Login successful - show popup, then redirect to home page
+        const displayName = data.user?.username || data.user?.email || formData.email
+        setLoginSuccessPopup(displayName)
+        setTimeout(() => {
+          setLoginSuccessPopup(null)
+          navigate('/homepage')
+        }, 1500)
+      } else {
+        // Login failed - show error message
+        setError(data.message || 'Login failed. Please check your credentials.')
+      }
     } catch (err) {
-      setError('Login failed. Please check your credentials.')
+      // Network error or other exception
+      console.error('Login error:', err)
+      setError(`Login failed: ${err.message}. Make sure PHP server is running on port 8000.`)
     } finally {
       setIsLoading(false)
     }
   }
 
-  const navigate = useNavigate()
-
   return (
     <div className="login-container">
+      {loginSuccessPopup && (
+        <div className="login-success-popup" role="alert">
+          {loginSuccessPopup} logged in
+        </div>
+      )}
       <div className="login-wrapper">
         {/* Mobile Background Illustration */}
         <div className="mobile-illustration-background">

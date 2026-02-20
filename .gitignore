@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build output
+frontend/dist/
+dist/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Logs and env
+*.log
+.env
+.env.local
+.env.*.local
+
+# PHP (if you add Composer later)
+vendor/
+
+# Optional: uncomment if you want to ignore local config with credentials
+# backend/config.local.php
