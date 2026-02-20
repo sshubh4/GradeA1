@@ -1,15 +1,19 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import './Login.css'
 import illustrationImage from '../assets/login-illustration.png'
 
 function Login() {
+  const navigate = useNavigate()
   const [formData, setFormData] = useState({
     email: '',
     password: ''
   })
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const [emailError, setEmailError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [loginSuccessPopup, setLoginSuccessPopup] = useState(null)
   const [isMobile, setIsMobile] = useState(false)
 
   useEffect(() => {
@@ -21,6 +25,12 @@ function Login() {
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
 
+  // Email validation function
+  const validateEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    return emailRegex.test(email)
+  }
+
   const handleChange = (e) => {
     const { name, value } = e.target
     setFormData(prev => ({
@@ -28,21 +38,79 @@ function Login() {
       [name]: value
     }))
     if (error) setError('')
+    // Clear email error when user starts typing
+    if (name === 'email' && emailError) {
+      setEmailError('')
+    }
+  }
+
+  const handleEmailBlur = (e) => {
+    const email = e.target.value
+    if (email && !validateEmail(email)) {
+      setEmailError('Please enter a valid email address')
+    } else {
+      setEmailError('')
+    }
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    setEmailError('')
+    
+    // Validate email format
+    if (!validateEmail(formData.email)) {
+      setEmailError('Please enter a valid email address')
+      return
+    }
+
     setIsLoading(true)
 
-    // TODO: Replace with actual API call
     try {
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      console.log('Login attempt:', formData)
-      // TODO: Handle successful login
-      alert('Login functionality will be connected to backend API')
+      // Local dev: use PHP server on port 8000
+      // Production: use relative path (works on Aptitude/Cattle)
+      const apiUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+        ? 'http://localhost:8000/backend/api/login.php'
+        : '/CSE442/2026-Spring/cse-442b/backend/api/login.php'
+      
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include', // Important for cookies
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password
+        })
+      })
+
+      // Check if response is ok before parsing JSON
+      if (!response.ok) {
+        const errorText = await response.text()
+        console.error('Login API error:', response.status, errorText)
+        setError('Login failed. Please check your credentials.')
+        return
+      }
+
+      const data = await response.json()
+
+      if (data.success) {
+        // Login successful - show popup, then redirect to home page
+        const displayName = data.user?.username || data.user?.email || formData.email
+        setLoginSuccessPopup(displayName)
+        setTimeout(() => {
+          setLoginSuccessPopup(null)
+          navigate('/homepage')
+        }, 1500)
+      } else {
+        // Login failed - show error message
+        setError(data.message || 'Login failed. Please check your credentials.')
+      }
     } catch (err) {
-      setError('Login failed. Please check your credentials.')
+      // Network error or other exception
+      console.error('Login error:', err)
+      setError(`Login failed: ${err.message}. Make sure PHP server is running on port 8000.`)
     } finally {
       setIsLoading(false)
     }
@@ -50,6 +118,11 @@ function Login() {
 
   return (
     <div className="login-container">
+      {loginSuccessPopup && (
+        <div className="login-success-popup" role="alert">
+          {loginSuccessPopup} logged in
+        </div>
+      )}
       <div className="login-wrapper">
         {/* Mobile Background Illustration */}
         <div className="mobile-illustration-background">
@@ -81,11 +154,18 @@ function Login() {
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
+                  onBlur={handleEmailBlur}
                   required
                   autoComplete="email"
                   placeholder={isMobile ? "input email address" : "Enter your email"}
-                  className="form-input"
+                  className={`form-input ${emailError ? 'input-error' : ''}`}
+                  maxLength={255}
                 />
+                {emailError && (
+                  <div className="field-error-message" role="alert">
+                    {emailError}
+                  </div>
+                )}
               </div>
 
               <div className="form-group">

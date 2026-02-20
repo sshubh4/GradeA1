@@ -1,11 +1,29 @@
 :root {
+  /* Typography */
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
+  /* Design tokens */
+  /* Palette (from Figma selection) */
+  --primary: #0F2C59; /* nav bar, primary brand */
+  --primary-600: #0B2748;
+  --nav-foreground: #FFFFFF;
+  --text: #1E2939; /* main dark text */
+  --muted: #6A7282; /* secondary/muted text */
+  --card-bg: #FFFFFF; /* cards */
+  --surface: #FFFFFF; /* page inner surface */
+  --page-bg: #F3F6FB; /* overall page background */
+  --border: #E5E7EB; /* light divider/border */
+  --accent-start: #0B9BB0; /* progress gradient start */
+  --accent-end: #005BBB; /* progress gradient end */
+  --radius: 12px;
+  --shadow: 0 10px 30px rgba(2, 6, 23, 0.08);
+  --container-width: 1100px;
+
   color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #005bbb;
+  color: var(--text);
+  background-color: var(--page-bg);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -15,14 +33,12 @@
 
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
   min-width: 320px;
   min-height: 100vh;
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
 }
 
 #root {
   width: 100%;
   margin: 0 auto;
-  text-align: center;
 }
