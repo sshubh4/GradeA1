@@ -6,20 +6,23 @@ import HomePage from './pages/HomePage'
 import ForgetPassword from './pages/ForgetPassword'
 import './App.css'
 
-// Match Vite base (e.g. /CSE442/2026-Spring/cse-442b/) – basename must not have trailing slash
-const basename = (import.meta.env.BASE_URL || '/').replace(/\/$/, '')
-
 function App() {
+  // Determine basename based on environment
+  // For localhost development, use empty basename
+  // For production servers (Aptitude/Cattle), use the full path
+  const isDevelopment = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  const basename = isDevelopment ? '' : '/CSE442/2026-Spring/cse-442b/homepage'
+  
   return (
     <Router basename={basename}>
       <Routes>
-        <Route path="/" element={<Navigate to="/home" replace />} />
+        <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/home" element={<Home />} />
         <Route path="/create-account" element={<CreateAccount />} />
         <Route path="/homepage" element={<HomePage />} />
         <Route path="/forget-password" element={<ForgetPassword />} />
-        <Route path="*" element={<Navigate to="/home" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>
   )
