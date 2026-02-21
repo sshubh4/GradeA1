@@ -8,7 +8,7 @@ require_once __DIR__ . '/auth_helper.php';
 
 // Handle CORS preflight requests
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    header('Access-Control-Allow-Origin: http://localhost:5173');
+    header('Access-Control-Allow-Origin: ' . get_cors_origin());
     header('Access-Control-Allow-Methods: POST, OPTIONS');
     header('Access-Control-Allow-Headers: Content-Type');
     header('Access-Control-Allow-Credentials: true');
@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 // Set CORS headers for actual requests
-header('Access-Control-Allow-Origin: http://localhost:5173');
+header('Access-Control-Allow-Origin: ' . get_cors_origin());
 header('Access-Control-Allow-Credentials: true');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
@@ -130,11 +130,14 @@ $is_secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ||
 // Set HttpOnly cookie with auth token
 // Parameters: name, value, expires, path, domain, secure, httponly
 $expires = time() + (7 * 24 * 60 * 60); // 7 days
+$cookie_path = (strpos(gethostname(), 'aptitude') !== false || strpos(gethostname(), 'cattle') !== false)
+    ? '/CSE442/2026-Spring/cse-442b/'
+    : '/'; // Localhost: use root path
 setcookie(
     'auth_token',
     $auth_token,
     $expires,
-    '/CSE442/2026-Spring/cse-442b/', // Path matching the app base path
+    $cookie_path,
     '', // Domain (empty = current domain)
     $is_secure, // Secure flag (HTTPS only)
     true // HttpOnly flag

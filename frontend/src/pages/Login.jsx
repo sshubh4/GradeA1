@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import './Login.css'
 import illustrationImage from '../assets/login-illustration.png'
 
@@ -171,7 +171,7 @@ function Login() {
               <div className="form-group">
                 <div className="password-label-row">
                   <label htmlFor="password">Password</label>
-                  <a href="#forgot" className="forgot-password-link">Forgot password?</a>
+                  <Link to="/forgot-password" className="forgot-password-link">Forgot password?</Link>
                 </div>
                 <div className="password-input-wrapper">
                   <input
@@ -217,7 +217,7 @@ function Login() {
             <div className="signup-link">
               <span className="signup-text-desktop">Don't have an account? </span>
               <span className="signup-text-mobile">You don't have an account? </span>
-              <a href="#signup">Sign up</a>
+              <Link to="/create-account">Sign up</Link>
             </div>
           </div>
         </div>

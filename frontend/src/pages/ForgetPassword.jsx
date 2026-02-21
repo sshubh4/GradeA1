@@ -1,7 +1,10 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import './ForgetPassword.css'
+import illustrationImage from '../assets/login-illustration.png'
 
 function ForgetPassword() {
+  const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -30,6 +33,9 @@ function ForgetPassword() {
 
   return (
     <div className="forget-password-container">
+      <div className="mobile-illustration-background">
+        <img src={illustrationImage} alt="" className="mobile-illustration-image" />
+      </div>
       <div className="forget-password-content">
         <div className="forget-password-form-section">
           <div className="forget-password-form-wrapper">
@@ -46,9 +52,10 @@ function ForgetPassword() {
                     name="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Input email address"
+                    placeholder="Enter your email"
                     required
                     disabled={isLoading}
+                    className="form-input"
                   />
                 </div>
                 
@@ -58,6 +65,13 @@ function ForgetPassword() {
                   disabled={isLoading}
                 >
                   {isLoading ? 'Sending...' : 'Reset'}
+                </button>
+                <button
+                  type="button"
+                  className="back-to-login-button"
+                  onClick={() => navigate('/login')}
+                >
+                  Back to Login
                 </button>
               </form>
             </>
@@ -80,11 +94,21 @@ function ForgetPassword() {
             >
               Resend Email
             </button>
+            <button
+              onClick={() => navigate('/login')}
+              className="back-to-login-button"
+            >
+              Back to Login
+            </button>
           </div>
         )}
           </div>
         </div>
-        <div className="forget-password-decorative-section"></div>
+        <div className="forget-password-illustration-panel">
+          <div className="illustration-content">
+            <img src={illustrationImage} alt="" className="illustration-image" />
+          </div>
+        </div>
       </div>
     </div>
   )
