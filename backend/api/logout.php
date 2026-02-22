@@ -44,16 +44,16 @@ $is_secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ||
               $_SERVER['SERVER_PORT'] == 443 ||
               (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
 
-// Clear the cookie by setting it to expire in the past
-setcookie(
-    'auth_token',
-    '',
-    time() - 3600, // Expire 1 hour ago
-    '/CSE442/2026-Spring/cse-442b/', // Same path as login
-    '', // Domain (empty = current domain)
-    $is_secure, // Secure flag (HTTPS only)
-    true // HttpOnly flag
-);
+// Clear the cookie by setting it to expire in the past (same path as login)
+$cookie_path = '/CSE442/2026-Spring/cse-442b/';
+setcookie('auth_token', '', [
+    'expires' => time() - 3600,
+    'path' => $cookie_path,
+    'domain' => '',
+    'secure' => $is_secure,
+    'httponly' => true,
+    'samesite' => 'Lax'
+]);
 
 // Return success response
 send_json_response([

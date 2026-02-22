@@ -9,11 +9,23 @@ const getApiBase = () =>
     ? 'http://localhost:8000/backend/api'
     : '/CSE442/2026-Spring/cse-442b/backend/api'
 
+// Demo data shown when visiting /homepage directly (no login) - no redirect
+const DEMO_COURSES = [
+  { id: 1, code: 'CSE 442', title: 'Database Systems', next: 'Tomorrow, 10:00 AM', progress: 68 },
+  { id: 2, code: 'MTH 309', title: 'Linear Algebra', next: 'Friday, 2:00 PM', progress: 75 },
+]
+const DEMO_DEADLINES = [
+  { id: 1, title: 'Database Design Project', course: 'CSE 442', date: 'Feb 8 · 11:59 PM', color: 'red' },
+  { id: 2, title: 'Linear Algebra Quiz', course: 'MTH 309', date: 'Feb 10 · 10:00 AM', color: 'yellow' },
+  { id: 3, title: 'Lab Report Submission', course: 'CSE 442', date: 'Feb 12 · 11:59 PM', color: 'green' },
+]
+
 export default function HomePage() {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [courses, setCourses] = useState([])
   const [deadlines, setDeadlines] = useState([])
+  const [username, setUsername] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -25,15 +37,30 @@ export default function HomePage() {
       fetch(`${base}/deadlines.php`, opts)
     ])
       .then(async ([coursesRes, deadlinesRes]) => {
+        // 401 = not logged in: show demo data, do NOT redirect
         if (coursesRes.status === 401 || deadlinesRes.status === 401) {
-          navigate('/login')
+          setCourses(DEMO_COURSES)
+          setDeadlines(DEMO_DEADLINES)
           return
         }
-        if (!coursesRes.ok) throw new Error('Failed to load courses')
-        if (!deadlinesRes.ok) throw new Error('Failed to load deadlines')
+        if (!coursesRes.ok) {
+          const hint = coursesRes.status === 404 ? ' (Backend not deployed?)' : coursesRes.status === 500 ? ' (DB not set up? Run seed on server)' : ''
+          throw new Error(`Failed to load courses (${coursesRes.status})${hint}`)
+        }
+        if (!deadlinesRes.ok) {
+          const hint = deadlinesRes.status === 404 ? ' (Backend not deployed?)' : deadlinesRes.status === 500 ? ' (DB not set up? Run seed on server)' : ''
+          throw new Error(`Failed to load deadlines (${deadlinesRes.status})${hint}`)
+        }
         const [coursesData, deadlinesData] = await Promise.all([coursesRes.json(), deadlinesRes.json()])
         if (coursesData.success) setCourses(coursesData.courses || [])
         if (deadlinesData.success) setDeadlines(deadlinesData.deadlines || [])
+
+        // Logged in: fetch username to display next to logout
+        const meRes = await fetch(`${base}/me.php`, opts)
+        if (meRes.ok) {
+          const meData = await meRes.json()
+          if (meData.success && meData.user) setUsername(meData.user.username)
+        }
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
@@ -104,6 +131,7 @@ export default function HomePage() {
           </button>
         </nav>
         <button className="logout-btn desktop-logout" onClick={handleLogout}>
+          {username && <span className="logout-username">{username}</span>}
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             <path d="M16 17l5-5-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -167,6 +195,7 @@ export default function HomePage() {
         </nav>
         <div className="menu-divider" />
         <button className="menu-logout" onClick={handleLogout}>
+          {username && <span className="logout-username">{username}</span>}
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
             <path d="M16 17l5-5-5-5"/>
@@ -213,6 +242,8 @@ export default function HomePage() {
           {error && <p className="homepage-error">{error}</p>}
           {loading ? (
             <p className="homepage-loading">Loading…</p>
+          ) : courses.length === 0 ? (
+            <p className="homepage-empty">No courses yet. Use + to add.</p>
           ) : (
           <div className="courses">
             {courses.map((c) => (
@@ -250,6 +281,9 @@ export default function HomePage() {
           <div className="sidebar-card">
             <h4>Upcoming Deadlines</h4>
             {!loading && (
+            deadlines.length === 0 ? (
+              <p className="homepage-empty">No upcoming deadlines.</p>
+            ) : (
             <ul className="deadlines">
               {deadlines.map((d) => (
                 <li key={d.id} className="deadline-item">
@@ -268,6 +302,7 @@ export default function HomePage() {
                 </li>
               ))}
             </ul>
+            )
             )}
           </div>
         </aside>

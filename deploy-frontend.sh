@@ -13,8 +13,8 @@ cd ..
 echo "Uploading to Aptitude (ss695@aptitude.cse.buffalo.edu)..."
 scp frontend/dist/index.html frontend/dist/.htaccess ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/
 
-# Assets skipped (use existing on server); uncomment if you change CSS/JS/images:
-# scp -r frontend/dist/assets ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/
+echo "Uploading assets..."
+scp -r frontend/dist/assets ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/
 
 echo "Creating route directories and uploading index.html (for direct URL access)..."
 ssh ss695@aptitude.cse.buffalo.edu "mkdir -p /data/web/CSE442/2026-Spring/cse-442b/homepage /data/web/CSE442/2026-Spring/cse-442b/login /data/web/CSE442/2026-Spring/cse-442b/forgot-password /data/web/CSE442/2026-Spring/cse-442b/create-account"
