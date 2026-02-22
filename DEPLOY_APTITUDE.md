@@ -1,18 +1,18 @@
 # Deploying to Aptitude (aptitude.cse.buffalo.edu)
 
 This guide covers how to deploy the Wellness Hub app so it works at:
-- **Base URL**: `https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442b/frontend/`
+- **Base URL**: `https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442b/`
 - **Direct page access**: Typing the full URL for any page should work
 
 ## URL Structure
 
 | URL | Page |
 |-----|------|
-| `.../cse-442b/frontend/` | Login (default) |
-| `.../cse-442b/frontend/login` | Login |
-| `.../cse-442b/frontend/homepage` | Homepage |
-| `.../cse-442b/frontend/forgot-password` | Forgot Password |
-| `.../cse-442b/frontend/create-account` | Create Account |
+| `.../cse-442b/` | Login (default) |
+| `.../cse-442b/login` | Login |
+| `.../cse-442b/homepage` | Homepage |
+| `.../cse-442b/forgot-password` | Forgot Password |
+| `.../cse-442b/create-account` | Create Account |
 
 ## Deployment Steps
 
@@ -36,15 +36,14 @@ On Aptitude, your project lives at:
 /path/to/cse-442b/   (document root for .../CSE442/2026-Spring/cse-442b/)
 ```
 
-**Required structure (frontend/ folder – ss695 can deploy here):**
+**Required structure (deploy to cse-442b/ root):**
 
 ```
 cse-442b/
-├── frontend/           ← deploy build output here
-│   ├── index.html      ← from frontend/dist/
-│   ├── .htaccess       ← from frontend/dist/ (enables SPA routing)
-│   └── assets/         ← from frontend/dist/assets/
-└── backend/            ← PHP API (login, courses, deadlines, etc.)
+├── index.html      ← from frontend/dist/
+├── .htaccess       ← from frontend/dist/ (enables SPA routing)
+├── assets/         ← from frontend/dist/assets/
+└── backend/        ← PHP API (login, courses, deadlines, etc.)
     ├── api/
     ├── schema/
     └── ...
@@ -73,11 +72,11 @@ chmod +x deploy-frontend.sh
 ./deploy-frontend.sh
 ```
 
-This builds the frontend and SCPs to `.../cse-442b/frontend/`.
+This builds the frontend and SCPs to `.../cse-442b/`.
 
 ### 4. Verify Apache mod_rewrite
 
-The `.htaccess` needs `mod_rewrite` enabled. On Aptitude/Cattle this is usually on. If direct URLs (e.g. `/homepage`) return 404, check with your course staff.
+The `.htaccess` needs `mod_rewrite` enabled. On Aptitude/Cattle this is usually on. If direct URLs (e.g. `/cse-442b/homepage`) return 404, check with your course staff.
 
 ### 5. Database and backend
 
@@ -88,10 +87,10 @@ The `.htaccess` needs `mod_rewrite` enabled. On Aptitude/Cattle this is usually 
 ## How it works
 
 1. **`/` or `/login`**  
-   User visits `.../frontend/` → Apache serves `index.html` → React loads → Router shows Login.
+   User visits `.../cse-442b/` → Apache serves `index.html` → React loads → Router shows Login.
 
 2. **Direct URL** (e.g. `/homepage`)  
-   User visits `.../frontend/homepage` → `.htaccess` rewrites to `index.html` → React loads → Router reads path and shows Homepage.
+   User visits `.../cse-442b/homepage` → `.htaccess` rewrites to `index.html` → React loads → Router reads path and shows Homepage.
 
 3. **In-app navigation**  
    React Router handles all client-side navigation (Login → Homepage, etc.).

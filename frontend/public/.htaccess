@@ -1,10 +1,10 @@
 # Apache configuration for React Router (SPA client-side routing)
-# Ensures direct URL access (e.g. .../frontend/homepage) serves index.html
+# Ensures direct URL access (e.g. .../cse-442b/homepage) serves index.html
 
 Options -MultiViews
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteBase /CSE442/2026-Spring/cse-442b/frontend/
+  RewriteBase /CSE442/2026-Spring/cse-442b/
   
   # Don't rewrite existing files or directories (assets, index.html, etc.)
   RewriteCond %{REQUEST_FILENAME} !-f

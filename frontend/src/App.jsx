@@ -6,10 +6,10 @@ import ForgetPassword from './pages/ForgetPassword'
 import './App.css'
 
 function App() {
-  // Basename: localhost uses ''; Aptitude uses /CSE442/2026-Spring/cse-442b/frontend
-  // App lives at: aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442b/frontend/
+  // Basename: localhost uses ''; Aptitude uses /CSE442/2026-Spring/cse-442b
+  // App lives at: aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442b/
   const isDevelopment = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-  const basename = isDevelopment ? '' : '/CSE442/2026-Spring/cse-442b/frontend'
+  const basename = isDevelopment ? '' : '/CSE442/2026-Spring/cse-442b/'
   
   return (
     <Router basename={basename}>
