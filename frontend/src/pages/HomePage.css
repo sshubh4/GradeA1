@@ -7,13 +7,18 @@
 }
 
 .homepage-loading,
-.homepage-error {
+.homepage-error,
+.homepage-empty {
   margin: 12px 0;
   color: var(--muted);
 }
 
 .homepage-error {
   color: #b91c1c;
+}
+
+.homepage-empty {
+  font-size: 0.95rem;
 }
 
 .topbar {
@@ -107,6 +112,12 @@
 }
 .topbar .logout-btn svg {
   flex-shrink: 0;
+}
+.topbar .logout-btn .logout-username {
+  margin-right: 2px;
+}
+.menu-logout .logout-username {
+  margin-right: 6px;
 }
 
 .container {

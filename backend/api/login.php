@@ -128,20 +128,19 @@ $is_secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ||
               (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
 
 // Set HttpOnly cookie with auth token
-// Parameters: name, value, expires, path, domain, secure, httponly
 $expires = time() + (7 * 24 * 60 * 60); // 7 days
 $cookie_path = (strpos(gethostname(), 'aptitude') !== false || strpos(gethostname(), 'cattle') !== false)
     ? '/CSE442/2026-Spring/cse-442b/'
     : '/'; // Localhost: use root path
-setcookie(
-    'auth_token',
-    $auth_token,
-    $expires,
-    $cookie_path,
-    '', // Domain (empty = current domain)
-    $is_secure, // Secure flag (HTTPS only)
-    true // HttpOnly flag
-);
+// PHP 7.3+ array format for SameSite (ensures cookie sent with same-site API requests)
+setcookie('auth_token', $auth_token, [
+    'expires' => $expires,
+    'path' => $cookie_path,
+    'domain' => '',
+    'secure' => $is_secure,
+    'httponly' => true,
+    'samesite' => 'Lax'
+]);
 
 // Return success response
 send_json_response([

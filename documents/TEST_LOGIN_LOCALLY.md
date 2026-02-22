@@ -73,6 +73,17 @@ php backend/scripts/create_test_user.php
 - **Email:** test@example.com
 - **Password:** testpassword123
 
+### 9. (Optional) Seed demo courses and deadlines for test user
+
+To see courses and deadlines on the homepage, seed demo data for the test user:
+
+```bash
+php backend/scripts/seed_demo_data.php test@example.com
+```
+
+- **With seed:** Homepage shows CSE 442, MTH 309, and sample deadlines.
+- **Without seed:** Homepage shows empty (no courses, no deadlines).
+
 ---
 
 ## Part 3: Start Servers
@@ -88,7 +99,7 @@ php -S localhost:8000
 
 Leave this running.
 
-### 10. Start the frontend (Terminal 2)
+### 11. Start the frontend (Terminal 2)
 
 ```bash
 cd /Users/shubhamsharma/VSCode/s26-gradea1/frontend
@@ -104,7 +115,7 @@ Leave this running.
 
 ## Part 4: Test Login
 
-### 11. Open the app
+### 12. Open the app
 
 **On localhost:** `http://localhost:5173` or `http://localhost:5173/login`
 
@@ -115,7 +126,7 @@ Leave this running.
 - **Email:** test@example.com  
 - **Password:** testpassword123  
 
-### 13. Confirm redirect
+### 14. Confirm redirect
 
 You should be redirected to the **Homepage** (Wellness Hub dashboard).
 
