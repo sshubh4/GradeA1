@@ -44,16 +44,30 @@ $is_secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ||
               $_SERVER['SERVER_PORT'] == 443 ||
               (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
 
-// Clear the cookie by setting it to expire in the past (same path as login)
-$cookie_path = '/CSE442/2026-Spring/cse-442b/';
+// Clear the cookie - must use same path as login for browser to remove it
+$cookie_path = (strpos(gethostname(), 'aptitude') !== false || strpos(gethostname(), 'cattle') !== false)
+    ? '/CSE442/2026-Spring/cse-442b/'
+    : '/';
+$expired = time() - 3600;
 setcookie('auth_token', '', [
-    'expires' => time() - 3600,
+    'expires' => $expired,
     'path' => $cookie_path,
     'domain' => '',
     'secure' => $is_secure,
     'httponly' => true,
     'samesite' => 'Lax'
 ]);
+// Also clear for broader path in case cookie was set differently
+if ($cookie_path !== '/') {
+    setcookie('auth_token', '', [
+        'expires' => $expired,
+        'path' => '/',
+        'domain' => '',
+        'secure' => $is_secure,
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+}
 
 // Return success response
 send_json_response([
