@@ -60,6 +60,11 @@
   padding: 8px;
   cursor: pointer;
 }
+.topbar .topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
 .topbar .brand {
   font-weight: 700;
   font-size: 20px;
@@ -68,7 +73,6 @@
   display: flex;
   gap: 18px;
   opacity: 0.95;
-  margin-left: 18px;
 }
 .topbar .navlinks .nav-btn {
   background: transparent;
@@ -113,11 +117,12 @@
 .topbar .logout-btn svg {
   flex-shrink: 0;
 }
-.topbar .logout-btn .logout-username {
-  margin-right: 2px;
-}
-.menu-logout .logout-username {
-  margin-right: 6px;
+.topbar .topbar-user-email {
+  font-size: 14px;
+  opacity: 0.95;
+  margin-left: auto;
+  margin-right: 12px;
+  flex-shrink: 0;
 }
 
 .container {
@@ -452,10 +457,15 @@
 }
 .menu-header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   padding: 20px;
   border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.menu-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 .menu-brand {
   font-weight: 700;
@@ -470,6 +480,13 @@
 }
 .menu-close:hover {
   opacity: 0.85;
+}
+.menu-header .menu-user-email-text {
+  display: block;
+  font-size: 14px;
+  text-decoration: underline;
+  opacity: 0.95;
+  margin-top: 12px;
 }
 .menu-nav {
   display: flex;
@@ -542,6 +559,9 @@
     display: none;
   }
   .topbar .desktop-logout {
+    display: none;
+  }
+  .topbar .topbar-user-email {
     display: none;
   }
   .mobile-logout-btn {

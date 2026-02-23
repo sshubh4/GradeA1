@@ -74,9 +74,10 @@ if ($count > 0) {
     exit(0);
 }
 
-// Insert demo courses (one course: CSE 369 for logged-in user)
+// Insert demo courses (CSE 442 and MTH 309 for test user)
 $courses = [
-    ['CSE 369', 'Introduction to Data Science', 'Tomorrow, 11:00 AM', 72],
+    ['CSE 442', 'Database Systems', 'Tomorrow, 10:00 AM', 68],
+    ['MTH 309', 'Linear Algebra', 'Friday, 2:00 PM', 75],
 ];
 
 $stmt = $conn->prepare("INSERT INTO courses (user_id, code, title, next_class, progress) VALUES (?, ?, ?, ?, ?)");
@@ -86,14 +87,14 @@ foreach ($courses as $c) {
 }
 $stmt->close();
 
-// Insert demo deadlines for CSE 369
+// Insert demo deadlines (due_date as DATETIME)
 $deadlines = [
-    ['Project Phase 1 Submission', 'CSE 369', '2026-02-22 23:59:00', 'red'],
-    ['Homework 5 Due', 'CSE 369', '2026-02-25 11:59:00', 'yellow'],
-    ['Quiz 3 - In Class', 'CSE 369', '2026-02-27 10:00:00', 'red'],
-    ['Lab 4 Report', 'CSE 369', '2026-03-01 23:59:00', 'green'],
-    ['Midterm Exam', 'CSE 369', '2026-03-05 14:00:00', 'red'],
-    ['Final Project Proposal', 'CSE 369', '2026-03-10 23:59:00', 'yellow'],
+    ['Database Design Project', 'CSE 442', '2026-02-08 23:59:00', 'red'],
+    ['Linear Algebra Quiz', 'MTH 309', '2026-02-10 10:00:00', 'yellow'],
+    ['Lab Report Submission', 'CSE 442', '2026-02-12 23:59:00', 'green'],
+    ['Problem Set 4', 'MTH 309', '2026-02-15 23:59:00', 'green'],
+    ['Final Project Proposal', 'CSE 442', '2026-02-18 23:59:00', 'red'],
+    ['Midterm Exam', 'MTH 309', '2026-02-20 14:00:00', 'red'],
 ];
 
 $stmt = $conn->prepare("INSERT INTO deadlines (user_id, title, course_code, due_date, color) VALUES (?, ?, ?, ?, ?)");
