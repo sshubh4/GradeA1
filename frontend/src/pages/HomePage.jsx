@@ -9,23 +9,12 @@ const getApiBase = () =>
     ? 'http://localhost:8000/backend/api'
     : '/CSE442/2026-Spring/cse-442b/backend/api'
 
-// Demo data shown when visiting /homepage directly (no login) - no redirect
-const DEMO_COURSES = [
-  { id: 1, code: 'CSE 442', title: 'Database Systems', next: 'Tomorrow, 10:00 AM', progress: 68 },
-  { id: 2, code: 'MTH 309', title: 'Linear Algebra', next: 'Friday, 2:00 PM', progress: 75 },
-]
-const DEMO_DEADLINES = [
-  { id: 1, title: 'Database Design Project', course: 'CSE 442', date: 'Feb 8 · 11:59 PM', color: 'red' },
-  { id: 2, title: 'Linear Algebra Quiz', course: 'MTH 309', date: 'Feb 10 · 10:00 AM', color: 'yellow' },
-  { id: 3, title: 'Lab Report Submission', course: 'CSE 442', date: 'Feb 12 · 11:59 PM', color: 'green' },
-]
-
 export default function HomePage() {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [courses, setCourses] = useState([])
   const [deadlines, setDeadlines] = useState([])
-  const [username, setUsername] = useState(null)
+  const [userEmail, setUserEmail] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -37,10 +26,9 @@ export default function HomePage() {
       fetch(`${base}/deadlines.php`, opts)
     ])
       .then(async ([coursesRes, deadlinesRes]) => {
-        // 401 = not logged in: show demo data, do NOT redirect
+        // 401 = not logged in: redirect to login
         if (coursesRes.status === 401 || deadlinesRes.status === 401) {
-          setCourses(DEMO_COURSES)
-          setDeadlines(DEMO_DEADLINES)
+          navigate('/login')
           return
         }
         if (!coursesRes.ok) {
@@ -55,11 +43,10 @@ export default function HomePage() {
         if (coursesData.success) setCourses(coursesData.courses || [])
         if (deadlinesData.success) setDeadlines(deadlinesData.deadlines || [])
 
-        // Logged in: fetch username to display next to logout
         const meRes = await fetch(`${base}/me.php`, opts)
         if (meRes.ok) {
           const meData = await meRes.json()
-          if (meData.success && meData.user) setUsername(meData.user.username)
+          if (meData.success && meData.user) setUserEmail(meData.user.email)
         }
       })
       .catch((err) => setError(err.message))
@@ -99,8 +86,9 @@ export default function HomePage() {
             <path d="M3 6h18M3 12h18M3 18h18" strokeLinecap="round"/>
           </svg>
         </button>
-        <div className="brand">Wellness Hub</div>
-        <nav className="navlinks">
+        <div className="topbar-left">
+          <div className="brand">Wellness Hub</div>
+          <nav className="navlinks">
           <button className="nav-btn">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -130,8 +118,9 @@ export default function HomePage() {
             Schedule Upload
           </button>
         </nav>
+        </div>
+        {userEmail && <span className="topbar-user-email">{userEmail}</span>}
         <button className="logout-btn desktop-logout" onClick={handleLogout}>
-          {username && <span className="logout-username">{username}</span>}
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             <path d="M16 17l5-5-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -156,12 +145,17 @@ export default function HomePage() {
           )}
           <aside className={`hamburger-menu ${menuOpen ? 'open' : ''}`}>
             <div className="menu-header">
-              <span className="menu-brand">Wellness Hub</span>
-              <button className="menu-close" onClick={closeMenu} aria-label="Close menu">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M18 6L6 18M6 6l12 12"/>
-                </svg>
-              </button>
+              <div className="menu-header-top">
+                <span className="menu-brand">Wellness Hub</span>
+                <button className="menu-close" onClick={closeMenu} aria-label="Close menu">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                  </svg>
+                </button>
+              </div>
+              {userEmail && (
+                <span className="menu-user-email-text">{userEmail}</span>
+              )}
             </div>
         <nav className="menu-nav">
           <button className="menu-nav-btn">
@@ -195,7 +189,6 @@ export default function HomePage() {
         </nav>
         <div className="menu-divider" />
         <button className="menu-logout" onClick={handleLogout}>
-          {username && <span className="logout-username">{username}</span>}
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
             <path d="M16 17l5-5-5-5"/>
