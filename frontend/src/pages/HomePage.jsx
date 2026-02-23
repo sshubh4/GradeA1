@@ -67,8 +67,10 @@ export default function HomePage() {
   }, [])
 
   const handleLogout = () => {
-    navigate('/login')
     setMenuOpen(false)
+    const base = getApiBase()
+    const logoutUrl = base.replace(/\/api\/?$/, '') + '/logout_redirect.php'
+    window.location.href = logoutUrl
   }
 
   const closeMenu = () => setMenuOpen(false)

@@ -22,8 +22,8 @@ scp backend/api/login.php backend/api/logout.php \
     backend/api/auth_helper.php \
     "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/backend/api/"
 
-# Database connection, schema, and scripts (for one-time setup)
-scp backend/db_connection.php "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/backend/"
+# Database connection, logout redirect, schema, and scripts (for one-time setup)
+scp backend/db_connection.php backend/logout_redirect.php "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/backend/"
 scp backend/schema/users.sql backend/schema/courses.sql backend/schema/deadlines.sql \
     "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/backend/schema/"
 scp backend/scripts/create_test_user.php backend/scripts/seed_demo_data.php backend/scripts/clear_seed.php \
