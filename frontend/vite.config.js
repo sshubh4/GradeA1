@@ -10,3 +10,4 @@ export default defineConfig({
   },
   base: '/CSE442/2026-Spring/cse-442b/',
 })
+

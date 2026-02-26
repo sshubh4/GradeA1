@@ -1,0 +1,10 @@
+<?php
+/**
+ * Local database password for Aptitude/Cattle.
+ * Copy to config.local.php and set your 8-digit person number.
+ * config.local.php is gitignored – never commit it.
+ *
+ * Copy: cp config.local.php.example config.local.php
+ * Edit: set $db_password = '12345678';  (your 8-digit person number)
+ */
+$db_password = '';

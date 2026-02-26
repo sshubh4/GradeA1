@@ -19,6 +19,17 @@ function get_db_connection() {
         $host = 'localhost';
         $user = 'murray87';
         $db_name = 'cse442_2026_spring_team_b_db';
+        $pass = '';
+        // Password = 8-digit person number. Use config.local.php (gitignored) or env DB_PASSWORD.
+        if (file_exists(__DIR__ . '/config.local.php')) {
+            include __DIR__ . '/config.local.php';
+            if (!empty($db_password)) {
+                $pass = $db_password;
+            }
+        }
+        if ($pass === '' && getenv('DB_PASSWORD') !== false) {
+            $pass = getenv('DB_PASSWORD');
+        }
     } else {
         // LOCAL CONFIGURATION (For Mac)
         $host = 'localhost';

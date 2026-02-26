@@ -13,6 +13,7 @@ dist/
 # IDE / editor
 .idea/
 .vscode/
+.cursor/
 *.swp
 *.swo
 *~
@@ -26,5 +27,5 @@ dist/
 # PHP (if you add Composer later)
 vendor/
 
-# Optional: uncomment if you want to ignore local config with credentials
-# backend/config.local.php
+# Local DB password (Aptitude/Cattle) – do not commit
+backend/config.local.php
