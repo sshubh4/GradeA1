@@ -7,16 +7,27 @@ require_once '../db_connection.php';
 header("Content-Type: application/json");
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: POST");
+header("Access-Control-Allow-Headers: Content-Type");
 
 // Read the JSON data from the request body
 $data = json_decode(file_get_contents("php://input"), true);
 $email = $data['email'] ?? null;
 $password = $data['password'] ?? null;
 
+// NEW: Incorporate role differentiation (instructor/student)
+$role = $data['role'] ?? 'student'; 
+
 // Validate input
 if (!$email || !$password) {
     http_response_code(400);
     echo json_encode(["message" => "Email and password are required."]);
+    exit;
+}
+
+// Ensure the role is valid per project standards
+if (!in_array($role, ['student', 'instructor'])) {
+    http_response_code(400);
+    echo json_encode(["message" => "Invalid role specified."]);
     exit;
 }
 
@@ -31,17 +42,20 @@ if ($stmt->get_result()->num_rows > 0) {
     exit;
 }
 
-// Hash password and save user
+// Hash password and save user with the designated Role
 $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
-$insertQuery = "INSERT INTO users (email, password) VALUES (?, ?)";
+$insertQuery = "INSERT INTO users (email, password, role) VALUES (?, ?, ?)";
 $stmt = $conn->prepare($insertQuery);
-$stmt->bind_param("ss", $email, $hashedPassword);
+$stmt->bind_param("sss", $email, $hashedPassword, $role);
 
 if ($stmt->execute()) {
     http_response_code(201);
-    echo json_encode(["message" => "Registration successful"]);
+    echo json_encode([
+        "message" => "Registration successful",
+        "role" => $role
+    ]);
 } else {
     http_response_code(500);
-    echo json_encode(["message" => "Server error"]);
+    echo json_encode(["message" => "Server error: Unable to create account."]);
 }
 ?>
