@@ -1,8 +1,4 @@
-# Server Setup Information
 
-Accounts on the software engineering test and prod servers are now setup and ready to go.
-
-As is the common real-world practice, this class has separate test and prod machines.
 
 You will use your **UBIT username (murray87) and password** to log in to these servers.
 
