@@ -48,6 +48,7 @@ export default function CreateCourse() {
   const [submitError, setSubmitError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [draftSavedMessage, setDraftSavedMessage] = useState(null)
+  const [showCourseCreatedPopup, setShowCourseCreatedPopup] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [userEmail, setUserEmail] = useState(null)
   const submitActionRef = useRef('continue')
@@ -194,7 +195,12 @@ export default function CreateCourse() {
       try {
         localStorage.removeItem(DRAFT_STORAGE_KEY)
       } catch (_) {}
-      navigate('/homepage')
+      setIsSubmitting(false)
+      setShowCourseCreatedPopup(true)
+      setTimeout(() => {
+        setShowCourseCreatedPopup(false)
+        navigate('/homepage')
+      }, 1500)
     } catch (err) {
       setSubmitError(err.message || 'Network error')
       setIsSubmitting(false)
@@ -338,6 +344,12 @@ export default function CreateCourse() {
           </aside>
         </>,
         document.body
+      )}
+
+      {showCourseCreatedPopup && (
+        <div className="create-course-success-popup" role="alert">
+          Course created
+        </div>
       )}
 
       <main className="create-course-main">
@@ -564,7 +576,7 @@ export default function CreateCourse() {
                     onClick={handleContinueClick}
                     disabled={isSubmitting || draftSavedMessage}
                   >
-                    {isSubmitting ? 'Submitting…' : 'Continue to Schedule'}
+                    {isSubmitting ? 'Submitting…' : 'Submit'}
                   </button>
                 </div>
               </form>
