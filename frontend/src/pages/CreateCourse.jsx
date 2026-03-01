@@ -49,7 +49,18 @@ export default function CreateCourse() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [draftSavedMessage, setDraftSavedMessage] = useState(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [userEmail, setUserEmail] = useState(null)
   const submitActionRef = useRef('continue')
+
+  useEffect(() => {
+    const base = getApiBase()
+    fetch(`${base}/me.php`, { credentials: 'include' })
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => {
+        if (data?.success && data?.user?.email) setUserEmail(data.user.email)
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     try {
@@ -249,7 +260,7 @@ export default function CreateCourse() {
             </button>
           </nav>
         </div>
-        <button type="button" className="logout-btn desktop-logout create-course-logout-btn" onClick={handleLogout}>
+        <button type="button" className="logout-btn desktop-logout" onClick={handleLogout}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             <path d="M16 17l5-5-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -257,9 +268,11 @@ export default function CreateCourse() {
           </svg>
           Logout
         </button>
-        <button className="mobile-logout-btn create-course-mobile-header-btn" onClick={handleLogout} aria-label="Next or exit">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M5 12h14M12 5l7 7-7 7"/>
+        <button type="button" className="mobile-logout-btn" onClick={handleLogout} aria-label="Logout">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <path d="M16 17l5-5-5-5"/>
+            <path d="M21 12H9"/>
           </svg>
         </button>
       </header>
@@ -275,51 +288,50 @@ export default function CreateCourse() {
                 <span className="menu-brand">Wellness Hub</span>
                 <button className="menu-close" onClick={closeMenu} aria-label="Close menu">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M18 6L6 18M6 6l12 12" />
+                    <path d="M18 6L6 18M6 6l12 12"/>
                   </svg>
                 </button>
               </div>
+              {userEmail && (
+                <span className="menu-user-email-text">{userEmail}</span>
+              )}
             </div>
             <nav className="menu-nav">
-              <button className="menu-nav-btn">
+              <button type="button" className="menu-nav-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
                 My Performance
               </button>
-              <button className="menu-nav-btn">
+              <button type="button" className="menu-nav-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
-                  <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/>
+                  <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
                 </svg>
                 Settings
               </button>
-              <button
-                className="menu-nav-btn"
-                type="button"
-                onClick={() => window.open('https://piazza.com', '_blank', 'noopener,noreferrer')}
-              >
+              <button type="button" className="menu-nav-btn" onClick={() => window.open('https://piazza.com', '_blank', 'noopener,noreferrer')}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2" />
-                  <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
+                  <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
                 </svg>
                 Piazza
               </button>
-              <button className="menu-nav-btn">
+              <button type="button" className="menu-nav-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2" />
-                  <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
+                  <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
                 </svg>
                 Schedule Upload
               </button>
             </nav>
             <div className="menu-divider" />
-            <button className="menu-logout" onClick={handleLogout}>
+            <button type="button" className="menu-logout" onClick={handleLogout}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <path d="M16 17l5-5-5-5" />
-                <path d="M21 12H9" />
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <path d="M16 17l5-5-5-5"/>
+                <path d="M21 12H9"/>
               </svg>
               Logout
             </button>
@@ -344,67 +356,6 @@ export default function CreateCourse() {
         </div>
 
         <div className="create-course-layout">
-          <aside className="create-course-sidebar">
-            <h2 className="create-course-sidebar-title create-course-sidebar-title-desktop">Course Creation</h2>
-            <div className="create-course-progress-ring" aria-hidden="true">
-              <svg
-                className="create-course-progress-svg"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="xMidYMid meet"
-              >
-                {/* Light grey full track */}
-                <circle className="create-course-progress-track" cx="50" cy="50" r="42" fill="none" strokeWidth="8" />
-                {/* Dark blue 25% as four segments (top, right, bottom, left), exact spacing */}
-                <circle
-                  className="create-course-progress-fill"
-                  cx="50"
-                  cy="50"
-                  r="42"
-                  fill="none"
-                  strokeWidth="8"
-                  strokeLinecap="round"
-                  strokeDasharray="16.49 49.48 16.49 49.48 16.49 49.48 16.49 49.48"
-                  strokeDashoffset="8.245"
-                />
-              </svg>
-              <span className="create-course-progress-value">
-                <span className="create-course-progress-percent">25%</span>
-                <span className="create-course-progress-word">Complete</span>
-              </span>
-            </div>
-            <p className="create-course-step-label">Step 1 of 4</p>
-            <ul className="create-course-steps" role="list">
-              <li className="create-course-step create-course-step-active">
-                <span className="create-course-step-num">1</span>
-                <span className="create-course-step-text">
-                  <span className="create-course-step-name">Basic Info</span>
-                  <span className="create-course-step-status">In Progress</span>
-                </span>
-              </li>
-              <li className="create-course-step create-course-step-pending" aria-disabled="true">
-                <span className="create-course-step-num">2</span>
-                <span className="create-course-step-text">
-                  <span className="create-course-step-name">Schedule</span>
-                  <span className="create-course-step-status">Pending</span>
-                </span>
-              </li>
-              <li className="create-course-step create-course-step-pending" aria-disabled="true">
-                <span className="create-course-step-num">3</span>
-                <span className="create-course-step-text">
-                  <span className="create-course-step-name">Settings</span>
-                  <span className="create-course-step-status">Pending</span>
-                </span>
-              </li>
-              <li className="create-course-step create-course-step-pending" aria-disabled="true">
-                <span className="create-course-step-num">4</span>
-                <span className="create-course-step-text">
-                  <span className="create-course-step-name">Review</span>
-                  <span className="create-course-step-status">Pending</span>
-                </span>
-              </li>
-            </ul>
-          </aside>
-
           <div className="create-course-form-wrap">
             <section className="create-course-form-section">
               <h3 className="create-course-form-section-title">Course Information</h3>
@@ -491,7 +442,7 @@ export default function CreateCourse() {
                   />
                   <p className="create-course-field-subtext">This will be visible to students when browsing courses</p>
                   <p className="create-course-char-count" aria-live="polite">
-                    {descLength}/1000 characters
+                    {descLength} / 1000 characters
                   </p>
                 </div>
 
@@ -613,7 +564,7 @@ export default function CreateCourse() {
                     onClick={handleContinueClick}
                     disabled={isSubmitting || draftSavedMessage}
                   >
-                    {isSubmitting ? 'Submitting…' : 'Submit'}
+                    {isSubmitting ? 'Submitting…' : 'Continue to Schedule'}
                   </button>
                 </div>
               </form>
