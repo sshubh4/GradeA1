@@ -1,6 +1,8 @@
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './CreateCourse.css'
+
+const DRAFT_STORAGE_KEY = 'create_course_draft'
 
 const DEPARTMENTS = [
   'Computer Science',
@@ -15,6 +17,14 @@ const DEPARTMENTS = [
   'Other'
 ]
 
+const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+const HOURS_12 = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+const MINUTES = ['00', '15', '30', '45']
+const PERIODS = ['AM', 'PM']
+
+const formatTime12 = (hour, minute, period) => `${hour}:${minute} ${period}`
+
 const getApiBase = () =>
   window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
     ? 'http://localhost:8000/backend/api'
@@ -27,7 +37,47 @@ export default function CreateCourse() {
   const [department, setDepartment] = useState('')
   const [description, setDescription] = useState('')
   const [descLength, setDescLength] = useState(0)
+  const [scheduleDays, setScheduleDays] = useState([])
+  const [scheduleStartHour, setScheduleStartHour] = useState(10)
+  const [scheduleStartMinute, setScheduleStartMinute] = useState('00')
+  const [scheduleStartPeriod, setScheduleStartPeriod] = useState('AM')
+  const [scheduleEndHour, setScheduleEndHour] = useState(11)
+  const [scheduleEndMinute, setScheduleEndMinute] = useState('00')
+  const [scheduleEndPeriod, setScheduleEndPeriod] = useState('AM')
+  const [submitError, setSubmitError] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [draftSavedMessage, setDraftSavedMessage] = useState(null)
   const submitActionRef = useRef('continue')
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(DRAFT_STORAGE_KEY)
+      if (saved) {
+        const draft = JSON.parse(saved)
+        if (draft.courseName !== undefined) setCourseName(draft.courseName)
+        if (draft.courseCode !== undefined) setCourseCode(draft.courseCode)
+        if (draft.department !== undefined) setDepartment(draft.department)
+        if (draft.description !== undefined) {
+          setDescription(draft.description)
+          setDescLength(draft.description.length)
+        }
+        if (Array.isArray(draft.scheduleDays)) setScheduleDays(draft.scheduleDays)
+        if (draft.scheduleStartHour !== undefined) setScheduleStartHour(draft.scheduleStartHour)
+        if (draft.scheduleStartMinute !== undefined) setScheduleStartMinute(draft.scheduleStartMinute)
+        if (draft.scheduleStartPeriod !== undefined) setScheduleStartPeriod(draft.scheduleStartPeriod)
+        if (draft.scheduleEndHour !== undefined) setScheduleEndHour(draft.scheduleEndHour)
+        if (draft.scheduleEndMinute !== undefined) setScheduleEndMinute(draft.scheduleEndMinute)
+        if (draft.scheduleEndPeriod !== undefined) setScheduleEndPeriod(draft.scheduleEndPeriod)
+      }
+    } catch (_) {}
+  }, [])
+
+  const toggleScheduleDay = (day) => {
+    setScheduleDays((prev) => {
+      const next = prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+      return next.sort((a, b) => DAYS_OF_WEEK.indexOf(a) - DAYS_OF_WEEK.indexOf(b))
+    })
+  }
 
   const handleLogout = () => {
     const base = getApiBase()
@@ -54,21 +104,71 @@ export default function CreateCourse() {
     navigate('/homepage')
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     const form = e.target
     if (submitActionRef.current === 'draft') {
-      // Save as Draft: submit partial without validation
-      // In a real app you'd POST to an API here
-      navigate('/homepage')
+      try {
+        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
+          courseName,
+          courseCode,
+          department,
+          description,
+          scheduleDays,
+          scheduleStartHour,
+          scheduleStartMinute,
+          scheduleStartPeriod,
+          scheduleEndHour,
+          scheduleEndMinute,
+          scheduleEndPeriod
+        }))
+      } catch (_) {}
+      setDraftSavedMessage('Draft saved successfully')
+      setTimeout(() => navigate('/homepage'), 1500)
       return
     }
     if (!form.checkValidity()) {
       form.reportValidity()
       return
     }
-    // Continue to Schedule (Step 2) - for now just navigate; could go to step 2 route
-    navigate('/homepage')
+    if (scheduleDays.length === 0) {
+      setSubmitError('Please select at least one day for the weekly class schedule.')
+      return
+    }
+    setSubmitError(null)
+    setIsSubmitting(true)
+    const base = getApiBase()
+    const scheduleStart = formatTime12(scheduleStartHour, scheduleStartMinute, scheduleStartPeriod)
+    const scheduleEnd = formatTime12(scheduleEndHour, scheduleEndMinute, scheduleEndPeriod)
+    try {
+      const res = await fetch(`${base}/create_course.php`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          course_name: courseName,
+          course_code: courseCode,
+          department,
+          course_description: description,
+          schedule_days: scheduleDays,
+          schedule_start: scheduleStart,
+          schedule_end: scheduleEnd
+        })
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setSubmitError(data.message || `Failed to create course (${res.status})`)
+        setIsSubmitting(false)
+        return
+      }
+      try {
+        localStorage.removeItem(DRAFT_STORAGE_KEY)
+      } catch (_) {}
+      navigate('/homepage')
+    } catch (err) {
+      setSubmitError(err.message || 'Network error')
+      setIsSubmitting(false)
+    }
   }
 
   const handleSaveDraftClick = () => {
@@ -128,78 +228,17 @@ export default function CreateCourse() {
       <main className="create-course-main">
         <div className="create-course-page-header">
           <h1 className="create-course-title">Create New Course</h1>
-          <button type="button" className="create-course-save-draft-header">
+          <button type="button" className="create-course-save-draft-header" onClick={() => { submitActionRef.current = 'draft'; document.querySelector('.create-course-form')?.requestSubmit(); }}>
             + Save Draft
           </button>
         </div>
 
         <div className="create-course-layout">
-          <aside className="create-course-sidebar">
-            <h2 className="create-course-sidebar-title">Course Creation</h2>
-            <div className="create-course-progress-ring" aria-hidden="true">
-              <svg
-                className="create-course-progress-svg"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="xMidYMid meet"
-              >
-                {/* Light grey full track */}
-                <circle className="create-course-progress-track" cx="50" cy="50" r="42" fill="none" strokeWidth="8" />
-                {/* Dark blue 25% as four segments (top, right, bottom, left), exact spacing */}
-                <circle
-                  className="create-course-progress-fill"
-                  cx="50"
-                  cy="50"
-                  r="42"
-                  fill="none"
-                  strokeWidth="8"
-                  strokeLinecap="round"
-                  strokeDasharray="16.49 49.48 16.49 49.48 16.49 49.48 16.49 49.48"
-                  strokeDashoffset="8.245"
-                />
-              </svg>
-              <span className="create-course-progress-value">
-                <span className="create-course-progress-percent">25%</span>
-                <span className="create-course-progress-word">Complete</span>
-              </span>
-            </div>
-            <p className="create-course-step-label">Step 1 of 4</p>
-            <ul className="create-course-steps" role="list">
-              <li className="create-course-step create-course-step-active">
-                <span className="create-course-step-num">1</span>
-                <span className="create-course-step-text">
-                  <span className="create-course-step-name">Basic Info</span>
-                  <span className="create-course-step-status">In Progress</span>
-                </span>
-              </li>
-              <li className="create-course-step create-course-step-pending" aria-disabled="true">
-                <span className="create-course-step-num">2</span>
-                <span className="create-course-step-text">
-                  <span className="create-course-step-name">Schedule</span>
-                  <span className="create-course-step-status">Pending</span>
-                </span>
-              </li>
-              <li className="create-course-step create-course-step-pending" aria-disabled="true">
-                <span className="create-course-step-num">3</span>
-                <span className="create-course-step-text">
-                  <span className="create-course-step-name">Settings</span>
-                  <span className="create-course-step-status">Pending</span>
-                </span>
-              </li>
-              <li className="create-course-step create-course-step-pending" aria-disabled="true">
-                <span className="create-course-step-num">4</span>
-                <span className="create-course-step-text">
-                  <span className="create-course-step-name">Review</span>
-                  <span className="create-course-step-status">Pending</span>
-                </span>
-              </li>
-            </ul>
-          </aside>
-
           <div className="create-course-form-wrap">
             <section className="create-course-form-section">
-              <h3 className="create-course-form-section-title">Basic Course Information</h3>
+              <h3 className="create-course-form-section-title">Course Information</h3>
               <p className="create-course-form-section-desc">
-                Enter the fundamental details about your course. This information will be visible to students and administrators.
+                Enter the details about your course. This information will be visible to students and administrators.
               </p>
 
               <form
@@ -285,8 +324,107 @@ export default function CreateCourse() {
                   </p>
                 </div>
 
+                <div className="create-course-field create-course-schedule-section">
+                  <label className="create-course-label">
+                    Weekly Class Schedule <span className="create-course-required">*</span>
+                  </label>
+                  <p className="create-course-field-subtext">Select the days and times when this course meets each week</p>
+                  <div className="create-course-schedule-days">
+                    {DAYS_OF_WEEK.map((day) => (
+                      <label key={day} className="create-course-schedule-day-label">
+                        <input
+                          type="checkbox"
+                          checked={scheduleDays.includes(day)}
+                          onChange={() => toggleScheduleDay(day)}
+                          className="create-course-schedule-day-checkbox"
+                        />
+                        <span className="create-course-schedule-day-text">{day}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <div className="create-course-schedule-times">
+                    <div className="create-course-field">
+                      <label className="create-course-schedule-time-label">Start time</label>
+                      <div className="create-course-time-row">
+                        <select
+                          value={scheduleStartHour}
+                          onChange={(e) => setScheduleStartHour(Number(e.target.value))}
+                          className="create-course-input create-course-time-select"
+                        >
+                          {HOURS_12.map((h) => (
+                            <option key={h} value={h}>{h}</option>
+                          ))}
+                        </select>
+                        <span className="create-course-time-sep">:</span>
+                        <select
+                          value={scheduleStartMinute}
+                          onChange={(e) => setScheduleStartMinute(e.target.value)}
+                          className="create-course-input create-course-time-select"
+                        >
+                          {MINUTES.map((m) => (
+                            <option key={m} value={m}>{m}</option>
+                          ))}
+                        </select>
+                        <select
+                          value={scheduleStartPeriod}
+                          onChange={(e) => setScheduleStartPeriod(e.target.value)}
+                          className="create-course-input create-course-time-select create-course-period-select"
+                        >
+                          {PERIODS.map((p) => (
+                            <option key={p} value={p}>{p}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                    <div className="create-course-field">
+                      <label className="create-course-schedule-time-label">End time</label>
+                      <div className="create-course-time-row">
+                        <select
+                          value={scheduleEndHour}
+                          onChange={(e) => setScheduleEndHour(Number(e.target.value))}
+                          className="create-course-input create-course-time-select"
+                        >
+                          {HOURS_12.map((h) => (
+                            <option key={h} value={h}>{h}</option>
+                          ))}
+                        </select>
+                        <span className="create-course-time-sep">:</span>
+                        <select
+                          value={scheduleEndMinute}
+                          onChange={(e) => setScheduleEndMinute(e.target.value)}
+                          className="create-course-input create-course-time-select"
+                        >
+                          {MINUTES.map((m) => (
+                            <option key={m} value={m}>{m}</option>
+                          ))}
+                        </select>
+                        <select
+                          value={scheduleEndPeriod}
+                          onChange={(e) => setScheduleEndPeriod(e.target.value)}
+                          className="create-course-input create-course-time-select create-course-period-select"
+                        >
+                          {PERIODS.map((p) => (
+                            <option key={p} value={p}>{p}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  {scheduleDays.length > 0 && (
+                    <p className="create-course-schedule-summary">
+                      {scheduleDays.length} time{scheduleDays.length !== 1 ? 's' : ''} per week: {scheduleDays.join(', ')} at {formatTime12(scheduleStartHour, scheduleStartMinute, scheduleStartPeriod)} – {formatTime12(scheduleEndHour, scheduleEndMinute, scheduleEndPeriod)}
+                    </p>
+                  )}
+                </div>
+
+                {submitError && (
+                  <p className="create-course-submit-error">{submitError}</p>
+                )}
+                {draftSavedMessage && (
+                  <p className="create-course-draft-saved">{draftSavedMessage}</p>
+                )}
                 <div className="create-course-actions">
-                  <button type="button" className="create-course-btn create-course-btn-cancel" onClick={handleCancel}>
+                  <button type="button" className="create-course-btn create-course-btn-cancel" onClick={handleCancel} disabled={isSubmitting || draftSavedMessage}>
                     Cancel
                   </button>
                   <button
@@ -294,6 +432,7 @@ export default function CreateCourse() {
                     className="create-course-btn create-course-btn-draft"
                     formNoValidate
                     onClick={handleSaveDraftClick}
+                    disabled={isSubmitting || draftSavedMessage}
                   >
                     Save as Draft
                   </button>
@@ -301,8 +440,9 @@ export default function CreateCourse() {
                     type="submit"
                     className="create-course-btn create-course-btn-continue"
                     onClick={handleContinueClick}
+                    disabled={isSubmitting || draftSavedMessage}
                   >
-                    Continue to Schedule
+                    {isSubmitting ? 'Submitting…' : 'Submit'}
                   </button>
                 </div>
               </form>
