@@ -3,6 +3,7 @@ import Login from './pages/Login'
 import CreateAccount from './pages/CreateAccount'
 import HomePage from './pages/HomePage'
 import ForgetPassword from './pages/ForgetPassword'
+import CreateCourse from './pages/CreateCourse'
 import './App.css'
 
 function App() {
@@ -19,6 +20,8 @@ function App() {
         <Route path="/homepage" element={<HomePage />} />
         <Route path="/forgot-password" element={<ForgetPassword />} />
         <Route path="/create-account" element={<CreateAccount />} />
+        <Route path="/create_course" element={<CreateCourse />} />
+        <Route path="/create_course.php" element={<CreateCourse />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </Router>

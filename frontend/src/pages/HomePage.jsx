@@ -232,7 +232,7 @@ export default function HomePage() {
 
           <div className="section-header">
             <h3 className="section-title">Current Courses</h3>
-            <button className="add-button" aria-label="Add">+</button>
+            <button type="button" className="add-button" aria-label="Add course" onClick={() => navigate('/create_course')}>+</button>
           </div>
           {error && <p className="homepage-error">{error}</p>}
           {loading ? (
