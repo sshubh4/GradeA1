@@ -108,6 +108,21 @@ if ($next_day_num === $today) {
 $user_id = (int) $user['id'];
 $progress = 0;
 
+$check = $conn->prepare("SELECT id FROM courses WHERE user_id = ? AND code = ?");
+if ($check === false) {
+    $conn->close();
+    send_json_response(['success' => false, 'message' => 'Database error'], 500);
+}
+$check->bind_param("is", $user_id, $course_code);
+$check->execute();
+$checkResult = $check->get_result();
+if ($checkResult->num_rows > 0) {
+    $check->close();
+    $conn->close();
+    send_json_response(['success' => false, 'message' => 'A course with this code already exists'], 409);
+}
+$check->close();
+
 $stmt = $conn->prepare("INSERT INTO courses (user_id, code, title, next_class, progress, schedule_days, schedule_start, schedule_end) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
 if ($stmt === false) {
     $conn->close();
