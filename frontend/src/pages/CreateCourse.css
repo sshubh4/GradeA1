@@ -557,7 +557,79 @@
   background: var(--primary-600, #0B2748);
 }
 
-/* Mobile (Test 2, Test 16): stack vertically, no horizontal scroll, subtext wraps */
+/* Mobile layout to match screenshot: centered title, arrow right, Course Creation + Save Draft row, horizontal steps, button order */
+@media (max-width: 900px) {
+  .create-course-topbar {
+    position: relative;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .create-course-topbar .create-course-topbar-left {
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .create-course-topbar .create-course-brand {
+    font-size: 18px;
+    white-space: nowrap;
+  }
+
+  .create-course-page-header {
+    display: none;
+  }
+
+  .create-course-mobile-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding: 0 4px;
+  }
+
+  .create-course-mobile-section-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text, #1E2939);
+    margin: 0;
+  }
+
+  .create-course-sidebar-title-desktop {
+    display: none;
+  }
+
+  .create-course-steps {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+  }
+
+  .create-course-step {
+    flex: 1 1 0;
+    min-width: 60px;
+    max-width: 120px;
+    padding: 8px 6px;
+    align-items: center;
+    text-align: center;
+  }
+
+  .create-course-step-text {
+    align-items: center;
+    text-align: center;
+  }
+
+  .create-course-step-name {
+    font-size: 0.8rem;
+  }
+
+  .create-course-step-status {
+    font-size: 0.7rem;
+  }
+}
+
 @media (max-width: 768px) {
   .create-course-topbar-left {
     flex-wrap: wrap;
@@ -582,12 +654,29 @@
   .create-course-actions {
     flex-direction: column;
     align-items: stretch;
+    gap: 10px;
   }
 
   .create-course-btn-continue {
     margin-left: 0;
     min-height: 48px;
   }
+
+  .create-course-btn-draft {
+    order: 1;
+  }
+
+  .create-course-btn-continue {
+    order: 2;
+  }
+
+  .create-course-btn-cancel {
+    order: 3;
+  }
+}
+
+.create-course-mobile-section-header {
+  display: none;
 }
 
 @media (max-width: 480px) {
