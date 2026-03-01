@@ -29,3 +29,6 @@ vendor/
 
 # Local DB password (Aptitude/Cattle) – do not commit
 backend/config.local.php
+
+# Local MySQL setup (credentials)
+documents/MYSQL_SETUP.md
