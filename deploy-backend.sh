@@ -20,6 +20,10 @@ scp backend/api/login.php backend/api/logout.php \
     backend/api/me.php \
     backend/api/courses.php backend/api/deadlines.php \
     backend/api/forgot_password.php backend/api/reset_password.php \
+# API endpoints (Login, Logout, Homepage courses/deadlines, Create Course)
+scp backend/api/login.php backend/api/logout.php \
+    backend/api/me.php \
+    backend/api/courses.php backend/api/deadlines.php \
     backend/api/create_course.php \
     backend/api/auth_helper.php \
     "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/backend/api/"
@@ -27,6 +31,7 @@ scp backend/api/login.php backend/api/logout.php \
 # Database connection, logout redirect, schema, and scripts (for one-time setup)
 scp backend/db_connection.php backend/logout_redirect.php "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/backend/"
 scp backend/schema/users.sql backend/schema/courses.sql backend/schema/deadlines.sql \
+    backend/schema/add_course_schedule_columns.sql \
     "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/backend/schema/"
 scp backend/scripts/create_test_user.php backend/scripts/seed_demo_data.php backend/scripts/clear_seed.php backend/scripts/migrate_add_password_reset.sql \
     "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/backend/scripts/"
