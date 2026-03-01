@@ -54,6 +54,7 @@ if ($stmt->execute()) {
 } else {
     http_response_code(500);
     echo json_encode(["message" => "Server error: Unable to create account."]);
+}
 // Hash password and save user
 $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
 $insertQuery = "INSERT INTO users (email, password) VALUES (?, ?)";

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import './CreateCourse.css'
 
@@ -47,7 +48,19 @@ export default function CreateCourse() {
   const [submitError, setSubmitError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [draftSavedMessage, setDraftSavedMessage] = useState(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [userEmail, setUserEmail] = useState(null)
   const submitActionRef = useRef('continue')
+
+  useEffect(() => {
+    const base = getApiBase()
+    fetch(`${base}/me.php`, { credentials: 'include' })
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => {
+        if (data?.success && data?.user?.email) setUserEmail(data.user.email)
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     try {
@@ -72,18 +85,35 @@ export default function CreateCourse() {
     } catch (_) {}
   }, [])
 
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? 'hidden' : ''
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [menuOpen])
+
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth > 900) setMenuOpen(false)
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
   const toggleScheduleDay = (day) => {
     setScheduleDays((prev) => {
       const next = prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
       return next.sort((a, b) => DAYS_OF_WEEK.indexOf(a) - DAYS_OF_WEEK.indexOf(b))
     })
   }
-
   const handleLogout = () => {
+    setMenuOpen(false)
     const base = getApiBase()
     const logoutUrl = base.replace(/\/api\/?$/, '') + '/logout_redirect.php'
     window.location.href = logoutUrl
   }
+
+  const closeMenu = () => setMenuOpen(false)
 
   const handleDescriptionChange = (e) => {
     const val = e.target.value
@@ -181,32 +211,47 @@ export default function CreateCourse() {
 
   return (
     <div className="create-course-root">
-      <header className="create-course-topbar">
-        <div className="create-course-topbar-left">
-          <div className="create-course-brand">Wellness Hub</div>
-          <nav className="create-course-navlinks">
-            <button type="button" className="create-course-nav-btn">
+      <header className="topbar create-course-topbar">
+        <button
+          type="button"
+          className="hamburger-btn"
+          onClick={() => setMenuOpen(true)}
+          aria-label="Open menu"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M3 6h18M3 12h18M3 18h18" strokeLinecap="round" />
+          </svg>
+        </button>
+        <div className="topbar-left create-course-topbar-left">
+          <div className="brand create-course-brand">Create New Course</div>
+          <nav className="navlinks create-course-navlinks">
+            <button type="button" className="nav-btn create-course-nav-btn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                 <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
               My Performance
             </button>
-            <button type="button" className="create-course-nav-btn">
+            <button type="button" className="nav-btn create-course-nav-btn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/>
                 <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
               </svg>
               Settings
             </button>
-            <a href="https://piazza.com" className="create-course-nav-link" target="_blank" rel="noopener noreferrer">
+            <a
+              href="https://piazza.com"
+              className="nav-btn create-course-nav-link"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
                 <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
               </svg>
               Piazza
             </a>
-            <button type="button" className="create-course-nav-btn">
+            <button type="button" className="nav-btn create-course-nav-btn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
                 <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
@@ -215,7 +260,7 @@ export default function CreateCourse() {
             </button>
           </nav>
         </div>
-        <button type="button" className="create-course-logout-btn" onClick={handleLogout}>
+        <button type="button" className="logout-btn desktop-logout" onClick={handleLogout}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             <path d="M16 17l5-5-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -223,12 +268,89 @@ export default function CreateCourse() {
           </svg>
           Logout
         </button>
+        <button type="button" className="mobile-logout-btn" onClick={handleLogout} aria-label="Logout">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <path d="M16 17l5-5-5-5"/>
+            <path d="M21 12H9"/>
+          </svg>
+        </button>
       </header>
+
+      {createPortal(
+        <>
+          {menuOpen && (
+            <div className="menu-overlay" onClick={closeMenu} aria-hidden="true" />
+          )}
+          <aside className={`hamburger-menu ${menuOpen ? 'open' : ''}`}>
+            <div className="menu-header">
+              <div className="menu-header-top">
+                <span className="menu-brand">Wellness Hub</span>
+                <button className="menu-close" onClick={closeMenu} aria-label="Close menu">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                  </svg>
+                </button>
+              </div>
+              {userEmail && (
+                <span className="menu-user-email-text">{userEmail}</span>
+              )}
+            </div>
+            <nav className="menu-nav">
+              <button type="button" className="menu-nav-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                My Performance
+              </button>
+              <button type="button" className="menu-nav-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/>
+                  <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                </svg>
+                Settings
+              </button>
+              <button type="button" className="menu-nav-btn" onClick={() => window.open('https://piazza.com', '_blank', 'noopener,noreferrer')}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
+                  <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                </svg>
+                Piazza
+              </button>
+              <button type="button" className="menu-nav-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
+                  <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                </svg>
+                Schedule Upload
+              </button>
+            </nav>
+            <div className="menu-divider" />
+            <button type="button" className="menu-logout" onClick={handleLogout}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <path d="M16 17l5-5-5-5"/>
+                <path d="M21 12H9"/>
+              </svg>
+              Logout
+            </button>
+          </aside>
+        </>,
+        document.body
+      )}
 
       <main className="create-course-main">
         <div className="create-course-page-header">
           <h1 className="create-course-title">Create New Course</h1>
           <button type="button" className="create-course-save-draft-header" onClick={() => { submitActionRef.current = 'draft'; document.querySelector('.create-course-form')?.requestSubmit(); }}>
+            + Save Draft
+          </button>
+        </div>
+
+        <div className="create-course-mobile-section-header">
+          <h2 className="create-course-mobile-section-title">Course Creation</h2>
+          <button type="button" className="create-course-save-draft-header create-course-mobile-save-draft">
             + Save Draft
           </button>
         </div>
@@ -442,7 +564,7 @@ export default function CreateCourse() {
                     onClick={handleContinueClick}
                     disabled={isSubmitting || draftSavedMessage}
                   >
-                    {isSubmitting ? 'Submitting…' : 'Submit'}
+                    {isSubmitting ? 'Submitting…' : 'Continue to Schedule'}
                   </button>
                 </div>
               </form>
