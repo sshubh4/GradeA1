@@ -15,11 +15,12 @@ echo "Deploying backend to Aptitude ($REMOTE_USER@$REMOTE_HOST)..."
 
 ssh "$REMOTE_USER@$REMOTE_HOST" "mkdir -p $REMOTE_PATH/backend/api $REMOTE_PATH/backend/schema $REMOTE_PATH/backend/scripts"
 
-# API endpoints (Login, Logout, Homepage, Forgot/Reset Password)
+# API endpoints (Login, Logout, Homepage, Forgot/Reset Password, Create Course)
 scp backend/api/login.php backend/api/logout.php \
     backend/api/me.php \
     backend/api/courses.php backend/api/deadlines.php \
     backend/api/forgot_password.php backend/api/reset_password.php \
+    backend/api/create_course.php \
     backend/api/auth_helper.php \
     "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/backend/api/"
 
