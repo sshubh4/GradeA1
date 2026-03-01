@@ -36,8 +36,54 @@ if ($conn === null) {
     send_json_response(['success' => false, 'message' => 'Database connection failed'], 500);
 }
 
+function compute_next_class($schedule_days_str, $schedule_start) {
+    if (empty($schedule_days_str) || empty($schedule_start)) {
+        return null;
+    }
+    $day_map = ['Mon' => 1, 'Tue' => 2, 'Wed' => 3, 'Thu' => 4, 'Fri' => 5, 'Sat' => 6, 'Sun' => 7];
+    $day_names = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    $today = (int) date('N');
+    $schedule_days = array_map('trim', explode(',', $schedule_days_str));
+    $schedule_indices = [];
+    foreach ($schedule_days as $d) {
+        if (isset($day_map[$d])) {
+            $schedule_indices[] = $day_map[$d];
+        }
+    }
+    if (empty($schedule_indices)) {
+        return null;
+    }
+    sort($schedule_indices);
+    $next_day_num = null;
+    foreach ($schedule_indices as $d) {
+        if ($d >= $today) {
+            $next_day_num = $d;
+            break;
+        }
+    }
+    if ($next_day_num === null) {
+        $next_day_num = $schedule_indices[0];
+    }
+    $next_day_name = $day_names[$next_day_num];
+    if ($next_day_num === $today) {
+        return "Today, " . $schedule_start;
+    }
+    if ($next_day_num === $today + 1 || ($today === 7 && $next_day_num === 1)) {
+        return "Tomorrow, " . $schedule_start;
+    }
+    return $next_day_name . ", " . $schedule_start;
+}
+
 $user_id = (int) $user['id'];
-$stmt = $conn->prepare("SELECT id, code, title, next_class, progress FROM courses WHERE user_id = ? ORDER BY id ASC");
+$has_schedule = false;
+$cols = $conn->query("SHOW COLUMNS FROM courses LIKE 'schedule_days'");
+if ($cols && $cols->num_rows > 0) {
+    $has_schedule = true;
+}
+$select_cols = $has_schedule
+    ? "id, code, title, next_class, progress, schedule_days, schedule_start, schedule_end"
+    : "id, code, title, next_class, progress";
+$stmt = $conn->prepare("SELECT $select_cols FROM courses WHERE user_id = ? ORDER BY id ASC");
 if ($stmt === false) {
     $conn->close();
     send_json_response(['success' => false, 'message' => 'Database error'], 500);
@@ -49,11 +95,18 @@ $result = $stmt->get_result();
 
 $courses = [];
 while ($row = $result->fetch_assoc()) {
+    $next = $row['next_class'];
+    if ($has_schedule && !empty($row['schedule_days']) && !empty($row['schedule_start'])) {
+        $computed = compute_next_class($row['schedule_days'], $row['schedule_start']);
+        if ($computed !== null) {
+            $next = $computed;
+        }
+    }
     $courses[] = [
         'id' => (int) $row['id'],
         'code' => $row['code'],
         'title' => $row['title'],
-        'next' => $row['next_class'],
+        'next' => $next,
         'progress' => (int) $row['progress']
     ];
 }

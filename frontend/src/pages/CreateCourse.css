@@ -384,6 +384,128 @@
   text-align: right;
 }
 
+/* Weekly class schedule */
+.create-course-schedule-section {
+  padding-top: 8px;
+  border-top: 1px solid var(--border, #E5E7EB);
+}
+
+.create-course-schedule-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0 16px;
+}
+
+.create-course-schedule-day-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  color: var(--text, #1E2939);
+  padding: 8px 14px;
+  background: #fff;
+  border: 1px solid var(--border, #E5E7EB);
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.create-course-schedule-day-label:hover {
+  border-color: var(--primary, #0F2C59);
+  background: rgba(15, 44, 89, 0.04);
+}
+
+.create-course-schedule-day-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary, #0F2C59);
+  cursor: pointer;
+  background: #fff;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--border, #E5E7EB);
+  border-radius: 4px;
+}
+
+.create-course-schedule-day-checkbox:checked {
+  background: var(--primary, #0F2C59);
+  border-color: var(--primary, #0F2C59);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E");
+  background-size: 14px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.create-course-schedule-day-text {
+  font-weight: 500;
+}
+
+.create-course-schedule-times {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.create-course-schedule-time-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text, #1E2939);
+  margin-bottom: 4px;
+  display: block;
+}
+
+.create-course-time-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.create-course-time-select {
+  width: auto;
+  min-width: 60px;
+  padding: 8px 10px;
+}
+
+.create-course-period-select {
+  min-width: 70px;
+}
+
+.create-course-time-sep {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text, #1E2939);
+}
+
+.create-course-schedule-summary {
+  font-size: 0.9rem;
+  color: var(--primary, #0F2C59);
+  font-weight: 500;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  background: rgba(15, 44, 89, 0.06);
+  border-radius: 8px;
+  border-left: 4px solid var(--primary, #0F2C59);
+}
+
+.create-course-submit-error {
+  color: #b91c1c;
+  font-size: 0.9rem;
+  margin: 0 0 12px;
+}
+
+.create-course-draft-saved {
+  color: #059669;
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  background: #D1FAE5;
+  border-radius: 8px;
+  border: 1px solid #059669;
+}
+
 /* Buttons (Test 2: Continue button large enough for touch) */
 .create-course-actions {
   display: flex;
