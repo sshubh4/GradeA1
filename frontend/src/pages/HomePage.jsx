@@ -9,10 +9,11 @@ const getApiBase = () =>
     ? '/backend/api'  // Use proxy (same origin) so cookies persist on reload
     : '/CSE442/2026-Spring/cse-442b/backend/api'
 
-// Emails that can create courses (instructor role). Add Aptitude instructor email if different.
+// Fallback: emails that can create courses (for users without role column)
 const INSTRUCTOR_EMAILS = ['testinstructor@example.com', 'instructor@example.com']
 
-const isInstructor = (email) => email && INSTRUCTOR_EMAILS.includes(email.toLowerCase())
+const isInstructor = (userRole, email) =>
+  userRole === 'instructor' || (email && INSTRUCTOR_EMAILS.includes(email.toLowerCase()))
 
 export default function HomePage() {
   const navigate = useNavigate()
@@ -20,6 +21,7 @@ export default function HomePage() {
   const [courses, setCourses] = useState([])
   const [deadlines, setDeadlines] = useState([])
   const [userEmail, setUserEmail] = useState(null)
+  const [userRole, setUserRole] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -51,7 +53,10 @@ export default function HomePage() {
         const meRes = await fetch(`${base}/me.php`, opts)
         if (meRes.ok) {
           const meData = await meRes.json()
-          if (meData.success && meData.user) setUserEmail(meData.user.email)
+          if (meData.success && meData.user) {
+            setUserEmail(meData.user.email)
+            setUserRole(meData.user.role || null)
+          }
         }
       })
       .catch((err) => setError(err.message))
@@ -237,7 +242,7 @@ export default function HomePage() {
 
           <div className="section-header">
             <h3 className="section-title">Current Courses</h3>
-            {isInstructor(userEmail) && (
+            {isInstructor(userRole, userEmail) && (
               <button type="button" className="add-button" aria-label="Add course" onClick={() => navigate('/create_course')}>+</button>
             )}
           </div>
@@ -245,7 +250,7 @@ export default function HomePage() {
           {loading ? (
             <p className="homepage-loading">Loading…</p>
           ) : courses.length === 0 ? (
-            <p className="homepage-empty">{isInstructor(userEmail) ? 'No courses yet. Use + to add.' : 'No courses yet.'}</p>
+            <p className="homepage-empty">{isInstructor(userRole, userEmail) ? 'No courses yet. Use + to add.' : 'No courses yet.'}</p>
           ) : (
           <div className="courses">
             {courses.map((c) => (

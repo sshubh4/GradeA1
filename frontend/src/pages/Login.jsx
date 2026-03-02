@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, useLocation } from 'react-router-dom'
 import './Login.css'
 import illustrationImage from '../assets/login-illustration.png'
 
 function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const signupSuccess = location.state?.message
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -140,6 +142,11 @@ function Login() {
             <p className="login-subtitle">Enter your Credentials to access your account</p>
 
             <form onSubmit={handleSubmit} className="login-form">
+              {signupSuccess && (
+                <div className="login-success-banner" role="status" style={{ color: '#059669', background: '#d1fae5', padding: '12px 16px', borderRadius: 8, marginBottom: 16 }}>
+                  {signupSuccess}
+                </div>
+              )}
               {error && (
                 <div className="error-message" role="alert">
                   {error}
