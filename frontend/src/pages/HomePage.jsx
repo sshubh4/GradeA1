@@ -4,10 +4,15 @@ import { useNavigate } from 'react-router-dom'
 import './HomePage.css'
 import insightImage from '../assets/image.png'
 
-const getApiBase = () =>
-  window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? 'http://localhost:8000/backend/api'
-    : '/CSE442/2026-Spring/cse-442b/backend/api'
+const getApiBase = () => {
+  const host = window.location.hostname
+  // UB production host uses the Aptitude base path
+  if (host.includes('aptitude.cse.buffalo.edu')) {
+    return '/CSE442/2026-Spring/cse-442b/backend/api'
+  }
+  // Any other host (localhost, 127.0.0.1, or a LAN IP) should use the local PHP backend
+  return 'http://localhost:8000/backend/api'
+}
 
 // Fallback: emails that can create courses (for users without role column)
 const INSTRUCTOR_EMAILS = ['testinstructor@example.com', 'instructor@example.com']
@@ -38,17 +43,45 @@ export default function HomePage() {
           navigate('/login')
           return
         }
+        let errorMsg = null
+
+        // Handle courses response
         if (!coursesRes.ok) {
-          const hint = coursesRes.status === 404 ? ' (Backend not deployed?)' : coursesRes.status === 500 ? ' (DB not set up? Run seed on server)' : ''
-          throw new Error(`Failed to load courses (${coursesRes.status})${hint}`)
+          const hint =
+            coursesRes.status === 404
+              ? ' (Backend not deployed?)'
+              : coursesRes.status === 500
+                ? ' (DB not set up? Run seed on server)'
+                : ''
+          errorMsg = `Failed to load courses (${coursesRes.status})${hint}`
+        } else {
+          const coursesData = await coursesRes.json()
+          if (coursesData.success) {
+            setCourses(coursesData.courses || [])
+          }
         }
+
+        // Handle deadlines response independently so Upcoming Deadlines still work
         if (!deadlinesRes.ok) {
-          const hint = deadlinesRes.status === 404 ? ' (Backend not deployed?)' : deadlinesRes.status === 500 ? ' (DB not set up? Run seed on server)' : ''
-          throw new Error(`Failed to load deadlines (${deadlinesRes.status})${hint}`)
+          const hint =
+            deadlinesRes.status === 404
+              ? ' (Backend not deployed?)'
+              : deadlinesRes.status === 500
+                ? ' (DB not set up? Run seed on server)'
+                : ''
+          errorMsg = errorMsg
+            ? `${errorMsg} | Failed to load deadlines (${deadlinesRes.status})${hint}`
+            : `Failed to load deadlines (${deadlinesRes.status})${hint}`
+        } else {
+          const deadlinesData = await deadlinesRes.json()
+          if (deadlinesData.success) {
+            setDeadlines(deadlinesData.deadlines || [])
+          }
         }
-        const [coursesData, deadlinesData] = await Promise.all([coursesRes.json(), deadlinesRes.json()])
-        if (coursesData.success) setCourses(coursesData.courses || [])
-        if (deadlinesData.success) setDeadlines(deadlinesData.deadlines || [])
+
+        if (errorMsg) {
+          setError(errorMsg)
+        }
 
         const meRes = await fetch(`${base}/me.php`, opts)
         if (meRes.ok) {

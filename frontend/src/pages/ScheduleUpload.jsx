@@ -3,10 +3,13 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import './ScheduleUpload.css'
 
-const getApiBase = () =>
-  window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? 'http://localhost:8000/backend/api'
-    : '/CSE442/2026-Spring/cse-442b/backend/api'
+const getApiBase = () => {
+  const host = window.location.hostname
+  if (host.includes('aptitude.cse.buffalo.edu')) {
+    return '/CSE442/2026-Spring/cse-442b/backend/api'
+  }
+  return 'http://localhost:8000/backend/api'
+}
 
 const ACCEPT = '.csv,.json,.txt'
 
@@ -18,6 +21,9 @@ export default function ScheduleUpload() {
   const [isDragging, setIsDragging] = useState(false)
   const [selectedFile, setSelectedFile] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState(null)
+  const [uploadMessage, setUploadMessage] = useState(null)
 
   useEffect(() => {
     let navigated = false
@@ -67,7 +73,11 @@ export default function ScheduleUpload() {
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0]
-    if (file) setSelectedFile(file)
+    if (file) {
+      setSelectedFile(file)
+      setUploadError(null)
+      setUploadMessage(null)
+    }
     e.target.value = ''
   }
 
@@ -92,11 +102,67 @@ export default function ScheduleUpload() {
     const ext = file.name.split('.').pop()?.toLowerCase()
     if (['csv', 'json', 'txt'].includes(ext)) {
       setSelectedFile(file)
+      setUploadError(null)
+      setUploadMessage(null)
+    } else {
+      setUploadError('Unsupported file type. Please upload a CSV, JSON, or TXT file.')
+      setUploadMessage(null)
     }
   }
 
   const handleChooseFile = () => {
     fileInputRef.current?.click()
+  }
+
+  const handleUpload = async () => {
+    if (!selectedFile) {
+      setUploadError('Please choose a file before uploading.')
+      setUploadMessage(null)
+      return
+    }
+
+    const base = getApiBase()
+    const formData = new FormData()
+    formData.append('file', selectedFile)
+
+    setUploading(true)
+    setUploadError(null)
+    setUploadMessage(null)
+
+    try {
+      const res = await fetch(`${base}/schedule_upload.php`, {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+      })
+
+      let data = null
+      try {
+        data = await res.json()
+      } catch {
+        // ignore JSON parse errors; handled below
+      }
+
+      if (!res.ok || !data || !data.success) {
+        const msg =
+          (data && (data.message || data.error)) ||
+          `Upload failed (${res.status})`
+        throw new Error(msg)
+      }
+
+      const count = typeof data.count === 'number' ? data.count : null
+      const baseMessage = 'Schedule uploaded successfully. Visit the homepage to see your upcoming deadlines.'
+      setUploadMessage(
+        count !== null
+          ? `Uploaded ${count} deadlines. Visit the homepage to see your upcoming deadlines.`
+          : baseMessage
+      )
+      setSelectedFile(null)
+    } catch (err) {
+      setUploadError(err.message || 'Upload failed. Please try again.')
+    } finally {
+      setUploading(false)
+    }
   }
 
   if (!authChecked) {
@@ -274,9 +340,28 @@ export default function ScheduleUpload() {
             Choose File
           </button>
           {selectedFile && (
+            <button
+              type="button"
+              className="schedule-upload-submit-btn"
+              onClick={(e) => {
+                e.stopPropagation()
+                if (!uploading) handleUpload()
+              }}
+              disabled={uploading}
+            >
+              {uploading ? 'Uploading…' : 'Upload Schedule'}
+            </button>
+          )}
+          {selectedFile && (
             <p className="schedule-selected-file">Selected: {selectedFile.name}</p>
           )}
           <p className="schedule-formats">Supported formats: CSV, JSON, TXT</p>
+          {uploadError && (
+            <p className="schedule-upload-error">{uploadError}</p>
+          )}
+          {uploadMessage && (
+            <p className="schedule-upload-success">{uploadMessage}</p>
+          )}
         </div>
       </main>
     </div>

@@ -280,6 +280,51 @@
   color: var(--muted);
 }
 
+.schedule-upload-submit-btn {
+  margin-top: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--primary);
+  border: 1px solid var(--primary);
+  border-radius: 10px;
+  padding: 10px 22px;
+  min-height: 44px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.schedule-upload-submit-btn:hover:not(:disabled) {
+  background: rgba(15, 44, 89, 0.04);
+  transform: translateY(-1px);
+}
+
+.schedule-upload-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+}
+
+.schedule-upload-error {
+  margin-top: 16px;
+  font-size: 0.9rem;
+  color: #b91c1c;
+  text-align: center;
+}
+
+.schedule-upload-success {
+  margin-top: 8px;
+  font-size: 0.9rem;
+  color: #065f46;
+  text-align: center;
+}
+
 /* Hamburger menu (mobile) */
 .schedule-menu-overlay {
   position: fixed;
