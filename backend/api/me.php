@@ -32,6 +32,7 @@ echo json_encode([
     'user' => [
         'id' => (int) $user['id'],
         'username' => $user['username'],
-        'email' => $user['email']
+        'email' => $user['email'],
+        'role' => $user['role'] ?? 'student'
     ]
 ]);

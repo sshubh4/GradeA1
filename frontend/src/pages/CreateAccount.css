@@ -58,6 +58,16 @@
   gap: 24px;
 }
 
+.signup-error {
+  color: #b91c1c;
+  font-size: 14px;
+  margin: 0;
+  padding: 10px 14px;
+  background: #fef2f2;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+}
+
 .signup-form .form-group {
   display: flex;
   flex-direction: column;
@@ -101,9 +111,24 @@
 .terms-checkbox {
   width: 18px;
   height: 18px;
+  min-width: 18px;
   margin-top: 2px;
-  accent-color: #005bbb;
   cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background: #FFFFFF;
+  border: 1px solid #E0E0E0;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.terms-checkbox:checked {
+  background: #005bbb;
+  border-color: #005bbb;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E");
+  background-size: 14px;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .terms-label {

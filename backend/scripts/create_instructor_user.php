@@ -66,13 +66,14 @@ $stmt->close();
 // Hash password
 $password_hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
 
-// Insert new user
-$stmt = $conn->prepare("INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)");
+// Insert new user with instructor role
+$role = 'instructor';
+$stmt = $conn->prepare("INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)");
 if ($stmt === false) {
-    die("Error preparing statement: " . $conn->error . "\n");
+    die("Error preparing statement (run migrate_add_role.sql if needed): " . $conn->error . "\n");
 }
 
-$stmt->bind_param("sss", $username, $email, $password_hash);
+$stmt->bind_param("ssss", $username, $email, $password_hash, $role);
 
 if ($stmt->execute()) {
     $user_id = $conn->insert_id;
