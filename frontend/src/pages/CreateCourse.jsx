@@ -28,7 +28,7 @@ const formatTime12 = (hour, minute, period) => `${hour}:${minute} ${period}`
 
 const getApiBase = () =>
   window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? '/backend/api'  // Use proxy (same origin) so cookies persist on reload
+    ? 'http://localhost:8000/backend/api'
     : '/CSE442/2026-Spring/cse-442b/backend/api'
 
 export default function CreateCourse() {
