@@ -25,7 +25,8 @@ function App() {
         <Route path="/create-account" element={<CreateAccount />} />
         <Route path="/create_course" element={<CreateCourse />} />
         <Route path="/create_course.php" element={<CreateCourse />} />
-        <Route path="/schedule-upload" element={<ScheduleUpload />} />
+        <Route path="/schedule_upload" element={<ScheduleUpload />} />
+        <Route path="/schedule-upload" element={<Navigate to="/schedule_upload" replace />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </Router>

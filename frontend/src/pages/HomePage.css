@@ -69,6 +69,20 @@
   font-weight: 700;
   font-size: 20px;
 }
+
+.topbar .brand-link {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.topbar .brand-link:hover {
+  opacity: 0.9;
+}
 .topbar .navlinks {
   display: flex;
   gap: 18px;
