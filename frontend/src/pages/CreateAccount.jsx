@@ -5,7 +5,7 @@ import illustrationImage from '../assets/login-illustration.png';
 
 const getApiBase = () =>
   window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? '/backend/api'
+    ? 'http://localhost:8000/backend/api'
     : '/CSE442/2026-Spring/cse-442b/backend/api';
 
 const CreateAccount = () => {

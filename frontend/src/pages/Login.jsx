@@ -69,10 +69,10 @@ function Login() {
     setIsLoading(true)
 
     try {
-      // Local dev: use proxy (same origin) so cookies persist on reload
+      // Local dev: use PHP server on port 8000
       // Production: use relative path (works on Aptitude/Cattle)
       const apiUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-        ? '/backend/api/login.php'
+        ? 'http://localhost:8000/backend/api/login.php'
         : '/CSE442/2026-Spring/cse-442b/backend/api/login.php'
       
       const response = await fetch(apiUrl, {

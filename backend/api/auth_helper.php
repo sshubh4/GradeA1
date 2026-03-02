@@ -63,8 +63,13 @@ function validate_auth_token($token) {
         return null;
     }
     
+    // Check if role column exists (backward compatible with branch 71 / older schema)
+    $cols = $conn->query("SHOW COLUMNS FROM users LIKE 'role'");
+    $has_role = $cols && $cols->num_rows > 0;
+    $select = $has_role ? "id, username, email, COALESCE(role, 'student') AS role" : "id, username, email";
+    
     // Check if token exists and hasn't expired
-    $stmt = $conn->prepare("SELECT id, username, email, COALESCE(role, 'student') AS role FROM users WHERE auth_token = ? AND (token_expires IS NULL OR token_expires > NOW())");
+    $stmt = $conn->prepare("SELECT $select FROM users WHERE auth_token = ? AND (token_expires IS NULL OR token_expires > NOW())");
     if ($stmt === false) {
         $conn->close();
         return null;
