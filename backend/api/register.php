@@ -1,16 +1,23 @@
 <?php
-// Create account endpoint (register)
-// - Accepts JSON or form-encoded POST
-// - Inserts into `users` table with a hashed password
+// backend/api/register.php
+require_once '../db_connection.php';
 
 error_reporting(0);
 ini_set('display_errors', 0);
 mysqli_report(MYSQLI_REPORT_OFF);
 
-header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
+header("Content-Type: application/json");
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Methods: POST");
+header("Access-Control-Allow-Headers: Content-Type");
+
+$data = json_decode(file_get_contents("php://input"), true);
+
+$email = $data['email'] ?? null;
+$password = $data['password'] ?? null;
+// Role differentiation for Alex/Anish's requirement
+$role = $data['role'] ?? 'student'; 
+
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
@@ -51,14 +58,36 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     exit;
 }
 
-if (strlen($password) < 8) {
-    http_response_code(422);
-    echo json_encode(['ok' => false, 'error' => 'Password must be at least 8 characters']);
+// Check if user exists
+// Check for existing user
+$checkQuery = "SELECT id FROM users WHERE email = ?";
+$stmt = $conn->prepare($checkQuery);
+$stmt->bind_param("s", $email);
+$stmt->execute();
+if ($stmt->get_result()->num_rows > 0) {
+    http_response_code(409);
+    echo json_encode(["message" => "Email already exists."]);
     exit;
 }
 
-// Match DB connection style used elsewhere in this project (hostname-based config)
-$hostname = gethostname();
+// Hash and Insert with Role
+$hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+$insertQuery = "INSERT INTO users (email, password, role) VALUES (?, ?, ?)";
+$stmt = $conn->prepare($insertQuery);
+$stmt->bind_param("sss", $email, $hashedPassword, $role);
+
+if ($stmt->execute()) {
+    http_response_code(201);
+    echo json_encode(["message" => "Registration successful", "role" => $role]);
+} else {
+    http_response_code(500);
+    echo json_encode(["message" => "Server error: Unable to create account."]);
+}
+// Hash password and save user
+$hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+$insertQuery = "INSERT INTO users (email, password) VALUES (?, ?)";
+$stmt = $conn->prepare($insertQuery);
+$stmt->bind_param("ss", $email, $hashedPassword);
 
 if (strpos($hostname, 'aptitude') !== false || strpos($hostname, 'cattle') !== false) {
     $host = 'localhost';

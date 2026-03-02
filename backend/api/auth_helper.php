@@ -28,6 +28,14 @@ function generate_auth_token() {
 }
 
 /**
+ * Generate a secure random password reset token
+ * @return string 64-character hexadecimal token
+ */
+function generate_reset_token() {
+    return bin2hex(random_bytes(32));
+}
+
+/**
  * Validate an authentication token
  * Checks if token exists in database and hasn't expired
  * 

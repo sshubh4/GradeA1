@@ -6,8 +6,13 @@ import insightImage from '../assets/image.png'
 
 const getApiBase = () =>
   window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? 'http://localhost:8000/backend/api'
+    ? '/backend/api'  // Use proxy (same origin) so cookies persist on reload
     : '/CSE442/2026-Spring/cse-442b/backend/api'
+
+// Emails that can create courses (instructor role). Add Aptitude instructor email if different.
+const INSTRUCTOR_EMAILS = ['testinstructor@example.com', 'instructor@example.com']
+
+const isInstructor = (email) => email && INSTRUCTOR_EMAILS.includes(email.toLowerCase())
 
 export default function HomePage() {
   const navigate = useNavigate()
@@ -232,13 +237,15 @@ export default function HomePage() {
 
           <div className="section-header">
             <h3 className="section-title">Current Courses</h3>
-            <button className="add-button" aria-label="Add">+</button>
+            {isInstructor(userEmail) && (
+              <button type="button" className="add-button" aria-label="Add course" onClick={() => navigate('/create_course')}>+</button>
+            )}
           </div>
           {error && <p className="homepage-error">{error}</p>}
           {loading ? (
             <p className="homepage-loading">Loading…</p>
           ) : courses.length === 0 ? (
-            <p className="homepage-empty">No courses yet. Use + to add.</p>
+            <p className="homepage-empty">{isInstructor(userEmail) ? 'No courses yet. Use + to add.' : 'No courses yet.'}</p>
           ) : (
           <div className="courses">
             {courses.map((c) => (

@@ -6,29 +6,47 @@ import illustrationImage from '../assets/login-illustration.png'
 function ForgetPassword() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
-  const [isSubmitted, setIsSubmitted] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
 
   const handleSubmit = async (e) => {
-    const form = e.target
-    
-    // Always prevent default to avoid page reload
     e.preventDefault()
-    
-    // Check if form is valid - reportValidity() shows validation message if invalid
-    if (!form.reportValidity()) {
-      // Form is invalid - browser validation message is shown, stop here
+    setError('')
+    setSuccessMessage('')
+
+    const trimmedEmail = email.trim()
+    if (!trimmedEmail) {
+      setError('Email does not exist')
       return
     }
-    
-    // Form is valid, proceed with submission
+
     setIsLoading(true)
-    
-    // Simulate API call
-    setTimeout(() => {
+
+    try {
+      const apiUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+        ? '/backend/api/forgot_password.php'
+        : '/CSE442/2026-Spring/cse-442b/backend/api/forgot_password.php'
+
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email: trimmedEmail })
+      })
+
+      const data = await response.json().catch(() => ({}))
+
+      if (response.ok && data.success) {
+        setSuccessMessage(data.message || 'Email sent!')
+      } else {
+        setError(data.message || 'Email does not exist')
+      }
+    } catch {
+      setError('Email does not exist')
+    } finally {
       setIsLoading(false)
-      setIsSubmitted(true)
-    }, 1000)
+    }
   }
 
   return (
@@ -39,69 +57,46 @@ function ForgetPassword() {
       <div className="forget-password-content">
         <div className="forget-password-form-section">
           <div className="forget-password-form-wrapper">
-          {!isSubmitted ? (
-            <>
-              <h1 className="forget-password-title">Forgot Password?</h1>
-              
-              <form onSubmit={handleSubmit} className="forget-password-form">
-                <div className="form-group">
-                  <label htmlFor="email">Email address</label>
-                  <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter your email"
-                    required
-                    disabled={isLoading}
-                    className="form-input"
-                  />
-                </div>
-                
-                <button 
-                  type="submit" 
-                  className="submit-button"
+            <h1 className="forget-password-title">Forgot Password?</h1>
+
+            <form onSubmit={handleSubmit} className="forget-password-form">
+              {successMessage && (
+                <p className="forget-password-success" role="status">{successMessage}</p>
+              )}
+              {error && <p className="forget-password-error" role="alert">{error}</p>}
+              <div className="form-group">
+                <label htmlFor="email">Email address</label>
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value)
+                    if (error) setError('')
+                    if (successMessage) setSuccessMessage('')
+                  }}
+                  placeholder="Enter your email"
                   disabled={isLoading}
-                >
-                  {isLoading ? 'Sending...' : 'Reset'}
-                </button>
-                <button
-                  type="button"
-                  className="back-to-login-button"
-                  onClick={() => navigate('/login')}
-                >
-                  Back to Login
-                </button>
-              </form>
-            </>
-          ) : (
-          <div className="success-message">
-            <div className="success-icon">✓</div>
-            <h2>Check Your Email</h2>
-            <p>
-              We've sent a password reset link to <strong>{email}</strong>
-            </p>
-            <p className="success-note">
-              Please check your inbox and click the link to reset your password.
-            </p>
-            <button 
-              onClick={() => {
-                setIsSubmitted(false)
-                setEmail('')
-              }}
-              className="resend-button"
-            >
-              Resend Email
-            </button>
-            <button
-              onClick={() => navigate('/login')}
-              className="back-to-login-button"
-            >
-              Back to Login
-            </button>
-          </div>
-        )}
+                  className="form-input"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="submit-button"
+                disabled={isLoading}
+              >
+                {isLoading ? 'Sending...' : 'Reset'}
+              </button>
+              <button
+                type="button"
+                className="back-to-login-button"
+                onClick={() => navigate('/login')}
+              >
+                Back to Login
+              </button>
+            </form>
           </div>
         </div>
         <div className="forget-password-illustration-panel">
