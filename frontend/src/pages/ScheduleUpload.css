@@ -160,19 +160,19 @@
 }
 
 .schedule-title {
-  font-size: 2.5rem;
+  font-size: 2rem;
   font-weight: 700;
   color: var(--text);
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   text-align: center;
   line-height: 1.2;
 }
 
 .schedule-subtitle {
-  font-size: 1.25rem;
+  font-size: 1.05rem;
   font-weight: 400;
   color: var(--text);
-  margin: 0 0 36px;
+  margin: 0 0 24px;
   text-align: center;
   line-height: 1.5;
 }
@@ -184,7 +184,7 @@
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 56px 48px;
+  padding: 40px 32px;
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
@@ -201,26 +201,26 @@
 
 .schedule-upload-icon {
   color: #9ca3af;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .schedule-upload-icon svg {
-  width: 88px;
-  height: 88px;
+  width: 64px;
+  height: 64px;
 }
 
 .schedule-upload-heading {
-  font-size: 1.75rem;
+  font-size: 1.4rem;
   font-weight: 700;
   color: var(--text);
-  margin: 0 0 12px;
+  margin: 0 0 10px;
 }
 
 .schedule-upload-hint {
-  font-size: 1.25rem;
+  font-size: 1.05rem;
   font-weight: 400;
   color: var(--text);
-  margin: 0 0 32px;
+  margin: 0 0 24px;
   text-align: center;
   line-height: 1.5;
 }
@@ -243,9 +243,9 @@
   color: var(--nav-foreground);
   border: none;
   border-radius: 10px;
-  padding: 18px 32px;
-  min-height: 56px;
-  font-size: 1.125rem;
+  padding: 12px 24px;
+  min-height: 48px;
+  font-size: 1rem;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
@@ -270,13 +270,13 @@
 
 .schedule-selected-file {
   margin: 18px 0 0;
-  font-size: 1.0625rem;
+  font-size: 0.95rem;
   color: var(--muted);
 }
 
 .schedule-formats {
   margin: 20px 0 0;
-  font-size: 1rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 
@@ -464,41 +464,41 @@
     padding: 24px 20px 48px;
   }
   .schedule-title {
-    font-size: 2rem;
+    font-size: 1.75rem;
   }
   .schedule-subtitle {
-    font-size: 1.125rem;
-    margin-bottom: 28px;
+    font-size: 1rem;
+    margin-bottom: 24px;
   }
   .schedule-upload-card {
-    padding: 40px 28px;
+    padding: 32px 24px;
     max-width: 100%;
     border-radius: 14px;
   }
   .schedule-upload-icon svg {
-    width: 72px;
-    height: 72px;
+    width: 56px;
+    height: 56px;
   }
   .schedule-upload-heading {
-    font-size: 1.5rem;
+    font-size: 1.3rem;
   }
   .schedule-upload-hint {
-    font-size: 1.125rem;
-    margin-bottom: 28px;
+    font-size: 1rem;
+    margin-bottom: 24px;
   }
   .schedule-choose-btn {
     width: 100%;
     max-width: 100%;
-    font-size: 1.0625rem;
-    padding: 16px 24px;
+    font-size: 0.95rem;
+    padding: 12px 20px;
   }
   .schedule-selected-file {
-    font-size: 1rem;
+    font-size: 0.95rem;
     text-align: center;
     word-break: break-word;
   }
   .schedule-formats {
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -514,23 +514,23 @@
     padding-bottom: max(40px, env(safe-area-inset-bottom));
   }
   .schedule-title {
-    font-size: 1.75rem;
+    font-size: 1.6rem;
   }
   .schedule-subtitle {
-    font-size: 1rem;
+    font-size: 0.95rem;
   }
   .schedule-upload-card {
-    padding: 36px 24px;
+    padding: 28px 20px;
   }
   .schedule-upload-icon svg {
-    width: 64px;
-    height: 64px;
+    width: 52px;
+    height: 52px;
   }
   .schedule-upload-heading {
-    font-size: 1.375rem;
+    font-size: 1.25rem;
   }
   .schedule-upload-hint {
-    font-size: 1rem;
+    font-size: 0.95rem;
   }
 }
 
@@ -552,41 +552,41 @@
     padding: 48px 32px;
   }
   .schedule-title {
-    font-size: 3rem;
-    margin-bottom: 16px;
+    font-size: 2.25rem;
+    margin-bottom: 14px;
   }
   .schedule-subtitle {
-    font-size: 1.375rem;
-    margin-bottom: 40px;
+    font-size: 1.1rem;
+    margin-bottom: 28px;
   }
   .schedule-upload-card {
     max-width: 720px;
-    padding: 64px 56px;
+    padding: 44px 36px;
     border-radius: 18px;
   }
   .schedule-upload-icon {
     margin-bottom: 28px;
   }
   .schedule-upload-icon svg {
-    width: 104px;
-    height: 104px;
+    width: 72px;
+    height: 72px;
   }
   .schedule-upload-heading {
-    font-size: 2rem;
-    margin-bottom: 16px;
+    font-size: 1.6rem;
+    margin-bottom: 12px;
   }
   .schedule-upload-hint {
-    font-size: 1.375rem;
-    margin-bottom: 36px;
+    font-size: 1.1rem;
+    margin-bottom: 28px;
   }
   .schedule-choose-btn {
-    padding: 20px 40px;
-    min-height: 60px;
-    font-size: 1.25rem;
+    padding: 14px 28px;
+    min-height: 52px;
+    font-size: 1.05rem;
     border-radius: 12px;
   }
   .schedule-formats {
-    margin-top: 24px;
-    font-size: 1.0625rem;
+    margin-top: 20px;
+    font-size: 0.95rem;
   }
 }
