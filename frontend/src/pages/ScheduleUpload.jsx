@@ -5,7 +5,7 @@ import './ScheduleUpload.css'
 
 const getApiBase = () =>
   window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? 'http://localhost:8000/backend/api'
+    ? '/backend/api'  // Use proxy (same origin) so cookies persist on reload
     : '/CSE442/2026-Spring/cse-442b/backend/api'
 
 const ACCEPT = '.csv,.json,.txt'
@@ -17,12 +17,15 @@ export default function ScheduleUpload() {
   const [userEmail, setUserEmail] = useState(null)
   const [isDragging, setIsDragging] = useState(false)
   const [selectedFile, setSelectedFile] = useState(null)
+  const [authChecked, setAuthChecked] = useState(false)
 
   useEffect(() => {
+    let navigated = false
     const base = getApiBase()
     fetch(`${base}/me.php`, { credentials: 'include' })
       .then((res) => {
         if (res.status === 401) {
+          navigated = true
           navigate('/login')
           return null
         }
@@ -31,7 +34,13 @@ export default function ScheduleUpload() {
       .then((data) => {
         if (data?.success && data?.user) setUserEmail(data.user.email)
       })
-      .catch(() => {})
+      .catch(() => {
+        navigated = true
+        navigate('/login')
+      })
+      .finally(() => {
+        if (!navigated) setAuthChecked(true)
+      })
   }, [navigate])
 
   useEffect(() => {
@@ -88,6 +97,14 @@ export default function ScheduleUpload() {
 
   const handleChooseFile = () => {
     fileInputRef.current?.click()
+  }
+
+  if (!authChecked) {
+    return (
+      <div className="schedule-upload-root">
+        <p className="schedule-upload-loading" style={{ padding: '2rem', textAlign: 'center' }}>Loading…</p>
+      </div>
+    )
   }
 
   return (
@@ -164,7 +181,7 @@ export default function ScheduleUpload() {
           <aside className={`schedule-hamburger-menu ${menuOpen ? 'open' : ''}`}>
             <div className="schedule-menu-header">
               <div className="schedule-menu-header-top">
-                <span className="schedule-menu-brand">Wellness Hub</span>
+                <button type="button" className="schedule-menu-brand schedule-menu-brand-link" onClick={() => { closeMenu(); navigate('/homepage'); }}>Wellness Hub</button>
                 <button type="button" className="schedule-menu-close" onClick={closeMenu} aria-label="Close menu">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M18 6L6 18M6 6l12 12" />

@@ -99,7 +99,7 @@ export default function HomePage() {
           </svg>
         </button>
         <div className="topbar-left">
-          <div className="brand">Wellness Hub</div>
+          <button type="button" className="brand brand-link" onClick={() => navigate('/homepage')}>Wellness Hub</button>
           <nav className="navlinks">
           <button className="nav-btn">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -158,7 +158,7 @@ export default function HomePage() {
           <aside className={`hamburger-menu ${menuOpen ? 'open' : ''}`}>
             <div className="menu-header">
               <div className="menu-header-top">
-                <span className="menu-brand">Wellness Hub</span>
+                <button type="button" className="menu-brand menu-brand-link" onClick={() => { closeMenu(); navigate('/homepage'); }}>Wellness Hub</button>
                 <button className="menu-close" onClick={closeMenu} aria-label="Close menu">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M18 6L6 18M6 6l12 12"/>
@@ -191,7 +191,7 @@ export default function HomePage() {
             </svg>
             Piazza
           </button>
-          <button type="button" className="menu-nav-btn" onClick={() => { closeMenu(); navigate('/schedule-upload'); }}>
+          <button type="button" className="menu-nav-btn" onClick={() => { closeMenu(); navigate('/schedule_upload'); }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
               <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>

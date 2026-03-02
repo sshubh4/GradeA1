@@ -328,6 +328,21 @@
   font-size: 18px;
 }
 
+.schedule-menu-brand-link {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.schedule-menu-brand-link:hover {
+  opacity: 0.9;
+}
+
 .schedule-menu-close {
   background: transparent;
   border: none;
