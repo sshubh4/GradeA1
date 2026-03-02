@@ -26,6 +26,27 @@ const PERIODS = ['AM', 'PM']
 
 const formatTime12 = (hour, minute, period) => `${hour}:${minute} ${period}`
 
+// Validation: Course Code - alphanumeric only (Test 5)
+const isValidCourseCode = (val) => /^[A-Za-z0-9]*$/.test(val)
+const getCourseCodeError = (val) =>
+  val && !isValidCourseCode(val)
+    ? 'Course Code contains invalid characters. Only alphanumeric characters allowed.'
+    : null
+
+// Validation: Course Name - no HTML/special chars (Test 7)
+const hasHtmlOrSpecialChars = (val) => /[<>]/.test(val) || /<script/i.test(val) || !/^[A-Za-z0-9\s\-'.,]*$/.test(val)
+const getCourseNameError = (val) =>
+  val && hasHtmlOrSpecialChars(val)
+    ? 'Special characters not allowed'
+    : null
+
+// Validation: Description - no HTML (Test 7)
+const hasHtmlInDescription = (val) => /[<>]/.test(val) || /<script/i.test(val)
+const getDescriptionError = (val) =>
+  val && hasHtmlInDescription(val)
+    ? 'Special characters not allowed'
+    : null
+
 const getApiBase = () =>
   window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
     ? 'http://localhost:8000/backend/api'
@@ -46,6 +67,9 @@ export default function CreateCourse() {
   const [scheduleEndMinute, setScheduleEndMinute] = useState('00')
   const [scheduleEndPeriod, setScheduleEndPeriod] = useState('AM')
   const [submitError, setSubmitError] = useState(null)
+  const [courseNameError, setCourseNameError] = useState(null)
+  const [courseCodeError, setCourseCodeError] = useState(null)
+  const [descriptionError, setDescriptionError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [draftSavedMessage, setDraftSavedMessage] = useState(null)
   const [showCourseCreatedPopup, setShowCourseCreatedPopup] = useState(false)
@@ -135,6 +159,7 @@ export default function CreateCourse() {
     const val = e.target.value
     setDescription(val)
     setDescLength(val.length)
+    if (descriptionError) setDescriptionError(getDescriptionError(val) || null)
   }
 
   const handleCourseCodePaste = (e) => {
@@ -161,6 +186,19 @@ export default function CreateCourse() {
     }
     if (!form.checkValidity()) {
       form.reportValidity()
+      return
+    }
+    // Validate Course Name (Test 7 - no HTML/special chars)
+    const nameErr = getCourseNameError(courseName)
+    setCourseNameError(nameErr)
+    // Validate Course Code (Test 5 - alphanumeric only)
+    const codeErr = getCourseCodeError(courseCode)
+    setCourseCodeError(codeErr)
+    // Validate Description (Test 7 - no HTML)
+    const descErr = getDescriptionError(description)
+    setDescriptionError(descErr)
+    if (nameErr || codeErr || descErr) {
+      setSubmitError(null)
       return
     }
     if (scheduleDays.length === 0) {
@@ -420,14 +458,17 @@ export default function CreateCourse() {
                     <label htmlFor="course-name" className="create-course-label">
                       Course Name <span className="create-course-required">*</span>
                     </label>
+                    {courseNameError && (
+                      <p className="create-course-field-error" role="alert">{courseNameError}</p>
+                    )}
                     <input
                       id="course-name"
                       type="text"
                       name="course_name"
-                      className="create-course-input"
+                      className={`create-course-input ${courseNameError ? 'create-course-input-error' : ''}`}
                       placeholder="e.g., Introduction to Computer Science"
                       value={courseName}
-                      onChange={(e) => setCourseName(e.target.value)}
+                      onChange={(e) => { setCourseName(e.target.value); if (courseNameError) setCourseNameError(null) }}
                       required
                     />
                     <p className="create-course-field-subtext">The official name of the course</p>
@@ -436,14 +477,17 @@ export default function CreateCourse() {
                     <label htmlFor="course-code" className="create-course-label">
                       Course Code <span className="create-course-required">*</span>
                     </label>
+                    {courseCodeError && (
+                      <p className="create-course-field-error" role="alert">{courseCodeError}</p>
+                    )}
                     <input
                       id="course-code"
                       type="text"
                       name="course_code"
-                      className="create-course-input"
+                      className={`create-course-input ${courseCodeError ? 'create-course-input-error' : ''}`}
                       placeholder="e.g., CS 101"
                       value={courseCode}
-                      onChange={(e) => setCourseCode(e.target.value)}
+                      onChange={(e) => { setCourseCode(e.target.value); if (courseCodeError) setCourseCodeError(null) }}
                       onPaste={handleCourseCodePaste}
                       required
                     />
@@ -475,10 +519,13 @@ export default function CreateCourse() {
                   <label htmlFor="course-description" className="create-course-label">
                     Course Description <span className="create-course-required">*</span>
                   </label>
+                  {descriptionError && (
+                    <p className="create-course-field-error" role="alert">{descriptionError}</p>
+                  )}
                   <textarea
                     id="course-description"
                     name="course_description"
-                    className="create-course-textarea"
+                    className={`create-course-textarea ${descriptionError ? 'create-course-input-error' : ''}`}
                     placeholder="Provide a comprehensive description of the course content, learning objectives, prerequisites, and what students can expect to learn."
                     value={description}
                     onChange={handleDescriptionChange}

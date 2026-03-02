@@ -674,6 +674,20 @@
   border-left: 4px solid var(--primary, #0F2C59);
 }
 
+.create-course-field-error {
+  color: #b91c1c;
+  font-size: 0.875rem;
+  margin: 0 0 6px;
+}
+
+.create-course-input-error {
+  border-color: #b91c1c;
+}
+
+.create-course-input-error:focus {
+  outline-color: #b91c1c;
+}
+
 .create-course-submit-error {
   color: #b91c1c;
   font-size: 0.9rem;
