@@ -51,17 +51,32 @@ export default function CreateCourse() {
   const [showCourseCreatedPopup, setShowCourseCreatedPopup] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [userEmail, setUserEmail] = useState(null)
+  const [authChecked, setAuthChecked] = useState(false)
   const submitActionRef = useRef('continue')
 
   useEffect(() => {
+    let navigated = false
     const base = getApiBase()
     fetch(`${base}/me.php`, { credentials: 'include' })
-      .then((res) => res.ok ? res.json() : null)
+      .then((res) => {
+        if (res.status === 401) {
+          navigated = true
+          navigate('/login')
+          return null
+        }
+        return res.ok ? res.json() : null
+      })
       .then((data) => {
         if (data?.success && data?.user?.email) setUserEmail(data.user.email)
       })
-      .catch(() => {})
-  }, [])
+      .catch(() => {
+        navigated = true
+        navigate('/login')
+      })
+      .finally(() => {
+        if (!navigated) setAuthChecked(true)
+      })
+  }, [navigate])
 
   useEffect(() => {
     try {
@@ -223,6 +238,14 @@ export default function CreateCourse() {
 
   const handleContinueClick = () => {
     submitActionRef.current = 'continue'
+  }
+
+  if (!authChecked) {
+    return (
+      <div className="create-course-root">
+        <p className="create-course-loading" style={{ padding: '2rem', textAlign: 'center' }}>Loading…</p>
+      </div>
+    )
   }
 
   return (
