@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import './CreateCourse.css'
 
 const DRAFT_STORAGE_KEY = 'create_course_draft'
@@ -28,7 +28,7 @@ const formatTime12 = (hour, minute, period) => `${hour}:${minute} ${period}`
 
 const getApiBase = () =>
   window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? 'http://localhost:8000/backend/api'
+    ? '/backend/api'  // Use proxy (same origin) so cookies persist on reload
     : '/CSE442/2026-Spring/cse-442b/backend/api'
 
 export default function CreateCourse() {
@@ -51,17 +51,32 @@ export default function CreateCourse() {
   const [showCourseCreatedPopup, setShowCourseCreatedPopup] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [userEmail, setUserEmail] = useState(null)
+  const [authChecked, setAuthChecked] = useState(false)
   const submitActionRef = useRef('continue')
 
   useEffect(() => {
+    let navigated = false
     const base = getApiBase()
     fetch(`${base}/me.php`, { credentials: 'include' })
-      .then((res) => res.ok ? res.json() : null)
+      .then((res) => {
+        if (res.status === 401) {
+          navigated = true
+          navigate('/login')
+          return null
+        }
+        return res.ok ? res.json() : null
+      })
       .then((data) => {
         if (data?.success && data?.user?.email) setUserEmail(data.user.email)
       })
-      .catch(() => {})
-  }, [])
+      .catch(() => {
+        navigated = true
+        navigate('/login')
+      })
+      .finally(() => {
+        if (!navigated) setAuthChecked(true)
+      })
+  }, [navigate])
 
   useEffect(() => {
     try {
@@ -139,21 +154,7 @@ export default function CreateCourse() {
     e.preventDefault()
     const form = e.target
     if (submitActionRef.current === 'draft') {
-      try {
-        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
-          courseName,
-          courseCode,
-          department,
-          description,
-          scheduleDays,
-          scheduleStartHour,
-          scheduleStartMinute,
-          scheduleStartPeriod,
-          scheduleEndHour,
-          scheduleEndMinute,
-          scheduleEndPeriod
-        }))
-      } catch (_) {}
+      saveDraft()
       setDraftSavedMessage('Draft saved successfully')
       setTimeout(() => navigate('/homepage'), 1500)
       return
@@ -207,12 +208,44 @@ export default function CreateCourse() {
     }
   }
 
+  const saveDraft = () => {
+    try {
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
+        courseName,
+        courseCode,
+        department,
+        description,
+        scheduleDays,
+        scheduleStartHour,
+        scheduleStartMinute,
+        scheduleStartPeriod,
+        scheduleEndHour,
+        scheduleEndMinute,
+        scheduleEndPeriod
+      }))
+    } catch (_) {}
+  }
+
   const handleSaveDraftClick = () => {
     submitActionRef.current = 'draft'
   }
 
+  const handleWellnessHubClick = (e) => {
+    e.preventDefault()
+    saveDraft()
+    navigate('/homepage')
+  }
+
   const handleContinueClick = () => {
     submitActionRef.current = 'continue'
+  }
+
+  if (!authChecked) {
+    return (
+      <div className="create-course-root">
+        <p className="create-course-loading" style={{ padding: '2rem', textAlign: 'center' }}>Loading…</p>
+      </div>
+    )
   }
 
   return (
@@ -229,7 +262,8 @@ export default function CreateCourse() {
           </svg>
         </button>
         <div className="topbar-left create-course-topbar-left">
-          <div className="brand create-course-brand">Create New Course</div>
+          <Link to="/homepage" className="brand create-course-brand create-course-brand-desktop create-course-brand-link" onClick={handleWellnessHubClick}>Wellness Hub</Link>
+          <span className="brand create-course-brand create-course-brand-mobile">Create New Course</span>
           <nav className="navlinks create-course-navlinks">
             <button type="button" className="nav-btn create-course-nav-btn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -291,7 +325,7 @@ export default function CreateCourse() {
           <aside className={`hamburger-menu ${menuOpen ? 'open' : ''}`}>
             <div className="menu-header">
               <div className="menu-header-top">
-                <span className="menu-brand">Wellness Hub</span>
+                <button type="button" className="menu-brand menu-brand-link" onClick={() => { closeMenu(); saveDraft(); navigate('/homepage'); }}>Wellness Hub</button>
                 <button className="menu-close" onClick={closeMenu} aria-label="Close menu">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M18 6L6 18M6 6l12 12"/>

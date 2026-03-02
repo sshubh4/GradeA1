@@ -6,7 +6,7 @@ import insightImage from '../assets/image.png'
 
 const getApiBase = () =>
   window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? 'http://localhost:8000/backend/api'
+    ? '/backend/api'  // Use proxy (same origin) so cookies persist on reload
     : '/CSE442/2026-Spring/cse-442b/backend/api'
 
 // Emails that can create courses (instructor role). Add Aptitude instructor email if different.

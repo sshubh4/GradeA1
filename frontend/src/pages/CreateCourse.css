@@ -32,6 +32,32 @@
   font-size: 20px;
 }
 
+.create-course-brand-link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.create-course-brand-link:hover {
+  opacity: 0.9;
+}
+
+/* Desktop: show Wellness Hub, hide Create New Course */
+.create-course-brand-desktop {
+  display: inline;
+}
+.create-course-brand-mobile {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .create-course-brand-desktop {
+    display: none;
+  }
+  .create-course-brand-mobile {
+    display: inline;
+  }
+}
+
 .create-course-navlinks {
   display: flex;
   align-items: center;
@@ -156,6 +182,19 @@
 .menu-brand {
   font-weight: 700;
   font-size: 18px;
+}
+
+.menu-brand-link {
+  background: transparent;
+  border: none;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+.menu-brand-link:hover {
+  opacity: 0.9;
 }
 
 .menu-close {
