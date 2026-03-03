@@ -29,6 +29,11 @@ export default function HomePage() {
   const [userRole, setUserRole] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [deleteModalCourse, setDeleteModalCourse] = useState(null)
+  const [deleteConfirmInput, setDeleteConfirmInput] = useState('')
+  const [deleteConfirmError, setDeleteConfirmError] = useState('')
+  const [deleteSuccessMessage, setDeleteSuccessMessage] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     const base = getApiBase()
@@ -117,6 +122,57 @@ export default function HomePage() {
   }
 
   const closeMenu = () => setMenuOpen(false)
+
+  const openDeleteModal = (course, e) => {
+    if (e) e.stopPropagation()
+    setDeleteModalCourse(course)
+    setDeleteConfirmInput('')
+    setDeleteConfirmError('')
+  }
+
+  const closeDeleteModal = () => {
+    setDeleteModalCourse(null)
+    setDeleteConfirmInput('')
+    setDeleteConfirmError('')
+  }
+
+  const handleDeleteSubmit = async (e) => {
+    e.preventDefault()
+    if (!deleteModalCourse) return
+    const trimmed = deleteConfirmInput.trim()
+    if (trimmed === '') {
+      setDeleteConfirmError('Please enter CONFIRM to delete.')
+      return
+    }
+    if (trimmed !== 'CONFIRM') {
+      setDeleteConfirmError('Confirmation text does not match')
+      return
+    }
+    setDeleteConfirmError('')
+    setDeleting(true)
+    const base = getApiBase()
+    try {
+      const res = await fetch(`${base}/delete_course.php`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ course_id: deleteModalCourse.id })
+      })
+      const data = res.ok ? await res.json().catch(() => ({})) : {}
+      if (res.ok && data.success) {
+        setCourses((prev) => prev.filter((co) => co.id !== deleteModalCourse.id))
+        setDeleteSuccessMessage(`${deleteModalCourse.title} Deleted`)
+        closeDeleteModal()
+        setTimeout(() => setDeleteSuccessMessage(null), 2500)
+      } else {
+        setDeleteConfirmError(data.message || 'Failed to delete course')
+      }
+    } catch {
+      setDeleteConfirmError('Failed to delete course')
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   return (
     <div className="homepage-root">
@@ -287,7 +343,7 @@ export default function HomePage() {
           ) : (
           <div className="courses">
             {courses.map((c) => (
-              <button type="button" className="card course-card clickable-tile" key={c.id}>
+              <div className="card course-card course-card-with-actions" key={c.id}>
                 <div className="course-left">
                   <div className="course-code">{c.code}</div>
                   <div className="course-title">{c.title}</div>
@@ -311,7 +367,23 @@ export default function HomePage() {
                     </svg>
                   </span>
                 </div>
-              </button>
+                {isInstructor(userRole, userEmail) && (
+                  <button
+                    type="button"
+                    className="course-delete-btn"
+                    onClick={(e) => openDeleteModal(c, e)}
+                    aria-label="Delete course"
+                    title="Delete course"
+                  >
+                    <svg className="course-delete-icon" viewBox="0 0 24 24" fill="none" stroke="#fb2c36" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+                      <polyline points="3 6 5 6 21 6" />
+                      <path d="M19 6 v14 a 2 2 0 0 1 -2 2 H7 a 2 2 0 0 1 -2 -2 V6 M8 6 V4 a 2 2 0 0 1 2 -2 h4 a 2 2 0 0 1 2 2 v2" />
+                      <line x1="10" y1="11" x2="10" y2="17" />
+                      <line x1="14" y1="11" x2="14" y2="17" />
+                    </svg>
+                  </button>
+                )}
+              </div>
             ))}
           </div>
           )}
@@ -359,6 +431,51 @@ export default function HomePage() {
           </div>
         </div>
       </main>
+
+      {/* Delete course confirmation modal */}
+      {deleteModalCourse && (
+        <div className="delete-course-overlay" role="dialog" aria-modal="true" aria-labelledby="delete-course-title" onClick={closeDeleteModal}>
+          <div className="delete-course-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="delete-course-modal-header">
+              <h2 id="delete-course-title" className="delete-course-modal-title">Type CONFIRM to delete course</h2>
+              <button type="button" className="delete-course-modal-close" onClick={closeDeleteModal} aria-label="Close">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            </div>
+            <form onSubmit={handleDeleteSubmit} className="delete-course-form">
+              <input
+                type="text"
+                className="delete-course-input"
+                value={deleteConfirmInput}
+                onChange={(e) => { setDeleteConfirmInput(e.target.value); setDeleteConfirmError('') }}
+                placeholder="Type CONFIRM"
+                autoFocus
+                aria-label="Confirmation text"
+                aria-invalid={!!deleteConfirmError}
+                aria-describedby={deleteConfirmError ? 'delete-confirm-error' : undefined}
+              />
+              {deleteConfirmError && (
+                <p id="delete-confirm-error" className="delete-course-error" role="alert">{deleteConfirmError}</p>
+              )}
+              <div className="delete-course-actions">
+                <button type="button" className="delete-course-cancel" onClick={closeDeleteModal}>Cancel</button>
+                <button type="submit" className="delete-course-submit" disabled={deleting}>
+                  {deleting ? 'Deleting…' : 'Submit'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Success popup after delete */}
+      {deleteSuccessMessage && (
+        <div className="delete-success-popup" role="status">
+          {deleteSuccessMessage}
+        </div>
+      )}
     </div>
   )
 }
