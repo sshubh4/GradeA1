@@ -345,6 +345,197 @@
   pointer-events: none;
 }
 
+/* Course card with delete: hover state and trash icon (instructor only) */
+.course-card-with-actions {
+  position: relative;
+  cursor: default;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.course-card-with-actions:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.12);
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.course-delete-btn {
+  position: absolute;
+  bottom: 18px;
+  /* Center trash under View: View center = 20px (padding) + 42px (half of 84px) = 62px from right; trash center = 18px from its right edge, so right = 62 - 18 = 44px */
+  right: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 8px;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.course-delete-btn svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.course-delete-btn:hover {
+  background: rgba(251, 44, 54, 0.12);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+.course-card-with-actions:hover .course-delete-btn {
+  background: transparent;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.course-card-with-actions:hover .course-delete-btn:hover {
+  background: rgba(251, 44, 54, 0.18);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+/* Delete course modal */
+.delete-course-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;
+  padding: 20px;
+}
+.delete-course-modal {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 400px;
+  width: 100%;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border);
+}
+.delete-course-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.delete-course-modal-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #0b2540;
+  margin: 0;
+  line-height: 1.4;
+}
+.delete-course-modal-close {
+  flex-shrink: 0;
+  padding: 4px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.delete-course-modal-close:hover {
+  color: #0b2540;
+  background: var(--border);
+}
+.delete-course-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.delete-course-input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 16px;
+  background: #fff;
+  color: #b91c1c;
+  box-sizing: border-box;
+}
+.delete-course-input:focus {
+  outline: none;
+  border-color: #b91c1c;
+}
+.delete-course-input::placeholder {
+  color: #f87171;
+}
+.delete-course-error {
+  margin: 0;
+  font-size: 14px;
+  color: #b91c1c;
+}
+.delete-course-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.delete-course-cancel,
+.delete-course-submit {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+.delete-course-cancel {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: #0b2540;
+}
+.delete-course-cancel:hover {
+  background: var(--border);
+}
+.delete-course-submit {
+  background: #b91c1c;
+  color: #fff;
+  border: none;
+}
+.delete-course-submit:hover:not(:disabled) {
+  background: #991b1b;
+}
+.delete-course-submit:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* Delete success popup */
+.delete-success-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #2c2c2c;
+  color: #fff;
+  padding: 20px 32px;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 500;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  z-index: 1200;
+  animation: delete-popup-fade-in 0.3s ease-out;
+}
+@keyframes delete-popup-fade-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
 
 .insight-title {
   display: inline-flex;
