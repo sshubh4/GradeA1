@@ -1,8 +1,5 @@
 <?php
-/**
- * Forgot Password API Endpoint
- * Accepts email, generates a reset token if user exists. Returns whether the account exists so the UI can show the appropriate message.
- */
+
 
 require_once __DIR__ . '/auth_helper.php';
 
