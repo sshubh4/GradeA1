@@ -6,6 +6,7 @@ import ForgetPassword from './pages/ForgetPassword'
 import ResetPassword from './pages/ResetPassword'
 import CreateCourse from './pages/CreateCourse'
 import ScheduleUpload from './pages/ScheduleUpload'
+import MyPerformance from './pages/MyPerformance'
 import './App.css'
 
 function App() {
@@ -27,6 +28,7 @@ function App() {
         <Route path="/create_course.php" element={<CreateCourse />} />
         <Route path="/schedule_upload" element={<ScheduleUpload />} />
         <Route path="/schedule-upload" element={<Navigate to="/schedule_upload" replace />} />
+        <Route path="/my-performance" element={<MyPerformance />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </Router>

@@ -85,6 +85,13 @@
   cursor: pointer;
 }
 
+.create-course-nav-btn-static {
+  cursor: default;
+  pointer-events: none;
+}
+.create-course-nav-btn-static:hover {
+  background: transparent;
+}
 .create-course-nav-btn:hover,
 .create-course-nav-link:hover {
   background: rgba(255, 255, 255, 0.1);
@@ -241,6 +248,13 @@
 
 .menu-nav-btn:hover {
   background: rgba(255, 255, 255, 0.1);
+}
+.menu-nav-btn-static {
+  cursor: default;
+  pointer-events: none;
+}
+.menu-nav-btn-static:hover {
+  background: transparent;
 }
 
 .menu-nav-btn svg {
