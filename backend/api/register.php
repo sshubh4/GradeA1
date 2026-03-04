@@ -34,7 +34,8 @@ if (!is_array($data)) {
 $username = isset($data['username']) ? trim((string) $data['username']) : '';
 $email = isset($data['email']) ? trim((string) $data['email']) : '';
 $password = isset($data['password']) ? (string) $data['password'] : '';
-$role = isset($data['role']) && $data['role'] === 'instructor' ? 'instructor' : 'student';
+// Role determined by UB ID verification (future); for now all new signups are students
+$role = 'student';
 
 if ($username === '' || $email === '' || $password === '') {
     http_response_code(400);
@@ -54,6 +55,13 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     exit;
 }
 
+$email_lower = strtolower($email);
+if (substr($email_lower, -12) !== '@buffalo.edu') {
+    http_response_code(422);
+    echo json_encode(['ok' => false, 'error' => 'Only @buffalo.edu email addresses are allowed']);
+    exit;
+}
+
 if (strlen($password) < 8) {
     http_response_code(422);
     echo json_encode(['ok' => false, 'error' => 'Password must be at least 8 characters']);
@@ -68,7 +76,7 @@ if ($conn === null) {
 }
 
 $stmt = $conn->prepare('SELECT id FROM users WHERE email = ?');
-$stmt->bind_param('s', $email);
+$stmt->bind_param('s', $email_lower);
 $stmt->execute();
 if ($stmt->get_result()->num_rows > 0) {
     $stmt->close();
@@ -95,7 +103,7 @@ if (!$stmt) {
     exit;
 }
 
-$stmt->bind_param('ssss', $username, $email, $password_hash, $role);
+$stmt->bind_param('ssss', $username, $email_lower, $password_hash, $role);
 
 if (!$stmt->execute()) {
     if ($conn->errno === 1062) {
