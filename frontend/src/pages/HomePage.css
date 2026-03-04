@@ -105,6 +105,13 @@
 .topbar .navlinks .nav-btn:hover {
   background: rgba(255, 255, 255, 0.1);
 }
+.topbar .navlinks .nav-btn-static {
+  cursor: default;
+  pointer-events: none;
+}
+.topbar .navlinks .nav-btn-static:hover {
+  background: transparent;
+}
 .topbar .navlinks .nav-btn svg {
   flex-shrink: 0;
 }
@@ -713,6 +720,13 @@
 }
 .menu-nav-btn:hover {
   background: rgba(255,255,255,0.1);
+}
+.menu-nav-btn-static {
+  cursor: default;
+  pointer-events: none;
+}
+.menu-nav-btn-static:hover {
+  background: transparent;
 }
 .menu-nav-btn svg {
   flex-shrink: 0;

@@ -101,6 +101,13 @@
 .schedule-nav-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.1);
 }
+.schedule-nav-btn-static {
+  cursor: default;
+  pointer-events: none;
+}
+.schedule-nav-btn-static:hover {
+  background: transparent;
+}
 
 .schedule-nav-btn-active {
   font-weight: 600;
@@ -435,6 +442,13 @@
 
 .schedule-menu-nav-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.1);
+}
+.schedule-menu-nav-btn-static {
+  cursor: default;
+  pointer-events: none;
+}
+.schedule-menu-nav-btn-static:hover {
+  background: transparent;
 }
 
 .schedule-menu-nav-btn-active {

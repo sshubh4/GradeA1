@@ -303,32 +303,27 @@ export default function CreateCourse() {
           <Link to="/homepage" className="brand create-course-brand create-course-brand-desktop create-course-brand-link" onClick={handleWellnessHubClick}>Wellness Hub</Link>
           <span className="brand create-course-brand create-course-brand-mobile">Create New Course</span>
           <nav className="navlinks create-course-navlinks">
-            <button type="button" className="nav-btn create-course-nav-btn">
+            <button type="button" className="nav-btn create-course-nav-btn" onClick={() => navigate('/my-performance')}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                 <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
               My Performance
             </button>
-            <button type="button" className="nav-btn create-course-nav-btn">
+            <span className="nav-btn create-course-nav-btn create-course-nav-btn-static">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/>
                 <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
               </svg>
               Settings
-            </button>
-            <a
-              href="https://piazza.com"
-              className="nav-btn create-course-nav-link"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            </span>
+            <span className="nav-btn create-course-nav-btn create-course-nav-btn-static">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
                 <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
               </svg>
               Piazza
-            </a>
+            </span>
             <button type="button" className="nav-btn create-course-nav-btn" onClick={() => navigate('/schedule_upload')}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
@@ -375,27 +370,27 @@ export default function CreateCourse() {
               )}
             </div>
             <nav className="menu-nav">
-              <button type="button" className="menu-nav-btn">
+              <button type="button" className="menu-nav-btn" onClick={() => { closeMenu(); navigate('/my-performance'); }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                   <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
                 My Performance
               </button>
-              <button type="button" className="menu-nav-btn">
+              <span className="menu-nav-btn menu-nav-btn-static">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/>
                   <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
                 </svg>
                 Settings
-              </button>
-              <button type="button" className="menu-nav-btn" onClick={() => window.open('https://piazza.com', '_blank', 'noopener,noreferrer')}>
+              </span>
+              <span className="menu-nav-btn menu-nav-btn-static">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
                   <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
                 </svg>
                 Piazza
-              </button>
+              </span>
               <button type="button" className="menu-nav-btn" onClick={() => { closeMenu(); navigate('/schedule_upload'); }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>

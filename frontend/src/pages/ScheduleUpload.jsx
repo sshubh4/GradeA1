@@ -191,27 +191,27 @@ export default function ScheduleUpload() {
             Wellness Hub
           </button>
           <nav className="schedule-navlinks">
-            <button type="button" className="schedule-nav-btn" onClick={() => navigate('/homepage')}>
+            <button type="button" className="schedule-nav-btn" onClick={() => navigate('/my-performance')}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
               My Performance
             </button>
-            <button type="button" className="schedule-nav-btn">
+            <span className="schedule-nav-btn schedule-nav-btn-static">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
                 <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               </svg>
               Settings
-            </button>
-            <button type="button" className="schedule-nav-btn">
+            </span>
+            <span className="schedule-nav-btn schedule-nav-btn-static">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2" />
                 <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               </svg>
               Piazza
-            </button>
+            </span>
             <button type="button" className="schedule-nav-btn schedule-nav-btn-active" disabled>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2" />
@@ -257,27 +257,27 @@ export default function ScheduleUpload() {
               {userEmail && <span className="schedule-menu-user-email-text">{userEmail}</span>}
             </div>
             <nav className="schedule-menu-nav">
-              <button type="button" className="schedule-menu-nav-btn" onClick={() => { closeMenu(); navigate('/homepage'); }}>
+              <button type="button" className="schedule-menu-nav-btn" onClick={() => { closeMenu(); navigate('/my-performance'); }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 My Performance
               </button>
-              <button type="button" className="schedule-menu-nav-btn">
+              <span className="schedule-menu-nav-btn schedule-menu-nav-btn-static">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
                   <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 </svg>
                 Settings
-              </button>
-              <button type="button" className="schedule-menu-nav-btn">
+              </span>
+              <span className="schedule-menu-nav-btn schedule-menu-nav-btn-static">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2" />
                   <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 </svg>
                 Piazza
-              </button>
+              </span>
               <button type="button" className="schedule-menu-nav-btn schedule-menu-nav-btn-active" disabled>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2" />
