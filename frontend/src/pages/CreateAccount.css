@@ -1,21 +1,21 @@
 /* Match Login page layout and box styles */
 .signup-container {
   min-height: 100vh;
-  height: 100vh;
   display: flex;
   align-items: stretch;
   justify-content: stretch;
   background: #2c2c2c;
   padding: 0;
   margin: 0;
+  overflow-y: auto;
 }
 
 .signup-wrapper {
   display: flex;
   width: 100%;
-  height: 100vh;
+  min-height: 100vh;
   background: white;
-  overflow: hidden;
+  flex: 1;
 }
 
 /* Left Panel - Form */
@@ -24,9 +24,9 @@
   width: 50%;
   background: #FFFFFF;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 60px 80px;
+  padding: 48px 80px 60px;
   min-width: 0;
   box-sizing: border-box;
 }
@@ -100,6 +100,54 @@
 
 .signup-form .form-input::placeholder {
   color: #999999;
+}
+
+.signup-field-hint {
+  font-size: 12px;
+  color: #6b7280;
+  margin: 4px 0 0;
+}
+
+.signup-upload-group {
+  margin-top: 4px;
+}
+
+.signup-upload-desc {
+  font-size: 13px;
+  color: #6b7280;
+  margin: 0 0 10px;
+  line-height: 1.4;
+}
+
+.signup-file-input {
+  position: absolute;
+  width: 0.1px;
+  height: 0.1px;
+  opacity: 0;
+  overflow: hidden;
+  z-index: -1;
+}
+
+.signup-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.signup-upload-btn {
+  padding: 10px 18px;
+  background: #f3f4f6;
+  border: 1px solid #E0E0E0;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #374151;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.signup-upload-btn:hover {
+  background: #e5e7eb;
+  border-color: #d1d5db;
 }
 
 .terms-group {
@@ -234,11 +282,9 @@
   .signup-wrapper {
     flex-direction: column;
     width: 100%;
-    height: 100vh;
     min-height: 100vh;
     background: #FFFFFF;
     position: relative;
-    overflow: hidden;
   }
 
   .mobile-illustration-background {

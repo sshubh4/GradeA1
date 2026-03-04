@@ -16,7 +16,7 @@ const CreateAccount = () => {
     confirmPassword: ''
   });
   const [agreeToTerms, setAgreeToTerms] = useState(false);
-  const [isInstructor, setIsInstructor] = useState(false);
+  const [idFile, setIdFile] = useState(null);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
@@ -35,9 +35,9 @@ const CreateAccount = () => {
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email.trim())) {
-      setError('Please enter a valid email address.');
+    const email = formData.email.trim().toLowerCase();
+    if (!email.endsWith('@buffalo.edu')) {
+      setError('Only @buffalo.edu email addresses are allowed.');
       return;
     }
 
@@ -55,9 +55,9 @@ const CreateAccount = () => {
         credentials: 'include',
         body: JSON.stringify({
           username: formData.name.trim(),
-          email: formData.email.trim(),
+          email: formData.email.trim().toLowerCase(),
           password: formData.password,
-          role: isInstructor ? 'instructor' : 'student'
+          role: 'student'
         })
       });
 
@@ -115,10 +115,11 @@ const CreateAccount = () => {
                   id="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="Enter your email"
+                  placeholder="Enter your @buffalo.edu email"
                   className="form-input"
                   required
                 />
+                <p className="signup-field-hint">Only University at Buffalo (@buffalo.edu) emails are allowed.</p>
               </div>
               <div className="form-group">
                 <label htmlFor="password">Password</label>
@@ -145,17 +146,26 @@ const CreateAccount = () => {
                   required
                 />
               </div>
-              <div className="terms-group">
-                <input
-                  type="checkbox"
-                  id="instructor"
-                  checked={isInstructor}
-                  onChange={(e) => setIsInstructor(e.target.checked)}
-                  className="terms-checkbox"
-                />
-                <label htmlFor="instructor" className="terms-label">
-                  I am an instructor (can create courses)
-                </label>
+              <div className="form-group signup-upload-group">
+                <label htmlFor="id-upload">Upload your UB ID</label>
+                <p className="signup-upload-desc">Upload your University at Buffalo ID. Instructor status will be verified from your UB ID.</p>
+                <div className="signup-upload-row">
+                  <input
+                    type="file"
+                    id="id-upload"
+                    accept="image/*,.pdf"
+                    onChange={(e) => setIdFile(e.target.files?.[0] ?? null)}
+                    className="signup-file-input"
+                    aria-label="Choose ID file"
+                  />
+                  <button
+                    type="button"
+                    className="signup-upload-btn"
+                    onClick={() => document.getElementById('id-upload')?.click()}
+                  >
+                    {idFile ? idFile.name : 'Choose file'}
+                  </button>
+                </div>
               </div>
               <div className="terms-group">
                 <input

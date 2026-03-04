@@ -158,7 +158,7 @@ export default function HomePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ course_id: deleteModalCourse.id })
       })
-      const data = res.ok ? await res.json().catch(() => ({})) : {}
+      const data = await res.json().catch(() => ({}))
       if (res.ok && data.success) {
         setCourses((prev) => prev.filter((co) => co.id !== deleteModalCourse.id))
         setDeleteSuccessMessage(`${deleteModalCourse.title} Deleted`)
@@ -344,6 +344,22 @@ export default function HomePage() {
           <div className="courses">
             {courses.map((c) => (
               <div className="card course-card course-card-with-actions" key={c.id}>
+                {isInstructor(userRole, userEmail) && (
+                  <button
+                    type="button"
+                    className="course-delete-btn"
+                    onClick={(e) => openDeleteModal(c, e)}
+                    aria-label="Delete course"
+                    title="Delete course"
+                  >
+                    <svg className="course-delete-icon" viewBox="0 0 24 24" fill="none" stroke="#fb2c36" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+                      <polyline points="3 6 5 6 21 6" />
+                      <path d="M19 6 v14 a 2 2 0 0 1 -2 2 H7 a 2 2 0 0 1 -2 -2 V6 M8 6 V4 a 2 2 0 0 1 2 -2 h4 a 2 2 0 0 1 2 2 v2" />
+                      <line x1="10" y1="11" x2="10" y2="17" />
+                      <line x1="14" y1="11" x2="14" y2="17" />
+                    </svg>
+                  </button>
+                )}
                 <div className="course-left">
                   <div className="course-code">{c.code}</div>
                   <div className="course-title">{c.title}</div>
@@ -367,22 +383,6 @@ export default function HomePage() {
                     </svg>
                   </span>
                 </div>
-                {isInstructor(userRole, userEmail) && (
-                  <button
-                    type="button"
-                    className="course-delete-btn"
-                    onClick={(e) => openDeleteModal(c, e)}
-                    aria-label="Delete course"
-                    title="Delete course"
-                  >
-                    <svg className="course-delete-icon" viewBox="0 0 24 24" fill="none" stroke="#fb2c36" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-                      <polyline points="3 6 5 6 21 6" />
-                      <path d="M19 6 v14 a 2 2 0 0 1 -2 2 H7 a 2 2 0 0 1 -2 -2 V6 M8 6 V4 a 2 2 0 0 1 2 -2 h4 a 2 2 0 0 1 2 2 v2" />
-                      <line x1="10" y1="11" x2="10" y2="17" />
-                      <line x1="14" y1="11" x2="14" y2="17" />
-                    </svg>
-                  </button>
-                )}
               </div>
             ))}
           </div>
