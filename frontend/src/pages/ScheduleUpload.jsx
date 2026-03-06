@@ -5,7 +5,7 @@ import './ScheduleUpload.css'
 
 const getApiBase = () => {
   const host = window.location.hostname
-  if (host.includes('aptitude.cse.buffalo.edu')) {
+  if (host.includes('aptitude.cse.buffalo.edu') || host.includes('cattle.cse.buffalo.edu')) {
     return '/CSE442/2026-Spring/cse-442b/backend/api'
   }
   return 'http://localhost:8000/backend/api'

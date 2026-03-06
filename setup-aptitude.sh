@@ -31,8 +31,12 @@ echo "=== Creating instructor user (testinstructor@example.com / password) ==="
 ssh "$REMOTE_USER@$REMOTE_HOST" "cd $REMOTE_PATH/backend && php scripts/create_instructor_user.php"
 
 echo ""
-echo "=== Seeding demo data ==="
+echo "=== Seeding demo data (student) ==="
 ssh "$REMOTE_USER@$REMOTE_HOST" "cd $REMOTE_PATH/backend && php scripts/seed_demo_data.php test@example.com"
+
+echo ""
+echo "=== Seeding demo data (instructor) ==="
+ssh "$REMOTE_USER@$REMOTE_HOST" "cd $REMOTE_PATH/backend && php scripts/seed_demo_data.php testinstructor@example.com"
 
 echo ""
 echo "Setup complete."

@@ -14,3 +14,5 @@ echo "=== 2. Deploying frontend ==="
 
 echo ""
 echo "Done. Run ./setup-aptitude.sh for migrations, users, and seed data."
+echo ""
+echo "For Cattle (production): ./deploy-all-cattle.sh [--setup]"
