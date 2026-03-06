@@ -241,8 +241,8 @@
 }
 .course-delete-btn {
   position: absolute;
-  bottom: 18px;
-  /* Center trash under View: View center = 20px (padding) + 42px (half of 84px) = 62px from right; trash center = 18px from its right edge, so right = 62 - 18 = 44px */
+  top: 50%;
+  transform: translateY(-50%);
   right: 44px;
   display: flex;
   align-items: center;
@@ -256,7 +256,7 @@
   cursor: pointer;
   border-radius: 8px;
   flex-shrink: 0;
-  transition: opacity 0.2s ease, background 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.2s ease, background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   opacity: 0;
   pointer-events: none;
@@ -273,7 +273,7 @@
 }
 .course-delete-btn:hover {
   background: rgba(251, 44, 54, 0.12);
-  transform: translateY(-1px);
+  transform: translateY(calc(-50% - 1px));
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
@@ -717,21 +717,27 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Delete button on mobile: always visible for instructors, 44px target */
+  /* Delete button on mobile: same hover visibility as desktop, center-right */
   .course-delete-btn {
-    top: 16px;
+    top: 50%;
+    transform: translateY(-50%);
     right: 16px;
     bottom: auto;
     width: 40px;
     height: 40px;
     min-width: 40px;
     min-height: 40px;
-    opacity: 1;
-    pointer-events: auto;
+    opacity: 0;
+    pointer-events: none;
   }
 
   .course-card-with-actions:hover .course-delete-btn {
     opacity: 1;
+    pointer-events: auto;
+  }
+
+  .course-delete-btn:hover {
+    transform: translateY(calc(-50% - 1px));
   }
 
   /* Sidebar: Upcoming Deadlines */
