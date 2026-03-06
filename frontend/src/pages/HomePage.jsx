@@ -136,16 +136,17 @@ export default function HomePage() {
     setDeleteConfirmError('')
   }
 
+  const canSubmitDelete = deleteConfirmInput === 'CONFIRM' && !deleting
+
   const handleDeleteSubmit = async (e) => {
     e.preventDefault()
     if (!deleteModalCourse) return
-    const trimmed = deleteConfirmInput.trim()
-    if (trimmed === '') {
+    if (deleteConfirmInput === '') {
       setDeleteConfirmError('Please enter CONFIRM to delete.')
       return
     }
-    if (trimmed !== 'CONFIRM') {
-      setDeleteConfirmError('Confirmation text does not match')
+    if (deleteConfirmInput !== 'CONFIRM') {
+      setDeleteConfirmError('Confirmation text must match exactly: CONFIRM')
       return
     }
     setDeleteConfirmError('')
@@ -461,7 +462,7 @@ export default function HomePage() {
               )}
               <div className="delete-course-actions">
                 <button type="button" className="delete-course-cancel" onClick={closeDeleteModal}>Cancel</button>
-                <button type="submit" className="delete-course-submit" disabled={deleting}>
+                <button type="submit" className="delete-course-submit" disabled={!canSubmitDelete}>
                   {deleting ? 'Deleting…' : 'Submit'}
                 </button>
               </div>
