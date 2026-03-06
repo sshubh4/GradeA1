@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/auth_helper.php';
+require_once __DIR__ . '/../lib/performance_algorithm.php';
 
 // Handle CORS preflight requests
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
@@ -34,31 +35,6 @@ if ($user === null) {
 $conn = get_db_connection();
 if ($conn === null) {
     send_json_response(['success' => false, 'message' => 'Database connection failed'], 500);
-}
-
-function weekly_load_payload() {
-    // Fallback static payload (Mon..Sun).
-    $week = [
-        ['day' => 'Mon', 'load' => 1.0, 'stress_level' => 'High'],
-        ['day' => 'Tue', 'load' => 1.0, 'stress_level' => 'High'],
-        ['day' => 'Wed', 'load' => 1.0, 'stress_level' => 'High'],
-        ['day' => 'Thu', 'load' => 0.5, 'stress_level' => 'Medium'],
-        ['day' => 'Fri', 'load' => 0.15, 'stress_level' => 'Low'],
-        ['day' => 'Sat', 'load' => 1.0, 'stress_level' => 'High'],
-        ['day' => 'Sun', 'load' => 1.0, 'stress_level' => 'High'],
-    ];
-    return $week;
-}
-
-function stress_level_from_count($count) {
-    if ($count >= 5) return 'High';
-    if ($count >= 2) return 'Medium';
-    return 'Low';
-}
-
-function load_from_count($count, $max_count) {
-    if ($max_count <= 0) return 0.5;
-    return min(1.0, max(0.15, (float) $count / max(1, $max_count)));
 }
 
 function workload_level_from_deadlines($count_upcoming) {
@@ -209,42 +185,9 @@ if ($role === 'instructor') {
         ];
     }
 
-    // Per-day aggregated stress for instructor (deadlines in instructor's courses only = their students)
-    $instructor_weekly_load = weekly_load_payload();
+    // Weekly load + per-day stress: from algorithm layer (dummy until algorithm is designed)
     $instructor_course_codes = array_column($course_rows, 'code');
-    if ($has_deadlines && count($instructor_course_codes) > 0) {
-        $placeholders = implode(',', array_fill(0, count($instructor_course_codes), '?'));
-        $day_order = ['Mon' => 2, 'Tue' => 3, 'Wed' => 4, 'Thu' => 5, 'Fri' => 6, 'Sat' => 7, 'Sun' => 1];
-        $counts_by_day = [];
-        $max_count = 0;
-        foreach ($day_order as $day => $dow) {
-            $stmt = $conn->prepare("
-                SELECT COUNT(*) AS cnt FROM deadlines
-                WHERE course_code IN ($placeholders) AND due_date >= NOW() AND DAYOFWEEK(due_date) = ?
-            ");
-            if ($stmt) {
-                $types = str_repeat('s', count($instructor_course_codes)) . 'i';
-                $params = array_merge(array_values($instructor_course_codes), [$dow]);
-                $refs = [];
-                foreach ($params as $k => $v) {
-                    $refs[$k] = &$params[$k];
-                }
-                array_unshift($refs, $types);
-                call_user_func_array([$stmt, 'bind_param'], $refs);
-                $stmt->execute();
-                $row = $stmt->get_result()->fetch_assoc();
-                $cnt = (int) ($row['cnt'] ?? 0);
-                $counts_by_day[$day] = $cnt;
-                if ($cnt > $max_count) $max_count = $cnt;
-                $stmt->close();
-            }
-        }
-        foreach ($instructor_weekly_load as $i => $day_data) {
-            $cnt = $counts_by_day[$day_data['day']] ?? 0;
-            $instructor_weekly_load[$i]['load'] = load_from_count($cnt, $max_count);
-            $instructor_weekly_load[$i]['stress_level'] = stress_level_from_count($cnt);
-        }
-    }
+    $instructor_weekly_load = get_instructor_weekly_load($conn, $instructor_course_codes);
 
     $conn->close();
     send_json_response([
@@ -329,8 +272,7 @@ $summary = [
     'completion_rate' => $completion_rate
 ];
 
-// Per-day aggregated stress across enrolled students (same course codes)
-$weekly_load = weekly_load_payload();
+// Weekly load + per-day stress: from algorithm layer (dummy until algorithm is designed)
 $student_course_codes = array_unique(array_column($courses_payload, 'code'));
 if (empty($student_course_codes) && $has_deadlines && $user_id > 0) {
     $stmt = $conn->prepare("SELECT DISTINCT course_code FROM deadlines WHERE user_id = ?");
@@ -344,40 +286,7 @@ if (empty($student_course_codes) && $has_deadlines && $user_id > 0) {
         $stmt->close();
     }
 }
-if ($has_deadlines && count($student_course_codes) > 0) {
-    $placeholders = implode(',', array_fill(0, count($student_course_codes), '?'));
-    $day_order = ['Mon' => 2, 'Tue' => 3, 'Wed' => 4, 'Thu' => 5, 'Fri' => 6, 'Sat' => 7, 'Sun' => 1];
-    $counts_by_day = array_fill_keys(array_keys($day_order), 0);
-    $max_count = 0;
-    foreach ($day_order as $day => $dow) {
-        $stmt = $conn->prepare("
-            SELECT COUNT(*) AS cnt FROM deadlines
-            WHERE course_code IN ($placeholders) AND due_date >= NOW() AND DAYOFWEEK(due_date) = ?
-        ");
-        if ($stmt) {
-            $types = str_repeat('s', count($student_course_codes)) . 'i';
-            $params = array_merge(array_values($student_course_codes), [$dow]);
-            $refs = [];
-            foreach ($params as $k => $v) {
-                $refs[$k] = &$params[$k];
-            }
-            array_unshift($refs, $types);
-            call_user_func_array([$stmt, 'bind_param'], $refs);
-            $stmt->execute();
-            $row = $stmt->get_result()->fetch_assoc();
-            $cnt = (int) ($row['cnt'] ?? 0);
-            $counts_by_day[$day] = $cnt;
-            if ($cnt > $max_count) $max_count = $cnt;
-            $stmt->close();
-        }
-    }
-    foreach ($weekly_load as $i => $day_data) {
-        $day = $day_data['day'];
-        $cnt = $counts_by_day[$day] ?? 0;
-        $weekly_load[$i]['load'] = load_from_count($cnt, $max_count);
-        $weekly_load[$i]['stress_level'] = stress_level_from_count($cnt);
-    }
-}
+$weekly_load = get_student_weekly_load($user_id, $conn, array_values($student_course_codes));
 
 $conn->close();
 send_json_response([
