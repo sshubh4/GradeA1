@@ -39,6 +39,20 @@
   max-width: 400px;
 }
 
+/* App name - consistent across Login, Forgot Password, Create Account (always largest) */
+.auth-app-name {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 28px 0;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.auth-app-name-accent {
+  color: #005bbb;
+  font-weight: 800;
+}
+
 .login-title {
   font-size: 36px;
   font-weight: 700;
@@ -335,9 +349,14 @@
     display: none;
   }
 
+  .auth-app-name {
+    font-size: 2.75rem;
+    text-align: center;
+  }
+
   .login-title {
     color: #000000;
-    font-size: 40px; /* Increased from 32px */
+    font-size: 40px;
     font-weight: 700;
     text-align: center;
     margin-bottom: 32px; /* Increase margin since subtitle is hidden */
@@ -433,8 +452,13 @@
     display: none !important;
   }
 
+  .auth-app-name {
+    font-size: 2.5rem;
+    text-align: center;
+  }
+
   .login-title {
-    font-size: 36px; /* Increased from 28px for very small screens */
+    font-size: 36px;
   }
 
   .login-subtitle {
