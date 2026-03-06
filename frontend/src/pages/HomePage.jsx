@@ -6,11 +6,11 @@ import insightImage from '../assets/image.png'
 
 const getApiBase = () => {
   const host = window.location.hostname
-  // UB production host uses the Aptitude base path
-  if (host.includes('aptitude.cse.buffalo.edu')) {
+  // UB servers (Aptitude/Cattle) use the base path
+  if (host.includes('aptitude.cse.buffalo.edu') || host.includes('cattle.cse.buffalo.edu')) {
     return '/CSE442/2026-Spring/cse-442b/backend/api'
   }
-  // Any other host (localhost, 127.0.0.1, or a LAN IP) should use the local PHP backend
+  // Local dev uses the PHP backend on port 8000
   return 'http://localhost:8000/backend/api'
 }
 
@@ -218,7 +218,6 @@ export default function HomePage() {
                   <div className="course-code">{c.code}</div>
                   <div className="course-title">{c.title}</div>
                   <div className="course-next">Next class: {c.next}</div>
-                  {/* Course progress bar - temporarily commented out
                   <div className="course-progress">
                     <div className="progress-label">Course Progress</div>
                     <div className="progress-row">
@@ -228,24 +227,7 @@ export default function HomePage() {
                       <div className="progress-percent">{c.progress}%</div>
                     </div>
                   </div>
-                  */}
                 </div>
-                {/* View button - temporarily commented out
-                <div className="course-action">
-                  <button
-                    type="button"
-                    className="view-btn"
-                    onClick={(e) => { e.stopPropagation(); navigate('/my-performance'); }}
-                    aria-label={`View ${c.title}`}
-                  >
-                    <span>View</span>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-                      <path d="M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                      <path d="M13 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                </div>
-                */}
               </div>
             ))}
           </div>
