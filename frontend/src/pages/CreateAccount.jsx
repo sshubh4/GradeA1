@@ -146,7 +146,7 @@ const CreateAccount = () => {
               </div>
               <p className="create-account-role-hint">
                 {isInstructor
-                  ? 'Instructors can create and manage courses. You’ll need to provide your instructor ID.'
+                  ? 'Instructors can create and manage courses. You’ll need to provide your faculty ID.'
                   : 'Students can enroll in courses and track deadlines.'}
               </p>
             </div>
@@ -192,13 +192,13 @@ const CreateAccount = () => {
               {/* Instructor ID - only visible when instructor */}
               {isInstructor && (
                 <div className="create-account-form-group create-account-instructor-id-group">
-                  <label htmlFor="create-account-instructor-id">Instructor ID</label>
+                  <label htmlFor="create-account-instructor-id">Faculty ID</label>
                   <input
                     type="text"
                     id="create-account-instructor-id"
                     value={formData.instructorId}
                     onChange={(e) => updateField('instructorId', e.target.value)}
-                    placeholder="Enter your instructor ID"
+                    placeholder="Enter your faculty ID"
                     className="create-account-input"
                     required={isInstructor}
                     autoComplete="off"

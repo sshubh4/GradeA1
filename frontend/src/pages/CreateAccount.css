@@ -89,22 +89,25 @@
 }
 
 .create-account-role-toggle {
-  display: flex;
-  gap: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
   background: #fff;
   border-radius: 10px;
   padding: 4px;
   border: 1px solid #e2e8f0;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
 }
 
 .create-account-role-btn {
-  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 12px 20px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
   font-size: 0.9375rem;
   font-weight: 600;
   font-family: inherit;
@@ -115,6 +118,7 @@
   cursor: pointer;
   transition: all 0.2s ease;
   -webkit-tap-highlight-color: transparent;
+  white-space: nowrap;
 }
 
 .create-account-role-btn:hover {
@@ -124,7 +128,7 @@
 .create-account-role-btn.active {
   background: #005bbb;
   color: #fff;
-  box-shadow: 0 2px 8px rgba(0, 91, 187, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
 }
 
 .create-account-role-btn:focus-visible {
@@ -425,7 +429,7 @@
   }
 
   .create-account-role-toggle {
-    flex-direction: row;
+    grid-template-columns: 1fr 1fr;
   }
 
   .create-account-role-btn {
@@ -468,9 +472,9 @@
   }
 
   .create-account-role-btn {
-    flex-direction: column;
     gap: 6px;
     padding: 12px 8px;
+    font-size: 0.875rem;
   }
 
   .create-account-role-icon {
