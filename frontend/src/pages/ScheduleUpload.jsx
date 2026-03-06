@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
+import AppNav from '../components/AppNav'
 import './ScheduleUpload.css'
 
 const getApiBase = () => {
@@ -16,7 +16,6 @@ const ACCEPT = '.csv,.json,.txt'
 export default function ScheduleUpload() {
   const navigate = useNavigate()
   const fileInputRef = useRef(null)
-  const [menuOpen, setMenuOpen] = useState(false)
   const [userEmail, setUserEmail] = useState(null)
   const [isDragging, setIsDragging] = useState(false)
   const [selectedFile, setSelectedFile] = useState(null)
@@ -48,28 +47,6 @@ export default function ScheduleUpload() {
         if (!navigated) setAuthChecked(true)
       })
   }, [navigate])
-
-  useEffect(() => {
-    document.body.style.overflow = menuOpen ? 'hidden' : ''
-    return () => { document.body.style.overflow = '' }
-  }, [menuOpen])
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth > 900) setMenuOpen(false)
-    }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
-
-  const handleLogout = () => {
-    setMenuOpen(false)
-    const base = getApiBase()
-    const logoutUrl = base.replace(/\/api\/?$/, '') + '/logout_redirect.php'
-    window.location.href = logoutUrl
-  }
-
-  const closeMenu = () => setMenuOpen(false)
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0]
@@ -175,130 +152,7 @@ export default function ScheduleUpload() {
 
   return (
     <div className="schedule-upload-root">
-      <header className="schedule-topbar">
-        <button
-          type="button"
-          className="schedule-hamburger-btn"
-          onClick={() => setMenuOpen(true)}
-          aria-label="Open menu"
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M3 6h18M3 12h18M3 18h18" strokeLinecap="round" />
-          </svg>
-        </button>
-        <div className="schedule-topbar-left">
-          <button type="button" className="schedule-brand" onClick={() => navigate('/homepage')}>
-            Wellness Hub
-          </button>
-          <nav className="schedule-navlinks">
-            <button type="button" className="schedule-nav-btn" onClick={() => navigate('/my-performance')}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              My Performance
-            </button>
-            <span className="schedule-nav-btn schedule-nav-btn-static">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
-                <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-              Settings
-            </span>
-            <span className="schedule-nav-btn schedule-nav-btn-static">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2" />
-                <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-              Piazza
-            </span>
-            <button type="button" className="schedule-nav-btn schedule-nav-btn-active" disabled>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2" />
-                <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-              Schedule Upload
-            </button>
-          </nav>
-        </div>
-        {userEmail && <span className="schedule-topbar-user-email">{userEmail}</span>}
-        <button type="button" className="schedule-logout-btn schedule-desktop-logout" onClick={handleLogout}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M16 17l5-5-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M21 12H9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          Logout
-        </button>
-        <button type="button" className="schedule-mobile-logout-btn" onClick={handleLogout} aria-label="Logout">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <path d="M16 17l5-5-5-5" />
-            <path d="M21 12H9" />
-          </svg>
-        </button>
-      </header>
-
-      {createPortal(
-        <>
-          {menuOpen && (
-            <div className="schedule-menu-overlay" onClick={closeMenu} aria-hidden="true" />
-          )}
-          <aside className={`schedule-hamburger-menu ${menuOpen ? 'open' : ''}`}>
-            <div className="schedule-menu-header">
-              <div className="schedule-menu-header-top">
-                <button type="button" className="schedule-menu-brand schedule-menu-brand-link" onClick={() => { closeMenu(); navigate('/homepage'); }}>Wellness Hub</button>
-                <button type="button" className="schedule-menu-close" onClick={closeMenu} aria-label="Close menu">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M18 6L6 18M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-              {userEmail && <span className="schedule-menu-user-email-text">{userEmail}</span>}
-            </div>
-            <nav className="schedule-menu-nav">
-              <button type="button" className="schedule-menu-nav-btn" onClick={() => { closeMenu(); navigate('/my-performance'); }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                My Performance
-              </button>
-              <span className="schedule-menu-nav-btn schedule-menu-nav-btn-static">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
-                  <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-                Settings
-              </span>
-              <span className="schedule-menu-nav-btn schedule-menu-nav-btn-static">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2" />
-                  <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-                Piazza
-              </span>
-              <button type="button" className="schedule-menu-nav-btn schedule-menu-nav-btn-active" disabled>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2" />
-                  <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-                Schedule Upload
-              </button>
-            </nav>
-            <div className="schedule-menu-divider" />
-            <button type="button" className="schedule-menu-logout" onClick={handleLogout}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <path d="M16 17l5-5-5-5" />
-                <path d="M21 12H9" />
-              </svg>
-              Logout
-            </button>
-          </aside>
-        </>,
-        document.body
-      )}
+      <AppNav userEmail={userEmail} activePage="schedule_upload" />
 
       <main className="schedule-main">
         <h1 className="schedule-title">Upload Your Course Schedule</h1>
