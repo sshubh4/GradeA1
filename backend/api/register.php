@@ -56,9 +56,10 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 }
 
 $email_lower = strtolower($email);
-if (substr($email_lower, -12) !== '@buffalo.edu') {
+
+if (!preg_match('/\.edu$/', $email_lower)) {
     http_response_code(422);
-    echo json_encode(['ok' => false, 'error' => 'Only @buffalo.edu email addresses are allowed']);
+    echo json_encode(['ok' => false, 'error' => 'Only .edu email addresses are allowed']);
     exit;
 }
 

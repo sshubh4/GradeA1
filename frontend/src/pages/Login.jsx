@@ -138,8 +138,9 @@ function Login() {
         {/* Left Panel - Login Form */}
         <div className="login-form-panel">
           <div className="login-content">
+            <p className="auth-app-name" aria-hidden>Grade <span className="auth-app-name-accent">A1</span></p>
             <h1 className="login-title">Welcome back!</h1>
-            <p className="login-subtitle">Enter your Credentials to access your account</p>
+            <p className="login-subtitle">Enter your credentials to access your account</p>
 
             <form onSubmit={handleSubmit} className="login-form">
               {signupSuccess && (

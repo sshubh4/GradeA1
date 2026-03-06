@@ -1,0 +1,389 @@
+/* Shared AppNav - topbar + mobile hamburger sidebar for all main pages */
+
+.appnav-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--primary, #0F2C59);
+  color: var(--nav-foreground, #fff);
+  padding: 14px 28px;
+  position: relative;
+  width: 100%;
+  min-width: 100%;
+  box-sizing: border-box;
+}
+
+.appnav-hamburger-btn {
+  display: none;
+  position: relative;
+  z-index: 2;
+  background: transparent;
+  border: none;
+  color: var(--nav-foreground, #fff);
+  padding: 12px;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.appnav-hamburger-btn svg {
+  display: block;
+  pointer-events: none;
+}
+
+.appnav-mobile-logout-btn {
+  display: none;
+  background: transparent;
+  border: none;
+  color: var(--nav-foreground, #fff);
+  padding: 8px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+}
+
+.appnav-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.appnav-brand {
+  font-weight: 700;
+  font-size: 20px;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.appnav-brand:hover {
+  opacity: 0.9;
+}
+
+/* Mobile-only brand (e.g. "Create New Course" on CreateCourse page) */
+.appnav-brand-mobile-only {
+  display: none;
+  cursor: default;
+}
+
+.appnav-navlinks {
+  display: flex;
+  gap: 18px;
+  opacity: 0.95;
+}
+
+.appnav-nav-btn {
+  background: transparent;
+  border: none;
+  color: var(--nav-foreground, rgba(255,255,255,0.9));
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  transition: background-color 0.2s ease;
+  font-family: inherit;
+}
+
+.appnav-nav-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.appnav-nav-btn-active {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #fff;
+  cursor: default;
+}
+
+.appnav-nav-btn:disabled {
+  cursor: default;
+}
+
+.appnav-nav-btn-static {
+  cursor: default;
+  pointer-events: none;
+}
+
+.appnav-nav-btn-static:hover {
+  background: transparent;
+}
+
+.appnav-nav-btn svg {
+  flex-shrink: 0;
+}
+
+.appnav-topbar-user-email {
+  font-size: 14px;
+  opacity: 0.95;
+  margin-left: auto;
+  margin-right: 12px;
+  flex-shrink: 0;
+}
+
+.appnav-logout-btn {
+  background: var(--surface, #fff);
+  color: var(--primary, #0F2C59);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  border: 1px solid var(--primary, #0F2C59);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.appnav-logout-btn:hover {
+  background: rgba(255, 255, 255, 0.95);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.appnav-logout-btn svg {
+  flex-shrink: 0;
+}
+
+/* Hamburger menu (mobile sidebar) */
+.appnav-menu-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 1000;
+}
+
+.appnav-hamburger-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 280px;
+  max-width: 85vw;
+  height: 100vh;
+  background: var(--primary, #0F2C59);
+  color: var(--nav-foreground, #fff);
+  z-index: 1001;
+  transform: translateX(-100%);
+  transition: transform 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
+}
+
+.appnav-hamburger-menu.open {
+  transform: translateX(0);
+}
+
+.appnav-menu-header {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.appnav-menu-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.appnav-menu-brand {
+  font-weight: 700;
+  font-size: 18px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.appnav-menu-brand:hover {
+  opacity: 0.9;
+}
+
+.appnav-menu-close {
+  background: transparent;
+  border: none;
+  color: var(--nav-foreground, #fff);
+  padding: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.appnav-menu-close:hover {
+  opacity: 0.85;
+}
+
+.appnav-menu-user-email {
+  display: block;
+  font-size: 14px;
+  opacity: 0.95;
+  margin-top: 12px;
+  text-decoration: underline;
+}
+
+.appnav-menu-nav {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 0;
+}
+
+.appnav-menu-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: transparent;
+  border: none;
+  color: var(--nav-foreground, #fff);
+  font-size: 16px;
+  padding: 14px 20px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  font-family: inherit;
+  transition: background 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.appnav-menu-nav-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.appnav-menu-nav-btn-active {
+  font-weight: 600;
+  cursor: default;
+}
+
+.appnav-menu-nav-btn-static {
+  cursor: default;
+  pointer-events: none;
+}
+
+.appnav-menu-nav-btn-static:hover {
+  background: transparent;
+}
+
+.appnav-menu-nav-btn svg {
+  flex-shrink: 0;
+}
+
+.appnav-menu-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.2);
+  margin: 0 20px;
+}
+
+.appnav-menu-logout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: transparent;
+  border: none;
+  color: var(--nav-foreground, #fff);
+  font-size: 16px;
+  padding: 18px 20px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  font-family: inherit;
+  margin-top: auto;
+  transition: background 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.appnav-menu-logout:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Mobile: show hamburger, hide desktop nav */
+@media (max-width: 900px) {
+  .appnav-hamburger-btn {
+    display: flex;
+  }
+
+  .appnav-navlinks {
+    display: none;
+  }
+
+  .appnav-desktop-logout {
+    display: none;
+  }
+
+  .appnav-topbar-user-email {
+    display: none;
+  }
+
+  .appnav-mobile-logout-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* When brandMobileLabel provided: on mobile show it, hide Wellness Hub */
+  .appnav-brand-wrap:has(.appnav-brand-mobile-only) .appnav-brand-desktop {
+    display: none;
+  }
+
+  .appnav-brand-wrap:has(.appnav-brand-mobile-only) .appnav-brand-mobile-only {
+    display: inline;
+  }
+}
+
+/* Mobile-only brand hidden on desktop */
+.appnav-brand-mobile-only {
+  display: none;
+}
+
+.appnav-brand-wrap {
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .appnav-topbar {
+    padding: 12px 16px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+
+  .appnav-hamburger-btn,
+  .appnav-mobile-logout-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 10px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .appnav-brand-wrap {
+    flex: 1;
+    justify-content: center;
+    margin-left: -40px;
+  }
+
+  .appnav-brand,
+  .appnav-brand-mobile-only {
+    text-align: center;
+  }
+}

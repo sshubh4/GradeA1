@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
+import AppNav from '../components/AppNav'
 import './HomePage.css'
 import insightImage from '../assets/image.png'
 
@@ -22,7 +22,6 @@ const isInstructor = (userRole, email) =>
 
 export default function HomePage() {
   const navigate = useNavigate()
-  const [menuOpen, setMenuOpen] = useState(false)
   const [courses, setCourses] = useState([])
   const [deadlines, setDeadlines] = useState([])
   const [userEmail, setUserEmail] = useState(null)
@@ -101,28 +100,6 @@ export default function HomePage() {
       .finally(() => setLoading(false))
   }, [navigate])
 
-  useEffect(() => {
-    document.body.style.overflow = menuOpen ? 'hidden' : ''
-    return () => { document.body.style.overflow = '' }
-  }, [menuOpen])
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth > 900) setMenuOpen(false)
-    }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
-
-  const handleLogout = () => {
-    setMenuOpen(false)
-    const base = getApiBase()
-    const logoutUrl = base.replace(/\/api\/?$/, '') + '/logout_redirect.php'
-    window.location.href = logoutUrl
-  }
-
-  const closeMenu = () => setMenuOpen(false)
-
   const openDeleteModal = (course, e) => {
     if (e) e.stopPropagation()
     setDeleteModalCourse(course)
@@ -176,131 +153,7 @@ export default function HomePage() {
 
   return (
     <div className="homepage-root">
-      <header className="topbar">
-        <button 
-          type="button"
-          className="hamburger-btn" 
-          onClick={() => setMenuOpen(true)}
-          aria-label="Open menu"
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M3 6h18M3 12h18M3 18h18" strokeLinecap="round"/>
-          </svg>
-        </button>
-        <div className="topbar-left">
-          <button type="button" className="brand brand-link" onClick={() => navigate('/homepage')}>Wellness Hub</button>
-          <nav className="navlinks">
-          <button type="button" className="nav-btn" onClick={() => navigate('/my-performance')}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-            My Performance
-          </button>
-          <span className="nav-btn nav-btn-static">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/>
-              <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-            </svg>
-            Settings
-          </span>
-          <span className="nav-btn nav-btn-static">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
-              <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-            </svg>
-            Piazza
-          </span>
-          <button type="button" className="nav-btn" onClick={() => navigate('/schedule-upload')}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
-              <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-            </svg>
-            Schedule Upload
-          </button>
-        </nav>
-        </div>
-        {userEmail && <span className="topbar-user-email">{userEmail}</span>}
-        <button className="logout-btn desktop-logout" onClick={handleLogout}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M16 17l5-5-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M21 12H9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          Logout
-        </button>
-        <button className="mobile-logout-btn" onClick={handleLogout} aria-label="Logout">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-            <path d="M16 17l5-5-5-5"/>
-            <path d="M21 12H9"/>
-          </svg>
-        </button>
-      </header>
-
-      {/* Hamburger Menu - rendered in portal for correct overlay stacking */}
-      {createPortal(
-        <>
-          {menuOpen && (
-            <div className="menu-overlay" onClick={closeMenu} aria-hidden="true" />
-          )}
-          <aside className={`hamburger-menu ${menuOpen ? 'open' : ''}`}>
-            <div className="menu-header">
-              <div className="menu-header-top">
-                <button type="button" className="menu-brand menu-brand-link" onClick={() => { closeMenu(); navigate('/homepage'); }}>Wellness Hub</button>
-                <button className="menu-close" onClick={closeMenu} aria-label="Close menu">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M18 6L6 18M6 6l12 12"/>
-                  </svg>
-                </button>
-              </div>
-              {userEmail && (
-                <span className="menu-user-email-text">{userEmail}</span>
-              )}
-            </div>
-        <nav className="menu-nav">
-          <button type="button" className="menu-nav-btn" onClick={() => { closeMenu(); navigate('/my-performance'); }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-            My Performance
-          </button>
-          <span className="menu-nav-btn menu-nav-btn-static">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/>
-              <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-            </svg>
-            Settings
-          </span>
-          <span className="menu-nav-btn menu-nav-btn-static">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
-              <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-            </svg>
-            Piazza
-          </span>
-          <button type="button" className="menu-nav-btn" onClick={() => { closeMenu(); navigate('/schedule_upload'); }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
-              <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-            </svg>
-            Schedule Upload
-          </button>
-        </nav>
-        <div className="menu-divider" />
-        <button className="menu-logout" onClick={handleLogout}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-            <path d="M16 17l5-5-5-5"/>
-            <path d="M21 12H9"/>
-          </svg>
-          Logout
-        </button>
-      </aside>
-        </>,
-        document.body
-      )}
+      <AppNav userEmail={userEmail} activePage="homepage" />
 
       <main className="container">
         <div className="page-inner">
@@ -364,6 +217,7 @@ export default function HomePage() {
                   <div className="course-code">{c.code}</div>
                   <div className="course-title">{c.title}</div>
                   <div className="course-next">Next class: {c.next}</div>
+                  {/* Course progress bar - temporarily commented out
                   <div className="course-progress">
                     <div className="progress-label">Course Progress</div>
                     <div className="progress-row">
@@ -373,16 +227,24 @@ export default function HomePage() {
                       <div className="progress-percent">{c.progress}%</div>
                     </div>
                   </div>
+                  */}
                 </div>
+                {/* View button - temporarily commented out
                 <div className="course-action">
-                  <span className="view-btn">
+                  <button
+                    type="button"
+                    className="view-btn"
+                    onClick={(e) => { e.stopPropagation(); navigate('/my-performance'); }}
+                    aria-label={`View ${c.title}`}
+                  >
                     <span>View</span>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
                       <path d="M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                       <path d="M13 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                  </span>
+                  </button>
                 </div>
+                */}
               </div>
             ))}
           </div>

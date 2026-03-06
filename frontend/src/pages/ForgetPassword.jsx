@@ -57,6 +57,7 @@ function ForgetPassword() {
       <div className="forget-password-content">
         <div className="forget-password-form-section">
           <div className="forget-password-form-wrapper">
+            <p className="auth-app-name" aria-hidden>Grade <span className="auth-app-name-accent">A1</span></p>
             <h1 className="forget-password-title">Forgot Password?</h1>
 
             <form onSubmit={handleSubmit} className="forget-password-form">

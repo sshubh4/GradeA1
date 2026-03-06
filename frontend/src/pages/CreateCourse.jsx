@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { createPortal } from 'react-dom'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import AppNav from '../components/AppNav'
 import './CreateCourse.css'
 
 const DRAFT_STORAGE_KEY = 'create_course_draft'
@@ -73,7 +73,6 @@ export default function CreateCourse() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [draftSavedMessage, setDraftSavedMessage] = useState(null)
   const [showCourseCreatedPopup, setShowCourseCreatedPopup] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
   const [userEmail, setUserEmail] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
   const submitActionRef = useRef('continue')
@@ -125,36 +124,12 @@ export default function CreateCourse() {
     } catch (_) {}
   }, [])
 
-  useEffect(() => {
-    document.body.style.overflow = menuOpen ? 'hidden' : ''
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [menuOpen])
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth > 900) setMenuOpen(false)
-    }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
-
   const toggleScheduleDay = (day) => {
     setScheduleDays((prev) => {
       const next = prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
       return next.sort((a, b) => DAYS_OF_WEEK.indexOf(a) - DAYS_OF_WEEK.indexOf(b))
     })
   }
-  const handleLogout = () => {
-    setMenuOpen(false)
-    const base = getApiBase()
-    const logoutUrl = base.replace(/\/api\/?$/, '') + '/logout_redirect.php'
-    window.location.href = logoutUrl
-  }
-
-  const closeMenu = () => setMenuOpen(false)
-
   const handleDescriptionChange = (e) => {
     const val = e.target.value
     setDescription(val)
@@ -268,8 +243,7 @@ export default function CreateCourse() {
     submitActionRef.current = 'draft'
   }
 
-  const handleWellnessHubClick = (e) => {
-    e.preventDefault()
+  const handleBrandClick = () => {
     saveDraft()
     navigate('/homepage')
   }
@@ -288,130 +262,11 @@ export default function CreateCourse() {
 
   return (
     <div className="create-course-root">
-      <header className="topbar create-course-topbar">
-        <button
-          type="button"
-          className="hamburger-btn"
-          onClick={() => setMenuOpen(true)}
-          aria-label="Open menu"
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M3 6h18M3 12h18M3 18h18" strokeLinecap="round" />
-          </svg>
-        </button>
-        <div className="topbar-left create-course-topbar-left">
-          <Link to="/homepage" className="brand create-course-brand create-course-brand-desktop create-course-brand-link" onClick={handleWellnessHubClick}>Wellness Hub</Link>
-          <span className="brand create-course-brand create-course-brand-mobile">Create New Course</span>
-          <nav className="navlinks create-course-navlinks">
-            <button type="button" className="nav-btn create-course-nav-btn" onClick={() => navigate('/my-performance')}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-              My Performance
-            </button>
-            <span className="nav-btn create-course-nav-btn create-course-nav-btn-static">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/>
-                <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-              </svg>
-              Settings
-            </span>
-            <span className="nav-btn create-course-nav-btn create-course-nav-btn-static">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
-                <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-              </svg>
-              Piazza
-            </span>
-            <button type="button" className="nav-btn create-course-nav-btn" onClick={() => navigate('/schedule_upload')}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
-                <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-              </svg>
-              Schedule Upload
-            </button>
-          </nav>
-        </div>
-        <button type="button" className="logout-btn desktop-logout" onClick={handleLogout}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M16 17l5-5-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M21 12H9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          Logout
-        </button>
-        <button type="button" className="mobile-logout-btn" onClick={handleLogout} aria-label="Logout">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-            <path d="M16 17l5-5-5-5"/>
-            <path d="M21 12H9"/>
-          </svg>
-        </button>
-      </header>
-
-      {createPortal(
-        <>
-          {menuOpen && (
-            <div className="menu-overlay" onClick={closeMenu} aria-hidden="true" />
-          )}
-          <aside className={`hamburger-menu ${menuOpen ? 'open' : ''}`}>
-            <div className="menu-header">
-              <div className="menu-header-top">
-                <button type="button" className="menu-brand menu-brand-link" onClick={() => { closeMenu(); saveDraft(); navigate('/homepage'); }}>Wellness Hub</button>
-                <button className="menu-close" onClick={closeMenu} aria-label="Close menu">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M18 6L6 18M6 6l12 12"/>
-                  </svg>
-                </button>
-              </div>
-              {userEmail && (
-                <span className="menu-user-email-text">{userEmail}</span>
-              )}
-            </div>
-            <nav className="menu-nav">
-              <button type="button" className="menu-nav-btn" onClick={() => { closeMenu(); navigate('/my-performance'); }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-                My Performance
-              </button>
-              <span className="menu-nav-btn menu-nav-btn-static">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/>
-                  <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                </svg>
-                Settings
-              </span>
-              <span className="menu-nav-btn menu-nav-btn-static">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
-                  <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                </svg>
-                Piazza
-              </span>
-              <button type="button" className="menu-nav-btn" onClick={() => { closeMenu(); navigate('/schedule_upload'); }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
-                  <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                </svg>
-                Schedule Upload
-              </button>
-            </nav>
-            <div className="menu-divider" />
-            <button type="button" className="menu-logout" onClick={handleLogout}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                <path d="M16 17l5-5-5-5"/>
-                <path d="M21 12H9"/>
-              </svg>
-              Logout
-            </button>
-          </aside>
-        </>,
-        document.body
-      )}
+      <AppNav
+        userEmail={userEmail}
+        brandMobileLabel="Create New Course"
+        onBrandClick={handleBrandClick}
+      />
 
       {showCourseCreatedPopup && (
         <div className="create-course-success-popup" role="alert">

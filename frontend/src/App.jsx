@@ -29,6 +29,7 @@ function App() {
         <Route path="/schedule_upload" element={<ScheduleUpload />} />
         <Route path="/schedule-upload" element={<Navigate to="/schedule_upload" replace />} />
         <Route path="/my-performance" element={<MyPerformance />} />
+        <Route path="/my-performance.php" element={<MyPerformance />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </Router>
