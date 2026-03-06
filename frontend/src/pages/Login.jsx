@@ -165,7 +165,7 @@ function Login() {
                   onBlur={handleEmailBlur}
                   required
                   autoComplete="email"
-                  placeholder={isMobile ? "input email address" : "Enter your email"}
+                  placeholder={isMobile ? "Enter your email address" : "Enter your email"}
                   className={`form-input ${emailError ? 'input-error' : ''}`}
                   maxLength={255}
                 />
@@ -190,7 +190,7 @@ function Login() {
                     onChange={handleChange}
                     required
                     autoComplete="current-password"
-                    placeholder={isMobile ? "input your password" : "Enter your password"}
+                    placeholder={isMobile ? "Enter your password" : "Enter your password"}
                     className="form-input password-input"
                   />
                   <button
