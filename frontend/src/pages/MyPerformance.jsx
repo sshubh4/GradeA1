@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
+import AppNav from '../components/AppNav'
 import './MyPerformance.css'
 
 const getApiBase = () => {
@@ -20,7 +20,6 @@ const isInstructor = (role, email) =>
 
 export default function MyPerformance() {
   const navigate = useNavigate()
-  const [menuOpen, setMenuOpen] = useState(false)
   const [userEmail, setUserEmail] = useState(null)
   const [userRole, setUserRole] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
@@ -51,28 +50,6 @@ export default function MyPerformance() {
       })
   }, [navigate])
 
-  useEffect(() => {
-    document.body.style.overflow = menuOpen ? 'hidden' : ''
-    return () => { document.body.style.overflow = '' }
-  }, [menuOpen])
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth > 900) setMenuOpen(false)
-    }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
-
-  const handleLogout = () => {
-    setMenuOpen(false)
-    const base = getApiBase()
-    const logoutUrl = base.replace(/\/api\/?$/, '') + '/logout_redirect.php'
-    window.location.href = logoutUrl
-  }
-
-  const closeMenu = () => setMenuOpen(false)
-
   if (!authChecked) {
     return (
       <div className="myperf-root">
@@ -83,132 +60,7 @@ export default function MyPerformance() {
 
   return (
     <div className="myperf-root">
-      <header className="myperf-topbar">
-        <button
-          type="button"
-          className="myperf-hamburger-btn"
-          onClick={() => setMenuOpen(true)}
-          aria-label="Open menu"
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M3 6h18M3 12h18M3 18h18" strokeLinecap="round" />
-          </svg>
-        </button>
-        <div className="myperf-topbar-left">
-          <button type="button" className="myperf-brand" onClick={() => navigate('/homepage')}>
-            Wellness Hub
-          </button>
-          <nav className="myperf-navlinks">
-            <button type="button" className="myperf-nav-btn myperf-nav-btn-active" disabled>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              My Performance
-            </button>
-            <span className="myperf-nav-btn myperf-nav-btn-static">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
-                <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-              Settings
-            </span>
-            <span className="myperf-nav-btn myperf-nav-btn-static">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2" />
-                <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-              Piazza
-            </span>
-            <button type="button" className="myperf-nav-btn" onClick={() => navigate('/schedule_upload')}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2" />
-                <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-              Schedule Upload
-            </button>
-          </nav>
-        </div>
-        {userEmail && <span className="myperf-topbar-user-email">{userEmail}</span>}
-        <button type="button" className="myperf-logout-btn myperf-desktop-logout" onClick={handleLogout}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M16 17l5-5-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M21 12H9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          Logout
-        </button>
-        <button type="button" className="myperf-mobile-logout-btn" onClick={handleLogout} aria-label="Logout">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <path d="M16 17l5-5-5-5" />
-            <path d="M21 12H9" />
-          </svg>
-        </button>
-      </header>
-
-      {createPortal(
-        <>
-          {menuOpen && (
-            <div className="myperf-menu-overlay" onClick={closeMenu} aria-hidden="true" />
-          )}
-          <aside className={`myperf-hamburger-menu ${menuOpen ? 'open' : ''}`}>
-            <div className="myperf-menu-header">
-              <div className="myperf-menu-header-top">
-                <button type="button" className="myperf-menu-brand" onClick={() => { closeMenu(); navigate('/homepage'); }}>
-                  Wellness Hub
-                </button>
-                <button type="button" className="myperf-menu-close" onClick={closeMenu} aria-label="Close menu">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M18 6L6 18M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-              {userEmail && <span className="myperf-menu-user-email">{userEmail}</span>}
-            </div>
-            <nav className="myperf-menu-nav">
-              <button type="button" className="myperf-menu-nav-btn myperf-menu-nav-btn-active" disabled>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                My Performance
-              </button>
-              <span className="myperf-menu-nav-btn myperf-menu-nav-btn-static">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
-                  <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-                Settings
-              </span>
-              <span className="myperf-menu-nav-btn myperf-menu-nav-btn-static">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2" />
-                  <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-                Piazza
-              </span>
-              <button type="button" className="myperf-menu-nav-btn" onClick={() => { closeMenu(); navigate('/schedule_upload'); }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2" />
-                  <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-                Schedule Upload
-              </button>
-            </nav>
-            <div className="myperf-menu-divider" />
-            <button type="button" className="myperf-menu-logout" onClick={handleLogout}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <path d="M16 17l5-5-5-5" />
-                <path d="M21 12H9" />
-              </svg>
-              Logout
-            </button>
-          </aside>
-        </>,
-        document.body
-      )}
+      <AppNav userEmail={userEmail} activePage="my-performance" />
 
       <main className="myperf-main">
         <p className="myperf-intro">
