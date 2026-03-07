@@ -1,0 +1,511 @@
+/* Main Container */
+.login-container {
+  min-height: 100vh;
+  height: 100vh;
+  display: flex;
+  align-items: stretch; /* Stretch to fill height */
+  justify-content: stretch; /* Stretch to fill width */
+  background: #2c2c2c; /* Dark grey background */
+  padding: 0;
+  margin: 0;
+}
+
+/* Wrapper for both panels */
+.login-wrapper {
+  display: flex;
+  width: 100%;
+  height: 100vh; /* Full viewport height */
+  background: white;
+  border-radius: 0;
+  overflow: hidden;
+  box-shadow: none; /* Remove shadow for edge-to-edge */
+}
+
+/* Left Panel - Login Form */
+.login-form-panel {
+  flex: 1 1 50%;
+  width: 50%;
+  background: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 80px;
+  min-width: 0; /* Allows flex to shrink */
+  box-sizing: border-box;
+}
+
+.login-content {
+  width: 100%;
+  max-width: 400px;
+}
+
+/* App name - consistent across Login, Forgot Password, Create Account (always largest) */
+.auth-app-name {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 28px 0;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.auth-app-name-accent {
+  color: #005bbb;
+  font-weight: 800;
+}
+
+.login-title {
+  font-size: 36px;
+  font-weight: 700;
+  color: #000000;
+  margin: 0 0 12px 0;
+  line-height: 1.2;
+}
+
+.login-subtitle {
+  font-size: 16px;
+  font-weight: 400;
+  color: #000000;
+  margin: 0 0 40px 0;
+  line-height: 1.5;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group label {
+  font-size: 14px;
+  font-weight: 400;
+  color: #000000;
+  text-align: left;
+}
+
+.password-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.password-label-row label {
+  margin: 0;
+}
+
+.forgot-password-link {
+  font-size: 14px;
+  color: #005bbb;
+  text-decoration: none;
+  font-weight: 400;
+}
+
+.forgot-password-link:hover {
+  text-decoration: underline;
+}
+
+.form-input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #E0E0E0;
+  border-radius: 8px;
+  font-size: 16px;
+  color: #000000;
+  background: #FFFFFF;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #005bbb;
+}
+
+.form-input.input-error {
+  border-color: #dc3545;
+}
+
+.form-input.input-error:focus {
+  border-color: #dc3545;
+  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+}
+
+.form-input::placeholder {
+  color: #999999;
+}
+
+.field-error-message {
+  color: #dc3545;
+  font-size: 12px;
+  margin-top: 4px;
+  display: block;
+}
+
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input {
+  padding-right: 45px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  display: none; /* Hidden on desktop */
+  align-items: center;
+  justify-content: center;
+  color: #666666;
+  transition: color 0.2s;
+}
+
+.password-toggle:hover {
+  color: #005bbb;
+}
+
+.password-toggle:focus {
+  outline: none;
+}
+
+.login-button {
+  width: 100%;
+  padding: 14px 24px;
+  background: #005bbb;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  margin-top: 8px;
+}
+
+.login-button:hover:not(:disabled) {
+  background: #004a9e;
+}
+
+.login-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.login-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.signup-link {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 14px;
+  color: #000000;
+}
+
+.signup-link a {
+  color: #005bbb;
+  text-decoration: none;
+  font-weight: 400;
+}
+
+.signup-link a:hover {
+  text-decoration: underline;
+}
+
+.error-message {
+  background: #fee;
+  color: #c33;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  border: 1px solid #fcc;
+}
+
+/* Right Panel - Illustration (Desktop) */
+.login-illustration-panel {
+  flex: 1 1 50%;
+  width: 50%;
+  background: #005bbb; /* Deep blue */
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.illustration-content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.abstract-illustration {
+  width: 100%;
+  height: 100%;
+  opacity: 0.9;
+}
+
+.illustration-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 1;
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* Mobile Background Illustration */
+.mobile-illustration-background {
+  display: none;
+}
+
+/* Mobile Styles */
+@media (max-width: 768px) {
+  .login-container {
+    background: #FFFFFF; /* White background - no border */
+    padding: 0; /* Remove padding to fill entire screen */
+  }
+
+  .login-wrapper {
+    flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+    height: 100vh;
+    min-height: 100vh;
+    border-radius: 0; /* No border radius - fill edge to edge */
+    background: #FFFFFF; /* White background for form panel */
+    position: relative;
+    overflow: hidden;
+    box-shadow: none; /* Remove shadow */
+  }
+
+  /* Show and style mobile illustration background */
+  .mobile-illustration-background {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .mobile-illustration-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    opacity: 0.2; /* Faded/translucent effect - adjust this value to match image */
+    filter: brightness(1.3) contrast(0.9);
+  }
+
+  .login-form-panel {
+    flex: 1 1 100%;
+    width: 100%;
+    padding: 100px 24px 40px 24px; /* Increased top padding to move content lower */
+    background: transparent;
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start; /* Align to top instead of center */
+    justify-content: center;
+    z-index: 1;
+  }
+
+  .login-content {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 100%;
+    background: transparent; /* Transparent so faded illustration shows through */
+    padding: 0; /* Remove padding since panel already has it */
+  }
+
+  /* Hide right panel on mobile */
+  .login-illustration-panel {
+    display: none;
+  }
+
+  .auth-app-name {
+    font-size: 2.75rem;
+    text-align: center;
+  }
+
+  .login-title {
+    color: #000000;
+    font-size: 40px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 32px; /* Increase margin since subtitle is hidden */
+  }
+
+  .login-subtitle {
+    display: none; /* Hide subtitle on mobile */
+  }
+
+  .form-group label {
+    color: #000000;
+    font-weight: 400;
+    text-align: left;
+  }
+
+  .form-input {
+    background: #FFFFFF;
+    border: 1px solid #E0E0E0;
+    padding: 16px 20px; /* Bigger padding for larger input fields */
+    font-size: 18px; /* Larger font size */
+    min-height: 52px; /* Minimum height for touch-friendly size */
+  }
+
+  .form-input::placeholder {
+    color: #999999;
+  }
+
+  /* Mobile-specific password placeholder */
+  .password-input::placeholder {
+    content: 'input your password';
+  }
+
+  .signup-link {
+    color: #000000;
+    text-align: center;
+  }
+
+  .signup-link span {
+    color: #000000;
+  }
+
+  .signup-link a {
+    color: #005bbb;
+  }
+
+  /* Hide illustration panel on mobile */
+  .login-illustration-panel {
+    display: none !important;
+  }
+
+  /* Show password toggle on mobile */
+  .password-toggle {
+    display: flex;
+  }
+
+  .password-input-wrapper {
+    position: relative;
+  }
+
+  /* Mobile text adjustments */
+  .signup-link {
+    font-size: 14px;
+  }
+
+  .signup-text-desktop {
+    display: none;
+  }
+
+  .signup-text-mobile {
+    display: inline;
+  }
+}
+
+/* Desktop: Show desktop text, hide mobile text */
+@media (min-width: 769px) {
+  .signup-text-mobile {
+    display: none;
+  }
+
+  .signup-text-desktop {
+    display: inline;
+  }
+}
+
+/* Very small screens */
+@media (max-width: 480px) {
+  .login-form-panel {
+    padding: 100px 20px 40px 20px; /* Match mobile padding */
+    width: 100%;
+  }
+
+  .login-illustration-panel {
+    display: none !important;
+  }
+
+  .auth-app-name {
+    font-size: 2.5rem;
+    text-align: center;
+  }
+
+  .login-title {
+    font-size: 36px;
+  }
+
+  .login-subtitle {
+    display: none; /* Hide on small screens too */
+  }
+
+  .form-input {
+    padding: 16px 20px; /* Keep larger inputs */
+    font-size: 18px;
+    min-height: 52px;
+  }
+
+  .login-button {
+    padding: 16px 24px; /* Slightly larger button */
+    font-size: 16px;
+    width: 100%;
+  }
+
+  .login-content {
+    padding: 0; /* Remove padding since panel has it */
+  }
+}
+
+/* Login Success Popup */
+.login-success-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #2c2c2c;
+  color: white;
+  padding: 20px 32px;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 500;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  z-index: 1000;
+  animation: login-popup-fade-in 0.3s ease-out;
+}
+
+@keyframes login-popup-fade-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
