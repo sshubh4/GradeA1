@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/auth_helper.php';
+require_once __DIR__ . '/../db_connection.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     header('Access-Control-Allow-Origin: ' . get_cors_origin());
@@ -27,12 +28,33 @@ if ($user === null) {
     exit;
 }
 
+$onboarding_complete = false;
+$conn = get_db_connection();
+if ($conn !== null) {
+    $cols = $conn->query("SHOW COLUMNS FROM users LIKE 'onboarding_complete'");
+    if ($cols && $cols->num_rows > 0) {
+        $stmt = $conn->prepare("SELECT onboarding_complete FROM users WHERE id = ?");
+        if ($stmt) {
+            $stmt->bind_param("i", $user['id']);
+            $stmt->execute();
+            $res = $stmt->get_result();
+            if ($row = $res->fetch_assoc()) {
+                $onboarding_complete = (bool) $row['onboarding_complete'];
+            }
+            $stmt->close();
+        }
+    }
+    $conn->close();
+}
+
 echo json_encode([
     'success' => true,
+    'onboarding_complete' => $onboarding_complete,
     'user' => [
         'id' => (int) $user['id'],
         'username' => $user['username'],
         'email' => $user['email'],
-        'role' => $user['role'] ?? 'student'
+        'role' => $user['role'] ?? 'student',
+        'onboarding_complete' => $onboarding_complete
     ]
 ]);

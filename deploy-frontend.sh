@@ -17,13 +17,14 @@ echo "Uploading assets..."
 scp -r frontend/dist/assets ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/
 
 echo "Creating route directories and uploading index.html (for direct URL access)..."
-ssh ss695@aptitude.cse.buffalo.edu "mkdir -p /data/web/CSE442/2026-Spring/cse-442b/homepage /data/web/CSE442/2026-Spring/cse-442b/login /data/web/CSE442/2026-Spring/cse-442b/forgot-password /data/web/CSE442/2026-Spring/cse-442b/reset-password /data/web/CSE442/2026-Spring/cse-442b/create-account /data/web/CSE442/2026-Spring/cse-442b/create_course /data/web/CSE442/2026-Spring/cse-442b/schedule_upload /data/web/CSE442/2026-Spring/cse-442b/my-performance"
+ssh ss695@aptitude.cse.buffalo.edu "mkdir -p /data/web/CSE442/2026-Spring/cse-442b/homepage /data/web/CSE442/2026-Spring/cse-442b/login /data/web/CSE442/2026-Spring/cse-442b/forgot-password /data/web/CSE442/2026-Spring/cse-442b/reset-password /data/web/CSE442/2026-Spring/cse-442b/create-account /data/web/CSE442/2026-Spring/cse-442b/onboarding /data/web/CSE442/2026-Spring/cse-442b/create_course /data/web/CSE442/2026-Spring/cse-442b/schedule_upload /data/web/CSE442/2026-Spring/cse-442b/my-performance"
 
 scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/homepage/index.html
 scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/login/index.html
 scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/forgot-password/index.html
 scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/reset-password/index.html
 scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/create-account/index.html
+scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/onboarding/index.html
 scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/create_course/index.html
 scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/schedule_upload/index.html
 scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/my-performance/index.html

@@ -1,0 +1,512 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import AppNav from '../components/AppNav';
+import './OnboardingSetup.css';
+
+const getApiBase = () =>
+  window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:8000/backend/api'
+    : '/CSE442/2026-Spring/cse-442b/backend/api';
+
+const COMMUTE_OPTIONS = [
+  { value: 'campus', label: 'I live on campus' },
+  { value: 'under_15', label: '< 15 mins' },
+  { value: '15_30', label: '15–30 mins' },
+  { value: '30_60', label: '30–60 mins' },
+  { value: '60_plus', label: '60+ mins' },
+];
+
+const CREDITS_OPTIONS = [
+  { value: '1_11', label: '1–11' },
+  { value: '12_14', label: '12–14' },
+  { value: '15_18', label: '15–18' },
+  { value: '19_plus', label: '19+' },
+];
+
+const HOURS_OPTIONS = [
+  { value: '0_5', label: '0–5' },
+  { value: '6_10', label: '6–10' },
+  { value: '11_20', label: '11–20' },
+  { value: '20_plus', label: '20+' },
+];
+
+const LECTURE_OPTIONS = [
+  { value: '0_5', label: '0–5' },
+  { value: '6_10', label: '6–10' },
+  { value: '11_15', label: '11–15' },
+  { value: '16_plus', label: '16+' },
+];
+
+const ACADEMIC_FIELDS = [
+  { value: 'engineering', label: 'Engineering' },
+  { value: 'arts_sciences', label: 'Arts & Sciences' },
+  { value: 'business', label: 'Business' },
+  { value: 'medical', label: 'Medical / Health' },
+  { value: 'law', label: 'Law' },
+  { value: 'other', label: 'Other' },
+];
+
+const RECOVERY_OPTIONS = [
+  { value: 'none', label: 'None (start immediately)' },
+  { value: 'short', label: 'Short (<2 hrs)' },
+  { value: 'moderate', label: 'Moderate (2–6 hrs)' },
+  { value: 'long', label: 'Long (full day+)' },
+];
+
+const EXAM_OPTIONS = [
+  { value: '1', label: '1 exam' },
+  { value: '2', label: '2 exams' },
+  { value: '3', label: '3 exams' },
+  { value: '4_plus', label: '4+ exams' },
+];
+
+const OVERWHELM_OPTIONS = [
+  { value: '5', label: '5 hours' },
+  { value: '10', label: '10 hours' },
+  { value: '15', label: '15 hours' },
+  { value: '20', label: '20 hours' },
+  { value: '25', label: '25 hours' },
+  { value: '30_plus', label: '30+ hours' },
+];
+
+const WORK_HOURS_OPTIONS = [
+  { value: 'none', label: 'None' },
+  { value: '1_5', label: '1–5 hrs' },
+  { value: '6_10', label: '6–10 hrs' },
+  { value: '11_15', label: '11–15 hrs' },
+  { value: '16_plus', label: '16+ hrs' },
+];
+
+const CAREER_PREP_OPTIONS = [
+  { value: 'none', label: 'None' },
+  { value: '1_5', label: '1–5' },
+  { value: '6_10', label: '6–10' },
+  { value: '11_plus', label: '11+' },
+];
+
+const OnboardingSetup = () => {
+  const navigate = useNavigate();
+  const [step, setStep] = useState(1);
+  const [submitted, setSubmitted] = useState(false);
+  const [workload, setWorkload] = useState(null);
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [userEmail, setUserEmail] = useState(null);
+
+  const [formData, setFormData] = useState({
+    commute: '',
+    travel_exhaustion: 5,
+    wake_up_time: '07:00',
+    credits: '',
+    lecture_hours: '',
+    classwork_hours: '',
+    academic_field: 'engineering',
+    recovery_time: '',
+    productivity_drop: '',
+    exam_sensitivity: '',
+    overwhelm_threshold: '',
+    work_hours: 'none',
+    career_prep_hours: 'none',
+  });
+
+  useEffect(() => {
+    let navigated = false;
+    fetch(`${getApiBase()}/me.php`, { credentials: 'include' })
+      .then((res) => {
+        if (res.status === 401) {
+          navigated = true;
+          navigate('/login');
+          return null;
+        }
+        return res.ok ? res.json() : null;
+      })
+      .then((data) => {
+        if (data?.success && data?.user) {
+          if (data.user.role === 'instructor') {
+            navigated = true;
+            navigate('/homepage');
+          } else {
+            setUserEmail(data.user.email || null);
+          }
+        }
+      })
+      .catch(() => {
+        navigated = true;
+        navigate('/login');
+      })
+      .finally(() => {
+        if (!navigated) setAuthChecked(true);
+      });
+  }, [navigate]);
+
+  const updateField = (field, value) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (error) setError('');
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setIsLoading(true);
+
+    try {
+      const res = await fetch(`${getApiBase()}/save_onboarding.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(formData),
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok && data.success) {
+        setWorkload(data.workload || 'Moderate');
+        setSubmitted(true);
+      } else {
+        setError(data.error || data.message || 'Failed to save. Please try again.');
+      }
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoHome = () => {
+    navigate('/homepage');
+  };
+
+  if (!authChecked) {
+    return (
+      <div className="onboarding-root">
+        <AppNav userEmail={null} disableNavigation />
+        <main className="onboarding-main">
+          <p className="onboarding-loading">Loading…</p>
+        </main>
+      </div>
+    );
+  }
+
+  if (submitted && workload) {
+    const workloadClass = workload.toLowerCase().replace(/\s/g, '-');
+    return (
+      <div className="onboarding-root">
+        <AppNav userEmail={userEmail} disableNavigation />
+        <main className="onboarding-main">
+          <div className="onboarding-inner">
+            <h1 className="onboarding-title">Your calculated workload</h1>
+            <div className={`onboarding-workload-badge onboarding-workload-${workloadClass}`}>
+              {workload}
+            </div>
+            <p className="onboarding-workload-desc">
+              Based on your commute, schedule, and commitments.
+            </p>
+            <button
+              type="button"
+              className="onboarding-submit"
+              onClick={handleGoHome}
+            >
+              Go to Homepage
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="onboarding-root">
+      <AppNav userEmail={userEmail} disableNavigation />
+      <main className="onboarding-main">
+        <div className="onboarding-inner">
+          <h1 className="onboarding-title">Set up your profile</h1>
+          <p className="onboarding-subtitle">
+            Help us calculate your workload by sharing a few details.
+          </p>
+
+          <div className="onboarding-step-indicator">
+            Step {step} of 2
+          </div>
+
+          <form onSubmit={handleSubmit} className="onboarding-form">
+              {error && (
+                <div className="onboarding-error" role="alert">
+                  {error}
+                </div>
+              )}
+
+              {step === 1 && (
+                <div className="onboarding-step">
+                  <div className="onboarding-form-group">
+                    <label>Commute time to campus</label>
+                    <div className="onboarding-radio-group">
+                      {COMMUTE_OPTIONS.map((opt) => (
+                        <label key={opt.value} className="onboarding-radio-label">
+                          <input
+                            type="radio"
+                            name="commute"
+                            value={opt.value}
+                            checked={formData.commute === opt.value}
+                            onChange={() => updateField('commute', opt.value)}
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="onboarding-form-group">
+                    <label htmlFor="travel_exhaustion">
+                      Travel exhaustion (1–10)
+                      <span className="onboarding-hint-inline" title="How much does commute/traffic reduce your motivation to start schoolwork?">?</span>
+                    </label>
+                    <div className="onboarding-slider-row">
+                      <input
+                        type="range"
+                        id="travel_exhaustion"
+                        min="1"
+                        max="10"
+                        value={formData.travel_exhaustion}
+                        onChange={(e) => updateField('travel_exhaustion', parseInt(e.target.value, 10))}
+                        className="onboarding-slider"
+                      />
+                      <span className="onboarding-slider-value">{formData.travel_exhaustion}</span>
+                    </div>
+                  </div>
+
+                  <div className="onboarding-form-group">
+                    <label htmlFor="wake_up_time">Typical wake-up time</label>
+                    <input
+                      type="time"
+                      id="wake_up_time"
+                      value={formData.wake_up_time}
+                      onChange={(e) => updateField('wake_up_time', e.target.value)}
+                      className="onboarding-input"
+                    />
+                  </div>
+
+                  <div className="onboarding-form-group">
+                    <label>Credits this semester</label>
+                    <div className="onboarding-radio-group">
+                      {CREDITS_OPTIONS.map((opt) => (
+                        <label key={opt.value} className="onboarding-radio-label">
+                          <input
+                            type="radio"
+                            name="credits"
+                            value={opt.value}
+                            checked={formData.credits === opt.value}
+                            onChange={() => updateField('credits', opt.value)}
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="onboarding-form-group">
+                    <label>Lecture/lab hours per week</label>
+                    <div className="onboarding-radio-group">
+                      {LECTURE_OPTIONS.map((opt) => (
+                        <label key={opt.value} className="onboarding-radio-label">
+                          <input
+                            type="radio"
+                            name="lecture_hours"
+                            value={opt.value}
+                            checked={formData.lecture_hours === opt.value}
+                            onChange={() => updateField('lecture_hours', opt.value)}
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="onboarding-form-group">
+                    <label>Classwork hours per week</label>
+                    <div className="onboarding-radio-group">
+                      {HOURS_OPTIONS.map((opt) => (
+                        <label key={opt.value} className="onboarding-radio-label">
+                          <input
+                            type="radio"
+                            name="classwork_hours"
+                            value={opt.value}
+                            checked={formData.classwork_hours === opt.value}
+                            onChange={() => updateField('classwork_hours', opt.value)}
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="onboarding-actions">
+                    <button
+                      type="button"
+                      className="onboarding-submit"
+                      onClick={() => setStep(2)}
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {step === 2 && (
+                <div className="onboarding-step">
+                  <div className="onboarding-form-group">
+                    <label htmlFor="academic_field">Academic field</label>
+                    <select
+                      id="academic_field"
+                      value={formData.academic_field}
+                      onChange={(e) => updateField('academic_field', e.target.value)}
+                      className="onboarding-select"
+                    >
+                      {ACADEMIC_FIELDS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="onboarding-form-group">
+                    <label>Recovery time after deadlines</label>
+                    <div className="onboarding-radio-group">
+                      {RECOVERY_OPTIONS.map((opt) => (
+                        <label key={opt.value} className="onboarding-radio-label">
+                          <input
+                            type="radio"
+                            name="recovery_time"
+                            value={opt.value}
+                            checked={formData.recovery_time === opt.value}
+                            onChange={() => updateField('recovery_time', opt.value)}
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="onboarding-form-group">
+                    <label>Productivity drop if you skip recovery?</label>
+                    <div className="onboarding-radio-group">
+                      <label className="onboarding-radio-label">
+                        <input
+                          type="radio"
+                          name="productivity_drop"
+                          value="yes"
+                          checked={formData.productivity_drop === 'yes'}
+                          onChange={() => updateField('productivity_drop', 'yes')}
+                        />
+                        <span>Yes</span>
+                      </label>
+                      <label className="onboarding-radio-label">
+                        <input
+                          type="radio"
+                          name="productivity_drop"
+                          value="no"
+                          checked={formData.productivity_drop === 'no'}
+                          onChange={() => updateField('productivity_drop', 'no')}
+                        />
+                        <span>No</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="onboarding-form-group">
+                    <label>Exam sensitivity</label>
+                    <div className="onboarding-radio-group">
+                      {EXAM_OPTIONS.map((opt) => (
+                        <label key={opt.value} className="onboarding-radio-label">
+                          <input
+                            type="radio"
+                            name="exam_sensitivity"
+                            value={opt.value}
+                            checked={formData.exam_sensitivity === opt.value}
+                            onChange={() => updateField('exam_sensitivity', opt.value)}
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="onboarding-form-group">
+                    <label>At how many in-class hours do you feel overwhelmed?</label>
+                    <div className="onboarding-radio-group">
+                      {OVERWHELM_OPTIONS.map((opt) => (
+                        <label key={opt.value} className="onboarding-radio-label">
+                          <input
+                            type="radio"
+                            name="overwhelm_threshold"
+                            value={opt.value}
+                            checked={formData.overwhelm_threshold === opt.value}
+                            onChange={() => updateField('overwhelm_threshold', opt.value)}
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="onboarding-form-group">
+                    <label>Part-time job / work hours per week</label>
+                    <div className="onboarding-radio-group">
+                      {WORK_HOURS_OPTIONS.map((opt) => (
+                        <label key={opt.value} className="onboarding-radio-label">
+                          <input
+                            type="radio"
+                            name="work_hours"
+                            value={opt.value}
+                            checked={formData.work_hours === opt.value}
+                            onChange={() => updateField('work_hours', opt.value)}
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="onboarding-form-group">
+                    <label>Career prep hours per week</label>
+                    <div className="onboarding-radio-group">
+                      {CAREER_PREP_OPTIONS.map((opt) => (
+                        <label key={opt.value} className="onboarding-radio-label">
+                          <input
+                            type="radio"
+                            name="career_prep_hours"
+                            value={opt.value}
+                            checked={formData.career_prep_hours === opt.value}
+                            onChange={() => updateField('career_prep_hours', opt.value)}
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="onboarding-actions">
+                    <button
+                      type="button"
+                      className="onboarding-back"
+                      onClick={() => setStep(1)}
+                    >
+                      Back
+                    </button>
+                    <button
+                      type="submit"
+                      className="onboarding-submit"
+                      disabled={isLoading}
+                    >
+                      {isLoading ? 'Saving…' : 'Continue'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </form>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default OnboardingSetup;
