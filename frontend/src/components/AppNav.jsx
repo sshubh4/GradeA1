@@ -80,7 +80,6 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
   }, [])
 
   const handleLogout = () => {
-    if (disableNavigation) return
     setMenuOpen(false)
     const base = getApiBase()
     const logoutUrl = base.replace(/\/api\/?$/, '') + '/logout_redirect.php'

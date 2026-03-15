@@ -98,18 +98,17 @@
   color: #334155;
 }
 
-.onboarding-hint-inline {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin-left: 4px;
-  border-radius: 50%;
-  background: #e2e8f0;
+.onboarding-inner input,
+.onboarding-inner select {
+  background-color: #ffffff;
+}
+
+.onboarding-field-hint {
+  font-size: 0.8125rem;
   color: #64748b;
-  font-size: 0.75rem;
-  cursor: help;
+  margin: 0 0 8px;
+  line-height: 1.4;
+  font-weight: 400;
 }
 
 .onboarding-radio-group {
@@ -142,7 +141,7 @@
   border-radius: 10px;
   font-size: 1rem;
   color: #0f172a;
-  background: #fff;
+  background: #ffffff;
   transition: border-color 0.2s, box-shadow 0.2s;
   box-sizing: border-box;
 }
@@ -164,7 +163,7 @@
   border-radius: 10px;
   font-size: 1rem;
   color: #0f172a;
-  background: #fff;
+  background: #ffffff;
   cursor: pointer;
   transition: border-color 0.2s;
   box-sizing: border-box;
