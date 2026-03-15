@@ -93,6 +93,9 @@ $work_pts = [
 $career_pts = [
     'none' => 0, '1_5' => 3, '6_10' => 5, '11_plus' => 8
 ];
+$overwhelm_pts = [
+    '5' => 6, '10' => 5, '15' => 4, '20' => 3, '25' => 2, '30_plus' => 0.5
+];
 
 $commute = $data['commute'] ?? 'campus';
 $commute_score = $commute_pts[$commute] ?? 4;
@@ -121,7 +124,10 @@ $work_score = ($work_pts[$work] ?? 0) * 0.15;
 $career = $data['career_prep_hours'] ?? 'none';
 $career_score = $career_pts[$career] ?? 0;
 
-$raw_score = ($commute_score + $travel_pts + $lecture_score + $classwork_score + $recovery_score + $exam_score + $work_score + $career_score) * $credits_mult_val;
+$overwhelm = $data['overwhelm_threshold'] ?? '20';
+$overwhelm_score = $overwhelm_pts[$overwhelm] ?? 3;
+
+$raw_score = ($commute_score + $travel_pts + $lecture_score + $classwork_score + $recovery_score + $exam_score + $work_score + $career_score + $overwhelm_score) * $credits_mult_val;
 $score = min(100, max(0, $raw_score * 2));
 
 if ($score <= 30) {

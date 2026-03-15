@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppNav from '../components/AppNav';
 import './OnboardingSetup.css';
@@ -84,6 +84,34 @@ const CAREER_PREP_OPTIONS = [
   { value: '11_plus', label: '11+' },
 ];
 
+const getOnboardingStorageKey = (email) =>
+  email ? `onboarding_draft_${email}` : 'onboarding_draft';
+
+const getStoredDraft = (email) => {
+  try {
+    const key = getOnboardingStorageKey(email);
+    const stored = localStorage.getItem(key);
+    if (stored) return JSON.parse(stored);
+  } catch (_) {}
+  return null;
+};
+
+const DEFAULT_FORM_DATA = {
+  commute: '',
+  travel_exhaustion: 5,
+  wake_up_time: '07:00',
+  credits: '',
+  lecture_hours: '',
+  classwork_hours: '',
+  academic_field: 'engineering',
+  recovery_time: '',
+  productivity_drop: '',
+  exam_sensitivity: '',
+  overwhelm_threshold: '',
+  work_hours: 'none',
+  career_prep_hours: 'none',
+};
+
 const OnboardingSetup = () => {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
@@ -94,21 +122,30 @@ const OnboardingSetup = () => {
   const [authChecked, setAuthChecked] = useState(false);
   const [userEmail, setUserEmail] = useState(null);
 
-  const [formData, setFormData] = useState({
-    commute: '',
-    travel_exhaustion: 5,
-    wake_up_time: '07:00',
-    credits: '',
-    lecture_hours: '',
-    classwork_hours: '',
-    academic_field: 'engineering',
-    recovery_time: '',
-    productivity_drop: '',
-    exam_sensitivity: '',
-    overwhelm_threshold: '',
-    work_hours: 'none',
-    career_prep_hours: 'none',
-  });
+  const [formData, setFormData] = useState({ ...DEFAULT_FORM_DATA });
+  const hasRestoredDraft = useRef(false);
+
+  useEffect(() => {
+    if (authChecked && !submitted && userEmail && !hasRestoredDraft.current) {
+      const draft = getStoredDraft(userEmail);
+      if (draft) {
+        hasRestoredDraft.current = true;
+        if (draft.formData) setFormData((prev) => ({ ...prev, ...draft.formData }));
+        if (draft.step === 2) setStep(2);
+      }
+    }
+  }, [authChecked, userEmail, submitted]);
+
+  useEffect(() => {
+    if (authChecked && !submitted && userEmail) {
+      try {
+        localStorage.setItem(getOnboardingStorageKey(userEmail), JSON.stringify({
+          formData,
+          step,
+        }));
+      } catch (_) {}
+    }
+  }, [formData, step, authChecked, submitted, userEmail]);
 
   useEffect(() => {
     let navigated = false;
@@ -145,8 +182,39 @@ const OnboardingSetup = () => {
     if (error) setError('');
   };
 
+  const validateStep1 = () => {
+    if (!formData.commute) return 'Please select your commute time to campus.';
+    if (!formData.credits) return 'Please select your credits this semester.';
+    if (!formData.lecture_hours) return 'Please select lecture/lab hours per week.';
+    if (!formData.classwork_hours) return 'Please select classwork hours per week.';
+    return null;
+  };
+
+  const validateStep2 = () => {
+    if (!formData.recovery_time) return 'Please select recovery time after deadlines.';
+    if (!formData.productivity_drop) return 'Please answer whether productivity drops if you skip recovery.';
+    if (!formData.exam_sensitivity) return 'Please select exam sensitivity.';
+    if (!formData.overwhelm_threshold) return 'Please select at how many in-class hours you feel overwhelmed.';
+    return null;
+  };
+
+  const handleNext = () => {
+    const err = validateStep1();
+    if (err) {
+      setError(err);
+      return;
+    }
+    setError('');
+    setStep(2);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const err = validateStep2();
+    if (err) {
+      setError(err);
+      return;
+    }
     setError('');
     setIsLoading(true);
 
@@ -161,6 +229,9 @@ const OnboardingSetup = () => {
       const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.success) {
+        try {
+          if (userEmail) localStorage.removeItem(getOnboardingStorageKey(userEmail));
+        } catch (_) {}
         setWorkload(data.workload || 'Moderate');
         setSubmitted(true);
       } else {
@@ -257,10 +328,10 @@ const OnboardingSetup = () => {
                   </div>
 
                   <div className="onboarding-form-group">
-                    <label htmlFor="travel_exhaustion">
-                      Travel exhaustion (1–10)
-                      <span className="onboarding-hint-inline" title="How much does commute/traffic reduce your motivation to start schoolwork?">?</span>
-                    </label>
+                    <label htmlFor="travel_exhaustion">Travel exhaustion (1–10)</label>
+                    <p className="onboarding-field-hint">
+                      How much does your commute or traffic reduce your motivation to start schoolwork? 1 = not at all, 10 = very drained.
+                    </p>
                     <div className="onboarding-slider-row">
                       <input
                         type="range"
@@ -277,13 +348,45 @@ const OnboardingSetup = () => {
 
                   <div className="onboarding-form-group">
                     <label htmlFor="wake_up_time">Typical wake-up time</label>
-                    <input
-                      type="time"
-                      id="wake_up_time"
-                      value={formData.wake_up_time}
-                      onChange={(e) => updateField('wake_up_time', e.target.value)}
-                      className="onboarding-input"
-                    />
+                    <div className="onboarding-time-wrapper">
+                      <input
+                        type="time"
+                        id="wake_up_time"
+                        value={formData.wake_up_time}
+                        onChange={(e) => updateField('wake_up_time', e.target.value)}
+                        className="onboarding-input onboarding-time-input"
+                      />
+                      <div className="onboarding-time-spinners">
+                        <button
+                          type="button"
+                          className="onboarding-time-btn"
+                          onClick={() => {
+                            const [h, m] = formData.wake_up_time.split(':').map(Number);
+                            const mins = (h * 60 + m + 15) % (24 * 60);
+                            const nh = Math.floor(mins / 60);
+                            const nm = mins % 60;
+                            updateField('wake_up_time', `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`);
+                          }}
+                          aria-label="Increase time by 15 minutes"
+                        >
+                          ▲
+                        </button>
+                        <button
+                          type="button"
+                          className="onboarding-time-btn"
+                          onClick={() => {
+                            const [h, m] = formData.wake_up_time.split(':').map(Number);
+                            const mins = (h * 60 + m - 15 + 24 * 60) % (24 * 60);
+                            const nh = Math.floor(mins / 60);
+                            const nm = mins % 60;
+                            updateField('wake_up_time', `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`);
+                          }}
+                          aria-label="Decrease time by 15 minutes"
+                        >
+                          ▼
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
                   <div className="onboarding-form-group">
@@ -344,7 +447,7 @@ const OnboardingSetup = () => {
                     <button
                       type="button"
                       className="onboarding-submit"
-                      onClick={() => setStep(2)}
+                      onClick={handleNext}
                     >
                       Next
                     </button>
