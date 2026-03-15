@@ -62,7 +62,7 @@ const CloseIcon = () => (
 
 const iconMap = { chart: ChartIcon, settings: SettingsIcon, piazza: PiazzaIcon, calendar: CalendarIcon }
 
-export default function AppNav({ userEmail, activePage, brandMobileLabel, onBrandClick }) {
+export default function AppNav({ userEmail, activePage, brandMobileLabel, onBrandClick, disableNavigation }) {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -80,6 +80,7 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
   }, [])
 
   const handleLogout = () => {
+    if (disableNavigation) return
     setMenuOpen(false)
     const base = getApiBase()
     const logoutUrl = base.replace(/\/api\/?$/, '') + '/logout_redirect.php'
@@ -89,6 +90,7 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
   const closeMenu = () => setMenuOpen(false)
 
   const handleBrandClick = () => {
+    if (disableNavigation) return
     if (onBrandClick) {
       onBrandClick()
     } else {
@@ -98,7 +100,7 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
   }
 
   const navItemClick = (item) => {
-    if (item.static) return
+    if (disableNavigation || item.static) return
     closeMenu()
     navigate(item.path)
   }

@@ -98,13 +98,30 @@ function Login() {
       const data = await response.json()
 
       if (data.success) {
-        // Login successful - show popup, then redirect to home page
+        // Login successful - show popup, then redirect
         const displayName = data.user?.username || data.user?.email || formData.email
         setLoginSuccessPopup(displayName)
-        setTimeout(() => {
-          setLoginSuccessPopup(null)
-          navigate('/homepage')
-        }, 1500)
+        const apiUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+          ? 'http://localhost:8000/backend/api/me.php'
+          : '/CSE442/2026-Spring/cse-442b/backend/api/me.php'
+        fetch(apiUrl, { credentials: 'include' })
+          .then((r) => r.ok ? r.json() : null)
+          .then((meData) => {
+            const role = meData?.user?.role || data.user?.role
+            const onboardingComplete = meData?.onboarding_complete ?? meData?.user?.onboarding_complete
+            const isStudent = role !== 'instructor'
+            const shouldOnboard = isStudent && !onboardingComplete
+            setTimeout(() => {
+              setLoginSuccessPopup(null)
+              navigate(shouldOnboard ? '/onboarding' : '/homepage')
+            }, 1500)
+          })
+          .catch(() => {
+            setTimeout(() => {
+              setLoginSuccessPopup(null)
+              navigate('/homepage')
+            }, 1500)
+          })
       } else {
         // Login failed - show error message
         setError(data.message || 'Login failed. Please check your credentials.')

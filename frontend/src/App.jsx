@@ -5,6 +5,7 @@ import HomePage from './pages/HomePage'
 import ForgetPassword from './pages/ForgetPassword'
 import ResetPassword from './pages/ResetPassword'
 import CreateCourse from './pages/CreateCourse'
+import OnboardingSetup from './pages/OnboardingSetup'
 import ScheduleUpload from './pages/ScheduleUpload'
 import MyPerformance from './pages/MyPerformance'
 import './App.css'
@@ -24,6 +25,7 @@ function App() {
         <Route path="/forgot-password" element={<ForgetPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/create-account" element={<CreateAccount />} />
+        <Route path="/onboarding" element={<OnboardingSetup />} />
         <Route path="/create_course" element={<CreateCourse />} />
         <Route path="/create_course.php" element={<CreateCourse />} />
         <Route path="/schedule_upload" element={<ScheduleUpload />} />
