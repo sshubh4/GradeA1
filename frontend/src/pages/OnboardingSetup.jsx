@@ -348,13 +348,45 @@ const OnboardingSetup = () => {
 
                   <div className="onboarding-form-group">
                     <label htmlFor="wake_up_time">Typical wake-up time</label>
-                    <input
-                      type="time"
-                      id="wake_up_time"
-                      value={formData.wake_up_time}
-                      onChange={(e) => updateField('wake_up_time', e.target.value)}
-                      className="onboarding-input"
-                    />
+                    <div className="onboarding-time-wrapper">
+                      <input
+                        type="time"
+                        id="wake_up_time"
+                        value={formData.wake_up_time}
+                        onChange={(e) => updateField('wake_up_time', e.target.value)}
+                        className="onboarding-input onboarding-time-input"
+                      />
+                      <div className="onboarding-time-spinners">
+                        <button
+                          type="button"
+                          className="onboarding-time-btn"
+                          onClick={() => {
+                            const [h, m] = formData.wake_up_time.split(':').map(Number);
+                            const mins = (h * 60 + m + 15) % (24 * 60);
+                            const nh = Math.floor(mins / 60);
+                            const nm = mins % 60;
+                            updateField('wake_up_time', `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`);
+                          }}
+                          aria-label="Increase time by 15 minutes"
+                        >
+                          ▲
+                        </button>
+                        <button
+                          type="button"
+                          className="onboarding-time-btn"
+                          onClick={() => {
+                            const [h, m] = formData.wake_up_time.split(':').map(Number);
+                            const mins = (h * 60 + m - 15 + 24 * 60) % (24 * 60);
+                            const nh = Math.floor(mins / 60);
+                            const nm = mins % 60;
+                            updateField('wake_up_time', `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`);
+                          }}
+                          aria-label="Decrease time by 15 minutes"
+                        >
+                          ▼
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
                   <div className="onboarding-form-group">
