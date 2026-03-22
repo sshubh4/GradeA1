@@ -58,7 +58,7 @@ mysql -u root -proot cse442_2026_spring_team_b_db < schema/courses.sql
 mysql -u root -proot cse442_2026_spring_team_b_db < schema/deadlines.sql
 ```
 
-*(Change `-proot` if your password is different.)*
+_(Change `-proot` if your password is different.)_
 
 ### 1.5 Create Users and Seed Data
 
@@ -71,10 +71,10 @@ php scripts/seed_demo_data.php test@example.com
 
 **Test accounts:**
 
-| Email                    | Password        | Role      |
-|--------------------------|-----------------|-----------|
-| test@example.com         | testpassword123 | Student   |
-| testinstructor@example.com | password      | Instructor |
+| Email                      | Password        | Role       |
+| -------------------------- | --------------- | ---------- |
+| test@example.com           | testpassword123 | Student    |
+| testinstructor@example.com | password        | Instructor |
 
 ---
 
@@ -147,13 +147,18 @@ The app will be at **http://localhost:5173** (or the URL shown in the terminal).
 
 ### Blank page or wrong routes
 
-- Try **http://localhost:5173/CSE442/2026-Spring/cse-442b/** if the root URL does not work.
+- **Local dev:** Open **http://localhost:5173/** then go to e.g. **http://localhost:5173/my-performance**. Do not open `/my-performance` on a different host/port or you may get 404.
+- On production (Aptitude) use **http://localhost:5173/CSE442/2026-Spring/cse-442b/** (or the URL Vite shows).
+
+### "Content DefaultConnector" / "message port closed" in console
+
+- This comes from a **browser extension** (e.g. password manager), not from the app. Safe to ignore.
 
 ---
 
 ## Quick Reference
 
-| Service   | Command                    | URL                    |
-|----------|----------------------------|------------------------|
-| Backend  | `php -S localhost:8000`    | http://localhost:8000  |
-| Frontend | `npm run dev` (in frontend)| http://localhost:5173  |
+| Service  | Command                     | URL                   |
+| -------- | --------------------------- | --------------------- |
+| Backend  | `php -S localhost:8000`     | http://localhost:8000 |
+| Frontend | `npm run dev` (in frontend) | http://localhost:5173 |

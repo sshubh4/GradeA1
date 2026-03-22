@@ -197,7 +197,19 @@ export default function HomePage() {
           ) : (
           <div className="courses">
             {courses.map((c) => (
-              <div className="card course-card course-card-with-actions" key={c.id}>
+              <div
+                className="card course-card course-card-with-actions course-card-clickable"
+                key={c.id}
+                tabIndex={0}
+                aria-label={`Open ${c.code} course home`}
+                onClick={() => navigate(`/course/${c.id}`)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    navigate(`/course/${c.id}`)
+                  }
+                }}
+              >
                 {isInstructor(userRole, userEmail) && (
                   <button
                     type="button"

@@ -8,6 +8,7 @@ import CreateCourse from './pages/CreateCourse'
 import OnboardingSetup from './pages/OnboardingSetup'
 import ScheduleUpload from './pages/ScheduleUpload'
 import MyPerformance from './pages/MyPerformance'
+import CourseHomePage from './pages/CourseHomePage'
 import './App.css'
 
 function App() {
@@ -22,6 +23,7 @@ function App() {
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/homepage" element={<HomePage />} />
+        <Route path="/course/:courseId" element={<CourseHomePage />} />
         <Route path="/forgot-password" element={<ForgetPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/create-account" element={<CreateAccount />} />
