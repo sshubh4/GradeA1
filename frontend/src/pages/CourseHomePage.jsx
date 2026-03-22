@@ -1,80 +1,168 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import AppNav from '../components/AppNav'
-import './CourseHomePage.css'
+import React, { Fragment, useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import AppNav from "../components/AppNav";
+import "./CourseHomePage.css";
 
 const getApiBase = () => {
-  const host = window.location.hostname
-  if (host.includes('aptitude.cse.buffalo.edu') || host.includes('cattle.cse.buffalo.edu')) {
-    return '/CSE442/2026-Spring/cse-442b/backend/api'
+  const host = window.location.hostname;
+  if (
+    host.includes("aptitude.cse.buffalo.edu") ||
+    host.includes("cattle.cse.buffalo.edu")
+  ) {
+    return "/CSE442/2026-Spring/cse-442b/backend/api";
   }
-  return 'http://localhost:8000/backend/api'
-}
+  return "http://localhost:8000/backend/api";
+};
 
 const STRESS_LABEL = {
-  heavy: 'Heavy',
-  moderate: 'Moderate',
-  light: 'Light',
-}
+  heavy: "Heavy",
+  moderate: "Moderate",
+  light: "Light",
+};
 
 /** Shown when there are no upcoming reminders so the sidebar layout is easy to review */
 const DUMMY_REMINDERS = [
-  { id: 'dummy-1', title: 'Project proposal document', date_short: 'Mar 8', event_kind: 'assignment' },
-  { id: 'dummy-2', title: 'Midterm exam', date_short: 'Mar 15', event_kind: 'exam' },
-  { id: 'dummy-3', title: 'Unit testing module', date_short: 'Mar 19', event_kind: 'assignment' },
-]
+  {
+    id: "dummy-1",
+    title: "Project proposal document",
+    date_short: "Mar 8",
+    event_kind: "assignment",
+  },
+  {
+    id: "dummy-2",
+    title: "Midterm exam",
+    date_short: "Mar 15",
+    event_kind: "exam",
+  },
+  {
+    id: "dummy-3",
+    title: "Unit testing module",
+    date_short: "Mar 19",
+    event_kind: "assignment",
+  },
+];
 
 const CalendarIcon = ({ size = 14 }) => (
-  <svg className="course-home-inline-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-    <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.5" />
-    <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+  <svg
+    className="course-home-inline-icon"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    aria-hidden
+  >
+    <rect
+      x="3"
+      y="4"
+      width="18"
+      height="18"
+      rx="2"
+      stroke="currentColor"
+      strokeWidth="1.5"
+    />
+    <path
+      d="M16 2v4M8 2v4M3 10h18"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    />
   </svg>
-)
+);
 
 const BackIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-    <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <path
+      d="M15 18l-6-6 6-6"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
-)
+);
 
 const UploadIcon = ({ size = 16 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden className="course-home-upload-icon">
-    <path d="M12 16V4m0 0l4 4m-4-4L8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M4 20h16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    aria-hidden
+    className="course-home-upload-icon"
+  >
+    <path
+      d="M12 16V4m0 0l4 4m-4-4L8 8"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M4 20h16"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    />
   </svg>
-)
+);
 
 const ChevronDownIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-    <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path
+      d="M6 9l6 6 6-6"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
-)
+);
+
+/** Small ring icon before status on mobile cards (Figma) */
+const StatusDotIcon = () => (
+  <svg
+    className="course-home-status-dot-icon"
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    aria-hidden
+  >
+    <circle cx="12" cy="12" r="7" stroke="currentColor" strokeWidth="1.5" />
+  </svg>
+);
 
 /** Long date for table: Feb 8, 2026 */
 function formatDueLong(iso) {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 /**
  * Map API status + due date to UI pill (matches design: Overdue, In Progress, Upcoming, Completed)
  */
 function getDisplayStatus(item) {
-  const { status, due_date_iso: iso } = item
-  if (status === 'overdue') return { label: 'Overdue', variant: 'overdue' }
-  if (status === 'completed') return { label: 'Completed', variant: 'completed' }
-  const due = new Date(iso || 0).getTime()
-  const now = Date.now()
-  const days = (due - now) / (86400 * 1000)
-  if (days >= 0 && days <= 7) return { label: 'In Progress', variant: 'in_progress' }
-  return { label: 'Upcoming', variant: 'upcoming' }
+  const { status, due_date_iso: iso } = item;
+  if (status === "overdue") return { label: "Overdue", variant: "overdue" };
+  if (status === "completed")
+    return { label: "Completed", variant: "completed" };
+  const due = new Date(iso || 0).getTime();
+  const now = Date.now();
+  const days = (due - now) / (86400 * 1000);
+  if (days >= 0 && days <= 7)
+    return { label: "In Progress", variant: "in_progress" };
+  return { label: "Upcoming", variant: "upcoming" };
 }
 
 function AssignmentCard({ item }) {
-  const sw = item.stress_weight || 'moderate'
-  const st = getDisplayStatus(item)
+  const sw = item.stress_weight || "moderate";
+  const st = getDisplayStatus(item);
   return (
     <article className="course-home-assignment-card">
       <h3 className="course-home-assignment-title">{item.title}</h3>
@@ -83,16 +171,23 @@ function AssignmentCard({ item }) {
           <CalendarIcon />
           <span>{item.date_short || item.date}</span>
         </div>
-        <div className="course-home-meta-row">
-          <span className={`course-home-status-pill course-home-status-${st.variant}`}>{st.label}</span>
+        <div className="course-home-meta-row course-home-status-row">
+          <StatusDotIcon />
+          <span
+            className={`course-home-status-pill course-home-status-${st.variant}`}
+          >
+            {st.label}
+          </span>
         </div>
         <div className="course-home-meta-row course-home-stress-row">
           <span className="course-home-stress-prefix">Stress Weight:</span>
-          <span className={`course-home-stress-pill course-home-stress-${sw}`}>{STRESS_LABEL[sw] || sw}</span>
+          <span className={`course-home-stress-pill course-home-stress-${sw}`}>
+            {STRESS_LABEL[sw] || sw}
+          </span>
         </div>
       </div>
     </article>
-  )
+  );
 }
 
 function AssignmentsTable({ rows }) {
@@ -109,8 +204,8 @@ function AssignmentsTable({ rows }) {
         </thead>
         <tbody>
           {rows.map((item) => {
-            const sw = item.stress_weight || 'moderate'
-            const st = getDisplayStatus(item)
+            const sw = item.stress_weight || "moderate";
+            const st = getDisplayStatus(item);
             return (
               <tr key={item.id}>
                 <td className="course-home-td-title">{item.title}</td>
@@ -121,43 +216,51 @@ function AssignmentsTable({ rows }) {
                   </span>
                 </td>
                 <td>
-                  <span className={`course-home-status-pill course-home-status-${st.variant}`}>{st.label}</span>
+                  <span
+                    className={`course-home-status-pill course-home-status-${st.variant}`}
+                  >
+                    {st.label}
+                  </span>
                 </td>
                 <td>
-                  <span className={`course-home-stress-pill course-home-stress-${sw}`}>{STRESS_LABEL[sw] || sw}</span>
+                  <span
+                    className={`course-home-stress-pill course-home-stress-${sw}`}
+                  >
+                    {STRESS_LABEL[sw] || sw}
+                  </span>
                 </td>
               </tr>
-            )
+            );
           })}
         </tbody>
       </table>
     </div>
-  )
+  );
 }
 
 export default function CourseHomePage() {
-  const { courseId } = useParams()
-  const navigate = useNavigate()
-  const [course, setCourse] = useState(null)
-  const [deadlines, setDeadlines] = useState([])
-  const [userEmail, setUserEmail] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [visibleCount, setVisibleCount] = useState(8)
+  const { courseId } = useParams();
+  const navigate = useNavigate();
+  const [course, setCourse] = useState(null);
+  const [deadlines, setDeadlines] = useState([]);
+  const [userEmail, setUserEmail] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [visibleCount, setVisibleCount] = useState(8);
 
-  const idNum = Number(courseId)
-  const validId = Number.isFinite(idNum) && idNum > 0
+  const idNum = Number(courseId);
+  const validId = Number.isFinite(idNum) && idNum > 0;
 
   useEffect(() => {
     if (!validId) {
-      setLoading(false)
-      setError('Invalid course.')
-      return
+      setLoading(false);
+      setError("Invalid course.");
+      return;
     }
-    const base = getApiBase()
-    const opts = { credentials: 'include' }
-    setLoading(true)
-    setError(null)
+    const base = getApiBase();
+    const opts = { credentials: "include" };
+    setLoading(true);
+    setError(null);
 
     Promise.all([
       fetch(`${base}/course.php?course_id=${idNum}`, opts),
@@ -166,70 +269,79 @@ export default function CourseHomePage() {
     ])
       .then(async ([courseRes, deadlinesRes, meRes]) => {
         if (courseRes.status === 401 || deadlinesRes.status === 401) {
-          navigate('/login')
-          return
+          navigate("/login");
+          return;
         }
         if (!courseRes.ok) {
-          const msg = courseRes.status === 404 ? 'Course not found.' : `Failed to load course (${courseRes.status})`
-          setError(msg)
-          return
+          const msg =
+            courseRes.status === 404
+              ? "Course not found."
+              : `Failed to load course (${courseRes.status})`;
+          setError(msg);
+          return;
         }
-        const courseData = await courseRes.json()
+        const courseData = await courseRes.json();
         if (!courseData.success || !courseData.course) {
-          setError('Course not found.')
-          return
+          setError("Course not found.");
+          return;
         }
-        setCourse(courseData.course)
+        setCourse(courseData.course);
 
         if (!deadlinesRes.ok) {
-          setError(`Failed to load deadlines (${deadlinesRes.status})`)
-          return
+          setError(`Failed to load deadlines (${deadlinesRes.status})`);
+          return;
         }
-        const dd = await deadlinesRes.json()
+        const dd = await deadlinesRes.json();
         if (dd.success) {
-          setDeadlines(dd.deadlines || [])
+          setDeadlines(dd.deadlines || []);
         }
 
         if (meRes.ok) {
-          const meData = await meRes.json()
+          const meData = await meRes.json();
           if (meData.success && meData.user) {
-            setUserEmail(meData.user.email)
+            setUserEmail(meData.user.email);
           }
         }
       })
       .catch((err) => setError(err.message))
-      .finally(() => setLoading(false))
-  }, [validId, idNum, navigate])
+      .finally(() => setLoading(false));
+  }, [validId, idNum, navigate]);
 
   const reminders = useMemo(() => {
-    const upcoming = deadlines.filter((d) => d.status === 'upcoming')
+    const upcoming = deadlines.filter((d) => d.status === "upcoming");
     return [...upcoming].sort((a, b) => {
-      const ta = new Date(a.due_date_iso || 0).getTime()
-      const tb = new Date(b.due_date_iso || 0).getTime()
-      return ta - tb
-    })
-  }, [deadlines])
+      const ta = new Date(a.due_date_iso || 0).getTime();
+      const tb = new Date(b.due_date_iso || 0).getTime();
+      return ta - tb;
+    });
+  }, [deadlines]);
 
   const assignmentsSorted = useMemo(() => {
     return [...deadlines].sort((a, b) => {
-      const ta = new Date(a.due_date_iso || 0).getTime()
-      const tb = new Date(b.due_date_iso || 0).getTime()
-      return ta - tb
-    })
-  }, [deadlines])
+      const ta = new Date(a.due_date_iso || 0).getTime();
+      const tb = new Date(b.due_date_iso || 0).getTime();
+      return ta - tb;
+    });
+  }, [deadlines]);
 
-  const visibleAssignments = assignmentsSorted.slice(0, visibleCount)
-  const hasMore = assignmentsSorted.length > visibleCount
+  const visibleAssignments = assignmentsSorted.slice(0, visibleCount);
+  const hasMore = assignmentsSorted.length > visibleCount;
 
-  const reminderRows = reminders.length > 0 ? reminders : DUMMY_REMINDERS
-  const remindersAreSample = reminders.length === 0
+  const reminderRows = reminders.length > 0 ? reminders : DUMMY_REMINDERS;
+  const remindersAreSample = reminders.length === 0;
 
-  const termLabel = `Spring ${new Date().getFullYear()}`
-  const creditsDisplay = course?.credits != null ? course.credits : 4
+  const termLabel = `Spring ${new Date().getFullYear()}`;
+  const creditsDisplay = course?.credits != null ? course.credits : 4;
   const instructorDisplay = course?.instructor_name
     ? `Instructor: ${course.instructor_name}`
-    : 'Instructor: TBA'
-  const termLine = `${termLabel} • ${assignmentsSorted.length} Assignments • Credits: ${creditsDisplay}`
+    : "Instructor: TBA";
+  const termLine = `${termLabel} • ${assignmentsSorted.length} Assignments • Credits: ${creditsDisplay}`;
+  const byLineMobile = course?.instructor_name
+    ? `By ${course.instructor_name}`
+    : "By TBA";
+  const coursesLineMobile = course
+    ? `${course.enrolled_course_count} ${course.enrolled_course_count === 1 ? "course" : "courses"}`
+    : "";
 
   if (!validId) {
     return (
@@ -237,12 +349,16 @@ export default function CourseHomePage() {
         <AppNav userEmail={userEmail} activePage="homepage" />
         <p className="course-home-error">Invalid course link.</p>
       </div>
-    )
+    );
   }
 
   return (
     <div className="course-home-root">
-      <AppNav userEmail={userEmail} activePage="homepage" brandMobileLabel={course?.code} />
+      <AppNav
+        userEmail={userEmail}
+        activePage="homepage"
+        brandMobileLabel={course?.code}
+      />
 
       {loading && (
         <div className="course-home-container">
@@ -253,7 +369,11 @@ export default function CourseHomePage() {
       {!loading && error && (
         <div className="course-home-container">
           <p className="course-home-error">{error}</p>
-          <button type="button" className="course-home-text-btn" onClick={() => navigate('/homepage')}>
+          <button
+            type="button"
+            className="course-home-text-btn"
+            onClick={() => navigate("/homepage")}
+          >
             Back to Dashboard
           </button>
         </div>
@@ -261,24 +381,56 @@ export default function CourseHomePage() {
 
       {!loading && !error && course && (
         <>
-          <section className="course-home-hero" aria-labelledby="course-home-title">
+          <section
+            className="course-home-hero"
+            aria-labelledby="course-home-title"
+          >
             <div className="course-home-hero-inner">
-              <button type="button" className="course-home-back" onClick={() => navigate('/homepage')}>
+              <button
+                type="button"
+                className="course-home-back"
+                onClick={() => navigate("/homepage")}
+              >
                 <BackIcon />
-                Back to Home
+                Back to Dashboard
               </button>
               <div className="course-home-hero-row">
                 <div className="course-home-hero-text">
                   <h1 id="course-home-title" className="course-home-hero-title">
-                    {course.code}: {course.title}
+                    <span className="course-home-sr-only">
+                      {course.code}: {course.title}
+                    </span>
+                    <span className="course-home-hero-title-visual" aria-hidden="true">
+                      <span className="course-home-hero-title-mobile">
+                        <span className="course-home-hero-code-line">
+                          {course.code}
+                        </span>
+                        <span className="course-home-hero-name-line">
+                          {course.title}
+                        </span>
+                      </span>
+                      <span className="course-home-hero-title-desktop">
+                        {course.code}: {course.title}
+                      </span>
+                    </span>
                   </h1>
-                  <p className="course-home-hero-instructor">{instructorDisplay}</p>
-                  <p className="course-home-hero-details">{termLine}</p>
+                  <p className="course-home-hero-instructor course-home-hero-instructor-desktop">
+                    {instructorDisplay}
+                  </p>
+                  <p className="course-home-hero-meta-mobile">
+                    <span className="course-home-hero-by-mobile">{byLineMobile}</span>
+                    <span className="course-home-hero-courses-mobile">
+                      {coursesLineMobile}
+                    </span>
+                  </p>
+                  <p className="course-home-hero-details course-home-hero-details-desktop">
+                    {termLine}
+                  </p>
                 </div>
                 <button
                   type="button"
                   className="course-home-upload course-home-upload-hero"
-                  onClick={() => navigate('/schedule_upload')}
+                  onClick={() => navigate("/schedule_upload")}
                 >
                   <UploadIcon size={22} />
                   Upload Syllabus
@@ -298,17 +450,29 @@ export default function CourseHomePage() {
                     <h2 id="assignments-heading" className="course-home-h2">
                       Course Assignments
                     </h2>
-                    <p className="course-home-section-desc">Track your progress and manage deadlines.</p>
+                    <p className="course-home-section-desc">
+                      Track your progress on course and term objectives.
+                    </p>
                     {assignmentsSorted.length === 0 ? (
-                      <p className="course-home-empty">No assignments or exams listed yet.</p>
+                      <p className="course-home-empty">
+                        No assignments or exams listed yet.
+                      </p>
                     ) : (
                       <>
                         <div className="course-home-table-desktop">
                           <AssignmentsTable rows={assignmentsSorted} />
                         </div>
                         <div className="course-home-assignments course-home-cards-mobile">
-                          {visibleAssignments.map((item) => (
-                            <AssignmentCard key={item.id} item={item} />
+                          {visibleAssignments.map((item, index) => (
+                            <Fragment key={item.id}>
+                              <AssignmentCard item={item} />
+                              {index === 2 && visibleAssignments.length > 3 && (
+                                <div
+                                  className="course-home-mobile-section-divider"
+                                  aria-hidden
+                                />
+                              )}
+                            </Fragment>
                           ))}
                         </div>
                         {hasMore && (
@@ -318,8 +482,8 @@ export default function CourseHomePage() {
                             onClick={() => setVisibleCount((c) => c + 8)}
                           >
                             {(() => {
-                              const n = assignmentsSorted.length - visibleCount
-                              return `${n} more assignment${n === 1 ? '' : 's'}`
+                              const n = assignmentsSorted.length - visibleCount;
+                              return `${n} more assignment${n === 1 ? "" : "s"}`;
                             })()}
                             <ChevronDownIcon />
                           </button>
@@ -329,7 +493,10 @@ export default function CourseHomePage() {
                   </section>
                 </div>
 
-                <aside className="course-home-col-reminders">
+                <aside
+                  className="course-home-col-reminders course-home-reminders-desktop-only"
+                  aria-label="Reminders"
+                >
                   <section
                     className="course-home-section course-home-reminders-sidebar"
                     aria-labelledby="reminders-heading"
@@ -337,22 +504,27 @@ export default function CourseHomePage() {
                     <h2 id="reminders-heading" className="course-home-h2">
                       Reminders
                     </h2>
-                    <p className="course-home-section-desc">Upcoming deadlines and exams for this course.</p>
+                    <p className="course-home-section-desc">
+                      Upcoming deadlines and exams for this course.
+                    </p>
                     {remindersAreSample && (
                       <p className="course-home-dummy-hint" role="note">
-                        Sample dates below — your real upcoming items will appear here when scheduled.
+                        Sample dates below — your real upcoming items will
+                        appear here when scheduled.
                       </p>
                     )}
                     <ul className="course-home-reminders">
                       {reminderRows.map((r) => (
                         <li key={r.id} className="course-home-reminder-row">
                           <span
-                            className={`course-home-kind-badge ${r.event_kind === 'exam' ? 'course-home-kind-exam' : 'course-home-kind-assign'}`}
+                            className={`course-home-kind-badge ${r.event_kind === "exam" ? "course-home-kind-exam" : "course-home-kind-assign"}`}
                           >
-                            {r.event_kind === 'exam' ? 'Exam' : 'Due'}
+                            {r.event_kind === "exam" ? "Exam" : "Due"}
                           </span>
                           <div className="course-home-reminder-body">
-                            <span className="course-home-reminder-title">{r.title}</span>
+                            <span className="course-home-reminder-title">
+                              {r.title}
+                            </span>
                             <span className="course-home-reminder-date">
                               <CalendarIcon size={12} />
                               {r.date_short || r.date}
@@ -369,5 +541,5 @@ export default function CourseHomePage() {
         </>
       )}
     </div>
-  )
+  );
 }
