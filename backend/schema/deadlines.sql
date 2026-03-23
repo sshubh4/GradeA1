@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS deadlines (
     course_code VARCHAR(32) NOT NULL,
     due_date DATETIME NOT NULL,
     color VARCHAR(16) NOT NULL DEFAULT 'green',
+    event_kind VARCHAR(16) NOT NULL DEFAULT 'assignment',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_user_id (user_id),
