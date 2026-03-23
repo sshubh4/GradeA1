@@ -239,7 +239,7 @@ function AssignmentsTable({ rows }) {
 }
 
 export default function CourseHomePage() {
-  const { courseId } = useParams();
+  const { courseSlug } = useParams();
   const navigate = useNavigate();
   const [course, setCourse] = useState(null);
   const [deadlines, setDeadlines] = useState([]);
@@ -248,11 +248,20 @@ export default function CourseHomePage() {
   const [error, setError] = useState(null);
   const [visibleCount, setVisibleCount] = useState(8);
 
-  const idNum = Number(courseId);
-  const validId = Number.isFinite(idNum) && idNum > 0;
+  const normalizedSlug = String(courseSlug || "").trim();
+  const validSlug = normalizedSlug.length > 0;
+
+  const toCourseSlug = (courseCode, courseTitle) => {
+    const codePart = String(courseCode || "").replace(/[^a-zA-Z0-9]/g, "");
+    const titlePart = String(courseTitle || "")
+      .trim()
+      .replace(/[^a-zA-Z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    return [codePart, titlePart].filter(Boolean).join("-");
+  };
 
   useEffect(() => {
-    if (!validId) {
+    if (!validSlug) {
       setLoading(false);
       setError("Invalid course.");
       return;
@@ -262,50 +271,73 @@ export default function CourseHomePage() {
     setLoading(true);
     setError(null);
 
-    Promise.all([
-      fetch(`${base}/course.php?course_id=${idNum}`, opts),
-      fetch(`${base}/deadlines.php?course_id=${idNum}`, opts),
-      fetch(`${base}/me.php`, opts),
-    ])
-      .then(async ([courseRes, deadlinesRes, meRes]) => {
-        if (courseRes.status === 401 || deadlinesRes.status === 401) {
+    fetch(`${base}/courses.php`, opts)
+      .then(async (coursesRes) => {
+        if (coursesRes.status === 401) {
           navigate("/login");
           return;
         }
-        if (!courseRes.ok) {
-          const msg =
-            courseRes.status === 404
-              ? "Course not found."
-              : `Failed to load course (${courseRes.status})`;
-          setError(msg);
+        if (!coursesRes.ok) {
+          setError(`Failed to load courses (${coursesRes.status})`);
           return;
         }
-        const courseData = await courseRes.json();
-        if (!courseData.success || !courseData.course) {
+        const coursesData = await coursesRes.json();
+        const courses = coursesData?.success ? coursesData.courses || [] : [];
+        const matchedCourse = courses.find(
+          (c) =>
+            toCourseSlug(c.code, c.title).toLowerCase() ===
+            normalizedSlug.toLowerCase()
+        );
+        if (!matchedCourse || !matchedCourse.id) {
           setError("Course not found.");
           return;
         }
-        setCourse(courseData.course);
+        const resolvedId = Number(matchedCourse.id);
 
-        if (!deadlinesRes.ok) {
-          setError(`Failed to load deadlines (${deadlinesRes.status})`);
-          return;
-        }
-        const dd = await deadlinesRes.json();
-        if (dd.success) {
-          setDeadlines(dd.deadlines || []);
-        }
-
-        if (meRes.ok) {
-          const meData = await meRes.json();
-          if (meData.success && meData.user) {
-            setUserEmail(meData.user.email);
+        return Promise.all([
+          fetch(`${base}/course.php?course_id=${resolvedId}`, opts),
+          fetch(`${base}/deadlines.php?course_id=${resolvedId}`, opts),
+          fetch(`${base}/me.php`, opts),
+        ]).then(async ([courseRes, deadlinesRes, meRes]) => {
+          if (courseRes.status === 401 || deadlinesRes.status === 401) {
+            navigate("/login");
+            return;
           }
-        }
+          if (!courseRes.ok) {
+            const msg =
+              courseRes.status === 404
+                ? "Course not found."
+                : `Failed to load course (${courseRes.status})`;
+            setError(msg);
+            return;
+          }
+          const courseData = await courseRes.json();
+          if (!courseData.success || !courseData.course) {
+            setError("Course not found.");
+            return;
+          }
+          setCourse(courseData.course);
+
+          if (!deadlinesRes.ok) {
+            setError(`Failed to load deadlines (${deadlinesRes.status})`);
+            return;
+          }
+          const dd = await deadlinesRes.json();
+          if (dd.success) {
+            setDeadlines(dd.deadlines || []);
+          }
+
+          if (meRes.ok) {
+            const meData = await meRes.json();
+            if (meData.success && meData.user) {
+              setUserEmail(meData.user.email);
+            }
+          }
+        });
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
-  }, [validId, idNum, navigate]);
+  }, [validSlug, normalizedSlug, navigate]);
 
   const reminders = useMemo(() => {
     const upcoming = deadlines.filter((d) => d.status === "upcoming");
@@ -343,7 +375,7 @@ export default function CourseHomePage() {
     ? `${course.enrolled_course_count} ${course.enrolled_course_count === 1 ? "course" : "courses"}`
     : "";
 
-  if (!validId) {
+  if (!validSlug) {
     return (
       <div className="course-home-root">
         <AppNav userEmail={userEmail} activePage="homepage" />
