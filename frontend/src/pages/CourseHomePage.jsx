@@ -465,7 +465,7 @@ export default function CourseHomePage() {
                   onClick={() => navigate("/schedule_upload")}
                 >
                   <UploadIcon size={22} />
-                  Upload Syllabus
+                  Download Syllabus
                 </button>
               </div>
             </div>
