@@ -75,7 +75,7 @@ if ($part === 'deadlines') {
     exit;
 }
 
-// Default / full: both course + deadlines for this course (recommended for course home page)
+// Default / full: both course + deadlines for this course
 echo json_encode([
     'success' => true,
     'course' => $courseJson,
@@ -84,16 +84,17 @@ echo json_encode([
 $conn->close();
 
 // -------------------------------------------------------------------------
-// Helpers (same file — single place for course home backend logic)
+// Helpers
 // -------------------------------------------------------------------------
 
 /**
+ * Updated to include syllabus_path
  * @return array|null course row
  */
 function course_home_fetch_course_row(mysqli $conn, $userId, $courseId)
 {
     $stmt = $conn->prepare(
-        'SELECT id, user_id, code, title, instructor_name, credits, term_label, schedule_days, schedule_start, progress
+        'SELECT id, user_id, code, title, instructor_name, credits, term_label, schedule_days, schedule_start, progress, syllabus_path
          FROM courses WHERE id = ? AND user_id = ? LIMIT 1'
     );
     if (!$stmt) {
@@ -108,6 +109,7 @@ function course_home_fetch_course_row(mysqli $conn, $userId, $courseId)
 }
 
 /**
+ * Updated to include syllabus_url
  * @return array course object for JSON
  */
 function course_home_build_course_json(mysqli $conn, $userId, array $row)
@@ -155,6 +157,10 @@ function course_home_build_course_json(mysqli $conn, $userId, array $row)
         'enrolled_course_count' => $enrolledCount,
         'instructor_name' => isset($row['instructor_name']) && $row['instructor_name'] !== ''
             ? $row['instructor_name']
+            : null,
+        // Added for download functionality
+        'syllabus_url' => isset($row['syllabus_path']) && $row['syllabus_path'] !== '' 
+            ? $row['syllabus_path'] 
             : null,
     ];
 
