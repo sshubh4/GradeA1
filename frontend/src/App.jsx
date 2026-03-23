@@ -23,7 +23,7 @@ function App() {
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/homepage" element={<HomePage />} />
-        <Route path="/course/:courseId" element={<CourseHomePage />} />
+        <Route path="/course/:courseSlug" element={<CourseHomePage />} />
         <Route path="/forgot-password" element={<ForgetPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/create-account" element={<CreateAccount />} />

@@ -20,6 +20,16 @@ const INSTRUCTOR_EMAILS = ['testinstructor@example.com', 'instructor@example.com
 const isInstructor = (userRole, email) =>
   userRole === 'instructor' || (email && INSTRUCTOR_EMAILS.includes(email.toLowerCase()))
 
+const toCourseSlug = (course) => {
+  const codePart = (course?.code || '').replace(/[^a-zA-Z0-9]/g, '')
+  const titlePart = (course?.title || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  const slug = [codePart, titlePart].filter(Boolean).join('-')
+  return slug || String(course?.id || '')
+}
+
 export default function HomePage() {
   const navigate = useNavigate()
   const [courses, setCourses] = useState([])
@@ -202,11 +212,11 @@ export default function HomePage() {
                 key={c.id}
                 tabIndex={0}
                 aria-label={`Open ${c.code} course home`}
-                onClick={() => navigate(`/course/${c.id}`)}
+                onClick={() => navigate(`/course/${toCourseSlug(c)}`)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault()
-                    navigate(`/course/${c.id}`)
+                    navigate(`/course/${toCourseSlug(c)}`)
                   }
                 }}
               >
