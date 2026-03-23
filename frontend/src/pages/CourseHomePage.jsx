@@ -91,7 +91,7 @@ const UploadIcon = ({ size = 16 }) => (
     className="course-home-upload-icon"
   >
     <path
-      d="M12 16V4m0 0l4 4m-4-4L8 8"
+      d="M12 4v12m0 0l4-4m-4 4L8 12"
       stroke="currentColor"
       strokeWidth="1.5"
       strokeLinecap="round"
@@ -247,6 +247,8 @@ export default function CourseHomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [visibleCount, setVisibleCount] = useState(8);
+  const [syllabusDownloading, setSyllabusDownloading] = useState(false);
+  const [syllabusDownloadError, setSyllabusDownloadError] = useState(null);
 
   const normalizedSlug = String(courseSlug || "").trim();
   const validSlug = normalizedSlug.length > 0;
@@ -286,7 +288,7 @@ export default function CourseHomePage() {
         const matchedCourse = courses.find(
           (c) =>
             toCourseSlug(c.code, c.title).toLowerCase() ===
-            normalizedSlug.toLowerCase()
+            normalizedSlug.toLowerCase(),
         );
         if (!matchedCourse || !matchedCourse.id) {
           setError("Course not found.");
@@ -338,6 +340,53 @@ export default function CourseHomePage() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [validSlug, normalizedSlug, navigate]);
+
+  const handleDownloadSyllabus = async () => {
+    setSyllabusDownloadError(null);
+    if (!course?.id) return;
+
+    const base = getApiBase();
+    const url = `${base}/download_syllabus.php?course_id=${course.id}`;
+    setSyllabusDownloading(true);
+
+    try {
+      const res = await fetch(url, {
+        credentials: "include",
+      });
+
+      if (res.status === 401) {
+        navigate("/login");
+        return;
+      }
+
+      if (!res.ok) {
+        setSyllabusDownloadError(`Syllabus download failed (${res.status}).`);
+        return;
+      }
+
+      const blob = await res.blob();
+      const disposition = res.headers.get("content-disposition") || "";
+      const match =
+        /filename\*=UTF-8''([^;]+)|filename="?([^"]+)"?/i.exec(disposition);
+      const filename = decodeURIComponent(match?.[1] || match?.[2] || "");
+      const downloadName =
+        filename ||
+        `${course.code.replace(/\s+/g, "")}-syllabus-${course.title}.pdf`;
+
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objectUrl;
+      a.download = downloadName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch (e) {
+      setSyllabusDownloadError(e?.message || "Syllabus download failed.");
+    } finally {
+      setSyllabusDownloading(false);
+    }
+  };
 
   const reminders = useMemo(() => {
     const upcoming = deadlines.filter((d) => d.status === "upcoming");
@@ -432,7 +481,10 @@ export default function CourseHomePage() {
                     <span className="course-home-sr-only">
                       {course.code}: {course.title}
                     </span>
-                    <span className="course-home-hero-title-visual" aria-hidden="true">
+                    <span
+                      className="course-home-hero-title-visual"
+                      aria-hidden="true"
+                    >
                       <span className="course-home-hero-title-mobile">
                         <span className="course-home-hero-code-line">
                           {course.code}
@@ -450,7 +502,9 @@ export default function CourseHomePage() {
                     {instructorDisplay}
                   </p>
                   <p className="course-home-hero-meta-mobile">
-                    <span className="course-home-hero-by-mobile">{byLineMobile}</span>
+                    <span className="course-home-hero-by-mobile">
+                      {byLineMobile}
+                    </span>
                     <span className="course-home-hero-courses-mobile">
                       {coursesLineMobile}
                     </span>
@@ -462,12 +516,18 @@ export default function CourseHomePage() {
                 <button
                   type="button"
                   className="course-home-upload course-home-upload-hero"
-                  onClick={() => navigate("/schedule_upload")}
+                  onClick={handleDownloadSyllabus}
+                  disabled={syllabusDownloading}
                 >
                   <UploadIcon size={22} />
-                  Upload Syllabus
+                  {syllabusDownloading ? "Downloading..." : "Download Syllabus"}
                 </button>
               </div>
+              {syllabusDownloadError && (
+                <p className="course-home-error" role="alert">
+                  {syllabusDownloadError}
+                </p>
+              )}
             </div>
           </section>
 
