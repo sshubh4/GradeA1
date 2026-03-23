@@ -539,12 +539,6 @@ export default function CourseHomePage() {
                     <p className="course-home-section-desc">
                       Upcoming deadlines and exams for this course.
                     </p>
-                    {remindersAreSample && (
-                      <p className="course-home-dummy-hint" role="note">
-                        Sample dates below — your real upcoming items will
-                        appear here when scheduled.
-                      </p>
-                    )}
                     <ul className="course-home-reminders">
                       {reminderRows.map((r) => (
                         <li key={r.id} className="course-home-reminder-row">

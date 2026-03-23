@@ -113,7 +113,7 @@ if ($is_instructor) {
         ['Lab Report Submission', 'CSE 442', '2026-02-12 23:59:00', 'green', 'assignment'],
         ['Problem Set 4', 'MTH 309', '2026-02-15 23:59:00', 'green', 'assignment'],
         ['Final Project Proposal', 'CSE 442', '2026-02-18 23:59:00', 'red', 'assignment'],
-        ['Midterm Exam', 'MTH 309', '2026-02-20 14:00:00', 'red', 'exam'],
+        ['Problem Set 5', 'MTH 309', '2026-02-20 23:59:00', 'red', 'assignment'],
     ];
 }
 
