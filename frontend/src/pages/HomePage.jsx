@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AppNav from '../components/AppNav'
+import WeeklyStressForecast from '../components/WeeklyStressForecast'
 import './HomePage.css'
 import insightImage from '../assets/image.png'
 
@@ -169,29 +170,7 @@ export default function HomePage() {
       <main className="container">
         <div className="page-inner">
           <section className="main-column">
-          <button type="button" className="card stress-forecast clickable-tile">
-            <h2>Weekly Stress Forecast</h2>
-            <div className="week-markers">
-              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
-                <div key={d} className="marker">
-                  <div className="dot" />
-                  <div className="label">{d}</div>
-                </div>
-              ))}
-            </div>
-            <div className="load-row">
-              <div className="load-label">Load:</div>
-              <div className="load-bar-wrapper">
-                <div className="load-bar">
-                  <div className="load-fill" />
-                </div>
-                <div className="load-labels">
-                  <span className="load-low">Low</span>
-                  <span className="load-high">High</span>
-                </div>
-              </div>
-            </div>
-          </button>
+          <WeeklyStressForecast deadlines={deadlines} />
 
           <div className="section-header">
             <h3 className="section-title">Current Courses</h3>
