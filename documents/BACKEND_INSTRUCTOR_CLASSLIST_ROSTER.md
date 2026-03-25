@@ -38,7 +38,9 @@ This note is for whoever owns **server-side** work for **Add Manual Student Enro
 
 ### Apply on an existing database
 
-Credentials and database name must match `backend/db_connection.php` (see [MYSQL_SETUP.md](./MYSQL_SETUP.md) or [LOCAL_SETUP.md](./LOCAL_SETUP.md) if present).
+**Teammate checklist (deploy user/DB):** [INSTRUCTOR_CLASSLIST_DATABASE_MIGRATION_TO_RUN.md](./INSTRUCTOR_CLASSLIST_DATABASE_MIGRATION_TO_RUN.md)
+
+Credentials and database name must match `backend/db_connection.php` (see [LOCAL_SETUP.md](./LOCAL_SETUP.md) if present).
 
 From the repository root:
 
