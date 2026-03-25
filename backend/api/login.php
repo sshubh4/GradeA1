@@ -70,8 +70,13 @@ if ($conn === null) {
     ], 500);
 }
 
-// Find user by email
-$stmt = $conn->prepare("SELECT id, username, email, password_hash FROM users WHERE email = ?");
+// Find user by email (include role when column exists)
+$cols_role = $conn->query("SHOW COLUMNS FROM users LIKE 'role'");
+$has_role_col = $cols_role && $cols_role->num_rows > 0;
+$select_user = $has_role_col
+    ? "SELECT id, username, email, password_hash, COALESCE(role, 'student') AS role FROM users WHERE email = ?"
+    : "SELECT id, username, email, password_hash FROM users WHERE email = ?";
+$stmt = $conn->prepare($select_user);
 if ($stmt === false) {
     $conn->close();
     send_json_response([
@@ -143,13 +148,17 @@ setcookie('auth_token', $auth_token, [
 ]);
 
 // Return success response
+$user_out = [
+    'id' => $user['id'],
+    'username' => $user['username'],
+    'email' => $user['email'],
+];
+if ($has_role_col) {
+    $user_out['role'] = $user['role'] ?? 'student';
+}
 send_json_response([
     'success' => true,
     'message' => 'Login successful',
-    'user' => [
-        'id' => $user['id'],
-        'username' => $user['username'],
-        'email' => $user['email']
-    ]
+    'user' => $user_out
 ], 200);
 ?>

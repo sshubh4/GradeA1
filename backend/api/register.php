@@ -34,8 +34,8 @@ if (!is_array($data)) {
 $username = isset($data['username']) ? trim((string) $data['username']) : '';
 $email = isset($data['email']) ? trim((string) $data['email']) : '';
 $password = isset($data['password']) ? (string) $data['password'] : '';
-// Role determined by UB ID verification (future); for now all new signups are students
-$role = 'student';
+$raw_role = isset($data['role']) ? strtolower(trim((string) $data['role'])) : 'student';
+$role = ($raw_role === 'instructor') ? 'instructor' : 'student';
 
 if ($username === '' || $email === '' || $password === '') {
     http_response_code(400);
@@ -123,6 +123,20 @@ if (!$stmt->execute()) {
 
 $userId = $conn->insert_id;
 $stmt->close();
+
+// Instructors skip student onboarding (travel time, workload questionnaire)
+if ($role === 'instructor') {
+    $cols = $conn->query("SHOW COLUMNS FROM users LIKE 'onboarding_complete'");
+    if ($cols && $cols->num_rows > 0) {
+        $u = $conn->prepare('UPDATE users SET onboarding_complete = 1 WHERE id = ?');
+        if ($u) {
+            $u->bind_param('i', $userId);
+            $u->execute();
+            $u->close();
+        }
+    }
+}
+
 $conn->close();
 
 http_response_code(201);

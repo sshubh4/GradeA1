@@ -17,7 +17,7 @@ echo "Uploading assets..."
 scp -r frontend/dist/assets ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/
 
 echo "Creating route directories and uploading index.html (for direct URL access)..."
-ssh ss695@aptitude.cse.buffalo.edu "mkdir -p /data/web/CSE442/2026-Spring/cse-442b/homepage /data/web/CSE442/2026-Spring/cse-442b/login /data/web/CSE442/2026-Spring/cse-442b/forgot-password /data/web/CSE442/2026-Spring/cse-442b/reset-password /data/web/CSE442/2026-Spring/cse-442b/create-account /data/web/CSE442/2026-Spring/cse-442b/onboarding /data/web/CSE442/2026-Spring/cse-442b/create_course /data/web/CSE442/2026-Spring/cse-442b/schedule_upload /data/web/CSE442/2026-Spring/cse-442b/my-performance"
+ssh ss695@aptitude.cse.buffalo.edu "mkdir -p /data/web/CSE442/2026-Spring/cse-442b/homepage /data/web/CSE442/2026-Spring/cse-442b/login /data/web/CSE442/2026-Spring/cse-442b/forgot-password /data/web/CSE442/2026-Spring/cse-442b/reset-password /data/web/CSE442/2026-Spring/cse-442b/create-account /data/web/CSE442/2026-Spring/cse-442b/onboarding /data/web/CSE442/2026-Spring/cse-442b/create_course /data/web/CSE442/2026-Spring/cse-442b/schedule_upload /data/web/CSE442/2026-Spring/cse-442b/my-performance /data/web/CSE442/2026-Spring/cse-442b/course/CSE442-Database-Systems /data/web/CSE442/2026-Spring/cse-442b/course/MTH309-Linear-Algebra"
 
 scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/homepage/index.html
 scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/login/index.html
@@ -28,6 +28,8 @@ scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/202
 scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/create_course/index.html
 scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/schedule_upload/index.html
 scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/my-performance/index.html
+scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/course/CSE442-Database-Systems/index.html
+scp frontend/dist/index.html ss695@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/course/MTH309-Linear-Algebra/index.html
 
 echo "Deploy complete."
 echo "  Main (Login): https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442b/"
@@ -39,3 +41,6 @@ echo "  Create Account: .../cse-442b/create-account"
 echo "  Create Course: .../cse-442b/create_course"
 echo "  Schedule Upload: .../cse-442b/schedule_upload"
 echo "  My Performance: .../cse-442b/my-performance"
+echo "  CSE 442 Course: .../cse-442b/course/CSE442-Database-Systems"
+echo "  MTH 309 Course: .../cse-442b/course/MTH309-Linear-Algebra"
+
