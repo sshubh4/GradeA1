@@ -1,4 +1,4 @@
-import React, { Fragment, useEffect, useMemo, useState } from "react";
+import React, { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import AppNav from "../components/AppNav";
 import "./CourseHomePage.css";
@@ -19,6 +19,14 @@ const STRESS_LABEL = {
   moderate: "Moderate",
   light: "Light",
 };
+
+const INSTRUCTOR_EMAILS = [
+  "testinstructor@example.com",
+  "instructor@example.com",
+];
+const isInstructor = (userRole, email) =>
+  userRole === "instructor" ||
+  (email && INSTRUCTOR_EMAILS.includes(email.toLowerCase()));
 
 /** Shown when there are no upcoming reminders so the sidebar layout is easy to review */
 const DUMMY_REMINDERS = [
@@ -244,11 +252,16 @@ export default function CourseHomePage() {
   const [course, setCourse] = useState(null);
   const [deadlines, setDeadlines] = useState([]);
   const [userEmail, setUserEmail] = useState(null);
+  const [userRole, setUserRole] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [visibleCount, setVisibleCount] = useState(8);
   const [syllabusDownloading, setSyllabusDownloading] = useState(false);
   const [syllabusDownloadError, setSyllabusDownloadError] = useState(null);
+  const [syllabusUploading, setSyllabusUploading] = useState(false);
+  const [syllabusUploadError, setSyllabusUploadError] = useState(null);
+  const [syllabusUploadSuccess, setSyllabusUploadSuccess] = useState(null);
+  const syllabusFileInputRef = useRef(null);
 
   const normalizedSlug = String(courseSlug || "").trim();
   const validSlug = normalizedSlug.length > 0;
@@ -333,6 +346,7 @@ export default function CourseHomePage() {
             const meData = await meRes.json();
             if (meData.success && meData.user) {
               setUserEmail(meData.user.email);
+              setUserRole(meData.user.role ?? "student");
             }
           }
         });
@@ -340,6 +354,56 @@ export default function CourseHomePage() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [validSlug, normalizedSlug, navigate]);
+
+  const handleSyllabusFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !course?.id) return;
+
+    const looksPdf =
+      file.name.toLowerCase().endsWith(".pdf") ||
+      file.type === "application/pdf";
+    if (!looksPdf) {
+      setSyllabusUploadError("Please choose a PDF file.");
+      return;
+    }
+
+    setSyllabusUploadError(null);
+    setSyllabusUploadSuccess(null);
+    setSyllabusUploading(true);
+
+    try {
+      const base = getApiBase();
+      const form = new FormData();
+      form.append("course_id", String(course.id));
+      form.append("file", file);
+      const res = await fetch(`${base}/syllabus_upload.php`, {
+        method: "POST",
+        credentials: "include",
+        body: form,
+      });
+
+      if (res.status === 401) {
+        navigate("/login");
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSyllabusUploadError(
+          data.message || `Upload failed (${res.status}).`,
+        );
+        return;
+      }
+      setSyllabusUploadSuccess(
+        data.message || "Syllabus uploaded successfully.",
+      );
+    } catch (err) {
+      setSyllabusUploadError(err?.message || "Upload failed.");
+    } finally {
+      setSyllabusUploading(false);
+    }
+  };
 
   const handleDownloadSyllabus = async () => {
     setSyllabusDownloadError(null);
@@ -423,6 +487,8 @@ export default function CourseHomePage() {
   const coursesLineMobile = course
     ? `${course.enrolled_course_count} ${course.enrolled_course_count === 1 ? "course" : "courses"}`
     : "";
+
+  const showClasslistLink = isInstructor(userRole, userEmail);
 
   if (!validSlug) {
     return (
@@ -513,19 +579,67 @@ export default function CourseHomePage() {
                     {termLine}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="course-home-upload course-home-upload-hero"
-                  onClick={handleDownloadSyllabus}
-                  disabled={syllabusDownloading}
-                >
-                  <UploadIcon size={22} />
-                  {syllabusDownloading ? "Downloading..." : "Download Syllabus"}
-                </button>
+                <div className="course-home-hero-actions">
+                  {showClasslistLink && (
+                    <button
+                      type="button"
+                      className="course-home-classlist-btn course-home-classlist-hero"
+                      onClick={() =>
+                        navigate(`/course/${normalizedSlug}/classlist`)
+                      }
+                    >
+                      Classlist settings
+                    </button>
+                  )}
+                  {showClasslistLink && (
+                    <input
+                      ref={syllabusFileInputRef}
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      className="course-home-sr-only"
+                      onChange={handleSyllabusFileChange}
+                      tabIndex={-1}
+                    />
+                  )}
+                  {showClasslistLink ? (
+                    <button
+                      type="button"
+                      className="course-home-upload course-home-upload-hero"
+                      onClick={() => {
+                        setSyllabusUploadError(null);
+                        setSyllabusUploadSuccess(null);
+                        syllabusFileInputRef.current?.click();
+                      }}
+                      disabled={syllabusUploading}
+                    >
+                      <UploadIcon size={22} />
+                      {syllabusUploading
+                        ? "Uploading..."
+                        : "Upload Syllabus"}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="course-home-upload course-home-upload-hero"
+                      onClick={handleDownloadSyllabus}
+                      disabled={syllabusDownloading}
+                    >
+                      <UploadIcon size={22} />
+                      {syllabusDownloading
+                        ? "Downloading..."
+                        : "Download Syllabus"}
+                    </button>
+                  )}
+                </div>
               </div>
-              {syllabusDownloadError && (
+              {(syllabusDownloadError || syllabusUploadError) && (
                 <p className="course-home-error" role="alert">
-                  {syllabusDownloadError}
+                  {syllabusUploadError || syllabusDownloadError}
+                </p>
+              )}
+              {syllabusUploadSuccess && (
+                <p className="course-home-upload-success" role="status">
+                  {syllabusUploadSuccess}
                 </p>
               )}
             </div>

@@ -8,8 +8,9 @@
  * Permission model (for now):
  * - Students/instructors can only download syllabus for courses that belong to them
  *   (courses.user_id = auth user).
- * - Instructor upload is intentionally not implemented right now; this endpoint
- *   relies on seeded dummy PDF blobs.
+ * - Instructors can upload a PDF for their course via syllabus_upload.php
+ *   (stored in course_syllabi for their user_id + course code); students still
+ *   use rows keyed to their own user_id unless you sync or extend this API.
  */
 
 require_once __DIR__ . '/auth_helper.php';
