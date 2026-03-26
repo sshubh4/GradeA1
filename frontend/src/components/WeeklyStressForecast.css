@@ -57,8 +57,11 @@
 
 .load-fill {
   height: 100%;
-  width: 62%;
+  width: 0%;
+  min-width: 0;
+  max-width: 100%;
   background: linear-gradient(90deg, var(--accent-start), var(--accent-end));
+  transition: width 0.35s ease;
 }
 
 .load-labels {
