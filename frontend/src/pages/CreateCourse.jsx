@@ -26,11 +26,11 @@ const PERIODS = ['AM', 'PM']
 
 const formatTime12 = (hour, minute, period) => `${hour}:${minute} ${period}`
 
-// Validation: Course Code - alphanumeric only (Test 5)
-const isValidCourseCode = (val) => /^[A-Za-z0-9]*$/.test(val)
+// Validation: Course Code - alphanumeric and spaces
+const isValidCourseCode = (val) => /^[A-Za-z0-9 ]*$/.test(val)
 const getCourseCodeError = (val) =>
   val && !isValidCourseCode(val)
-    ? 'Course Code contains invalid characters. Only alphanumeric characters allowed.'
+    ? 'Course Code contains invalid characters. Only letters, numbers, and spaces are allowed.'
     : null
 
 // Validation: Course Name - no HTML/special chars (Test 7)
