@@ -95,6 +95,159 @@ function roster_assert_course_owner(mysqli $conn, $courseId, $userId)
     return (bool) $ok;
 }
 
+function roster_table_has_column(mysqli $conn, $table, $column)
+{
+    $tableSafe = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $table);
+    $columnSafe = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $column);
+    if ($tableSafe === '' || $columnSafe === '') {
+        return false;
+    }
+    $r = $conn->query("SHOW COLUMNS FROM `$tableSafe` LIKE '$columnSafe'");
+    return $r && $r->num_rows > 0;
+}
+
+/**
+ * Ensure student dashboard can show the course after manual enrollment.
+ * courses.php reads from courses WHERE user_id = student_id, so create/update
+ * that row when instructor enrolls a student.
+ */
+function roster_sync_student_course_row(mysqli $conn, $instructorCourseId, $studentId, array $me)
+{
+    $hasInstructorName = roster_table_has_column($conn, 'courses', 'instructor_name');
+    $hasScheduleDays = roster_table_has_column($conn, 'courses', 'schedule_days');
+    $hasScheduleStart = roster_table_has_column($conn, 'courses', 'schedule_start');
+    $hasScheduleEnd = roster_table_has_column($conn, 'courses', 'schedule_end');
+
+    $select = 'SELECT code, title, next_class';
+    if ($hasInstructorName) {
+        $select .= ', instructor_name';
+    }
+    if ($hasScheduleDays) {
+        $select .= ', schedule_days';
+    }
+    if ($hasScheduleStart) {
+        $select .= ', schedule_start';
+    }
+    if ($hasScheduleEnd) {
+        $select .= ', schedule_end';
+    }
+    $select .= ' FROM courses WHERE id = ? LIMIT 1';
+
+    $srcStmt = $conn->prepare($select);
+    if (!$srcStmt) {
+        return;
+    }
+    $srcStmt->bind_param('i', $instructorCourseId);
+    $srcStmt->execute();
+    $source = $srcStmt->get_result()->fetch_assoc();
+    $srcStmt->close();
+    if (!$source) {
+        return;
+    }
+
+    $code = (string) ($source['code'] ?? '');
+    $title = (string) ($source['title'] ?? '');
+    $nextClass = (string) ($source['next_class'] ?? '');
+    $instructorName = $hasInstructorName
+        ? trim((string) ($source['instructor_name'] ?? ''))
+        : '';
+    if ($instructorName === '') {
+        $instructorName = (string) ($me['username'] ?? '');
+    }
+    $scheduleDays = $hasScheduleDays ? ($source['schedule_days'] ?? null) : null;
+    $scheduleStart = $hasScheduleStart ? ($source['schedule_start'] ?? null) : null;
+    $scheduleEnd = $hasScheduleEnd ? ($source['schedule_end'] ?? null) : null;
+
+    if ($code === '' || $title === '' || $nextClass === '') {
+        return;
+    }
+
+    $existingStmt = $conn->prepare('SELECT id FROM courses WHERE user_id = ? AND code = ? LIMIT 1');
+    if (!$existingStmt) {
+        return;
+    }
+    $existingStmt->bind_param('is', $studentId, $code);
+    $existingStmt->execute();
+    $existing = $existingStmt->get_result()->fetch_assoc();
+    $existingStmt->close();
+
+    if ($existing) {
+        $update = 'UPDATE courses SET title = ?, next_class = ?';
+        $types = 'ss';
+        $params = [$title, $nextClass];
+        if ($hasInstructorName) {
+            $update .= ', instructor_name = ?';
+            $types .= 's';
+            $params[] = $instructorName;
+        }
+        if ($hasScheduleDays) {
+            $update .= ', schedule_days = ?';
+            $types .= 's';
+            $params[] = $scheduleDays;
+        }
+        if ($hasScheduleStart) {
+            $update .= ', schedule_start = ?';
+            $types .= 's';
+            $params[] = $scheduleStart;
+        }
+        if ($hasScheduleEnd) {
+            $update .= ', schedule_end = ?';
+            $types .= 's';
+            $params[] = $scheduleEnd;
+        }
+        $update .= ' WHERE id = ?';
+        $types .= 'i';
+        $params[] = (int) $existing['id'];
+
+        $upStmt = $conn->prepare($update);
+        if (!$upStmt) {
+            return;
+        }
+        $upStmt->bind_param($types, ...$params);
+        $upStmt->execute();
+        $upStmt->close();
+        return;
+    }
+
+    $insertCols = 'user_id, code, title, next_class, progress';
+    $insertVals = '?, ?, ?, ?, 0';
+    $types = 'isss';
+    $params = [$studentId, $code, $title, $nextClass];
+
+    if ($hasInstructorName) {
+        $insertCols .= ', instructor_name';
+        $insertVals .= ', ?';
+        $types .= 's';
+        $params[] = $instructorName;
+    }
+    if ($hasScheduleDays) {
+        $insertCols .= ', schedule_days';
+        $insertVals .= ', ?';
+        $types .= 's';
+        $params[] = $scheduleDays;
+    }
+    if ($hasScheduleStart) {
+        $insertCols .= ', schedule_start';
+        $insertVals .= ', ?';
+        $types .= 's';
+        $params[] = $scheduleStart;
+    }
+    if ($hasScheduleEnd) {
+        $insertCols .= ', schedule_end';
+        $insertVals .= ', ?';
+        $types .= 's';
+        $params[] = $scheduleEnd;
+    }
+
+    $insCourse = $conn->prepare("INSERT INTO courses ($insertCols) VALUES ($insertVals)");
+    if (!$insCourse) {
+        return;
+    }
+    $insCourse->bind_param($types, ...$params);
+    $insCourse->execute();
+    $insCourse->close();
+}
+
 /**
  * Normalize POST body: accept `email` or `student_email` (task tests / frontend).
  */
@@ -192,6 +345,7 @@ function roster_execute_post_enrollment(
         roster_exit(500, 'Could not add student');
     }
     $ins->close();
+    roster_sync_student_course_row($conn, $cid, $sid, $me);
 
     http_response_code((int) $successHttpCode);
     header('Content-Type: application/json; charset=utf-8');
