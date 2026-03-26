@@ -11,7 +11,7 @@
 require_once __DIR__ . '/../includes/db_connect.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/cors.php';
-require_once __DIR__ . '/../includes/course_roster_lib.php';
+require_once __DIR__ . '/course_roster_lib.php';
 
 header('Content-Type: application/json; charset=utf-8');
 api_cors_headers('GET, POST, OPTIONS');
@@ -19,6 +19,7 @@ api_cors_headers('GET, POST, OPTIONS');
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
     exit;
+}
 
 $conn = api_db_connect();
 $userId = require_auth_user_id($conn);
@@ -77,3 +78,5 @@ if ($method === 'POST') {
 }
 
 roster_exit(405, 'Method not allowed');
+
+
