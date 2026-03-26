@@ -48,6 +48,13 @@ if ($conn === null) {
 }
 
 $user_id = (int) $user['id'];
+$role = $user['role'] ?? 'student';
+if ($role === 'instructor') {
+    $conn->close();
+    http_response_code(403);
+    echo json_encode(['success' => false, 'error' => 'Student onboarding is not required for instructor accounts']);
+    exit;
+}
 
 // Skip flow: just mark onboarding complete
 if (!empty($data['skip'])) {
