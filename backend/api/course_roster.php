@@ -5,24 +5,36 @@
  *
  * GET  ?course_id=<int>     → { success, roster }
  * POST JSON { course_id, email } → 201 + "Student added to roster"
- *
- * enroll_student.php — same enrollment with { course_id, student_email } and task-test message (200).
  */
-require_once __DIR__ . '/../includes/db_connect.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/cors.php';
+require_once __DIR__ . '/auth_helper.php';
 require_once __DIR__ . '/course_roster_lib.php';
 
-header('Content-Type: application/json; charset=utf-8');
-api_cors_headers('GET, POST, OPTIONS');
-
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(204);
+    header('Access-Control-Allow-Origin: ' . get_cors_origin());
+    header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type');
+    header('Access-Control-Allow-Credentials: true');
+    header('Access-Control-Max-Age: 86400');
+    http_response_code(200);
     exit;
 }
 
-$conn = api_db_connect();
-$userId = require_auth_user_id($conn);
+header('Access-Control-Allow-Origin: ' . get_cors_origin());
+header('Access-Control-Allow-Credentials: true');
+header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
+header('Content-Type: application/json; charset=utf-8');
+
+$user = get_authenticated_user();
+if ($user === null) {
+    roster_exit(401, 'Unauthorized');
+}
+
+$conn = get_db_connection();
+if ($conn === null) {
+    roster_exit(500, 'Database connection failed');
+}
+$userId = (int) $user['id'];
 
 $me = roster_get_user_row($conn, $userId);
 if (!$me) {
