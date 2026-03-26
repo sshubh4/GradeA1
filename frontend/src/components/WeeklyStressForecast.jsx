@@ -3,6 +3,14 @@ import './WeeklyStressForecast.css'
 
 const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
+const getApiBase = () => {
+  const host = window.location.hostname
+  if (host.includes('aptitude.cse.buffalo.edu') || host.includes('cattle.cse.buffalo.edu')) {
+    return '/CSE442/2026-Spring/cse-442b/backend/api'
+  }
+  return 'http://localhost:8000/backend/api'
+}
+
 /** Monday 00:00:00 local */
 function startOfWeekMonday(ref = new Date()) {
   const d = new Date(ref)
@@ -73,6 +81,21 @@ function formatWeekRangeLabel(monday) {
 export default function WeeklyStressForecast({ deadlines = [] }) {
   const [open, setOpen] = useState(false)
   const [weekOffset, setWeekOffset] = useState(0)
+  const [weekLoadPercent, setWeekLoadPercent] = useState(null)
+
+  useEffect(() => {
+    const base = getApiBase()
+    fetch(`${base}/forecast/week_load.php?week_offset=0`, { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.success && typeof data.load === 'number') {
+          setWeekLoadPercent(Math.min(100, Math.max(0, data.load)))
+        } else {
+          setWeekLoadPercent(0)
+        }
+      })
+      .catch(() => setWeekLoadPercent(0))
+  }, [deadlines])
 
   const viewedMonday = useMemo(() => mondayForOffset(weekOffset), [weekOffset])
   const weekRangeLabel = useMemo(() => formatWeekRangeLabel(viewedMonday), [viewedMonday])
@@ -128,8 +151,18 @@ export default function WeeklyStressForecast({ deadlines = [] }) {
         <div className="load-row">
           <div className="load-label">Load:</div>
           <div className="load-bar-wrapper">
-            <div className="load-bar">
-              <div className="load-fill" />
+            <div
+              className="load-bar"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={weekLoadPercent ?? 0}
+              aria-label="Estimated workload for this week"
+            >
+              <div
+                className="load-fill"
+                style={{ width: `${weekLoadPercent ?? 0}%` }}
+              />
             </div>
             <div className="load-labels">
               <span className="load-low">Low</span>
