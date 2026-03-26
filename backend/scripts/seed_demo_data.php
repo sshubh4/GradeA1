@@ -85,6 +85,35 @@ if ($count > 0) {
     exit(0);
 }
 
+/** Monday 00:00:00 in server default timezone (week starts Monday). */
+function seed_demo_monday_this_week() {
+    $tz = new DateTimeZone(date_default_timezone_get());
+    $d = new DateTime('now', $tz);
+    $d->setTime(0, 0, 0);
+    $w = (int) $d->format('w');
+    $off = $w === 0 ? -6 : 1 - $w;
+    $d->modify((string) $off . ' days');
+    return $d;
+}
+
+/** @param DateTime $monday Start of week (Monday)
+ * @param int $addDays 0 = Monday … 6 = Sunday
+ * @param string $hms 'HH:MM:SS' or 'HH:MM'
+ */
+function seed_demo_due_at(DateTime $monday, $addDays, $hms) {
+    $d = clone $monday;
+    $d->modify('+' . (int) $addDays . ' days');
+    $parts = explode(':', $hms);
+    $h = isset($parts[0]) ? (int) $parts[0] : 0;
+    $m = isset($parts[1]) ? (int) $parts[1] : 0;
+    $s = isset($parts[2]) ? (int) $parts[2] : 0;
+    $d->setTime($h, $m, $s);
+    return $d->format('Y-m-d H:i:s');
+}
+
+// Deadlines are anchored to the current calendar week so Weekly Stress Forecast / sidebar stay in sync any time of year.
+$week_monday = seed_demo_monday_this_week();
+
 // Instructor-specific seed (courses they teach, grading/management deadlines)
 $is_instructor = (strtolower($email ?? '') === 'testinstructor@example.com' || strtolower($email ?? '') === 'instructor@example.com');
 
@@ -94,12 +123,12 @@ if ($is_instructor) {
         ['CSE 101', 'Introduction to Programming', 'Dr. Jones', 'Tue & Thu, 2:00 PM', 60],
     ];
     $deadlines = [
-        ['Grade Homework 3', 'CSE 442', '2026-02-09 17:00:00', 'red', 'assignment'],
-        ['Office Hours - CSE 101', 'CSE 101', '2026-02-10 14:00:00', 'yellow', 'assignment'],
-        ['Submit Midterm Grades', 'CSE 442', '2026-02-14 23:59:00', 'red', 'assignment'],
-        ['Review Project Proposals', 'CSE 442', '2026-02-16 17:00:00', 'green', 'assignment'],
-        ['Department Meeting', 'CSE 101', '2026-02-18 10:00:00', 'yellow', 'assignment'],
-        ['Final Exam Prep', 'CSE 442', '2026-02-22 23:59:00', 'red', 'exam'],
+        ['Grade Homework 3', 'CSE 442', seed_demo_due_at($week_monday, 0, '17:00:00'), 'red', 'assignment'],
+        ['Office Hours - CSE 101', 'CSE 101', seed_demo_due_at($week_monday, 1, '14:00:00'), 'yellow', 'assignment'],
+        ['Submit Midterm Grades', 'CSE 442', seed_demo_due_at($week_monday, 2, '23:59:00'), 'red', 'assignment'],
+        ['Review Project Proposals', 'CSE 442', seed_demo_due_at($week_monday, 3, '17:00:00'), 'green', 'assignment'],
+        ['Department Meeting', 'CSE 101', seed_demo_due_at($week_monday, 4, '10:00:00'), 'yellow', 'assignment'],
+        ['Final Exam Prep', 'CSE 442', seed_demo_due_at($week_monday, 5, '23:59:00'), 'red', 'exam'],
     ];
 } else {
     // Student seed (CSE 442 and MTH 309)
@@ -108,12 +137,12 @@ if ($is_instructor) {
         ['MTH 309', 'Linear Algebra', 'Prof. Lee', 'Friday, 2:00 PM', 75],
     ];
     $deadlines = [
-        ['Database Design Project', 'CSE 442', '2026-02-08 23:59:00', 'red', 'assignment'],
-        ['Linear Algebra Quiz', 'MTH 309', '2026-02-10 10:00:00', 'yellow', 'assignment'],
-        ['Lab Report Submission', 'CSE 442', '2026-02-12 23:59:00', 'green', 'assignment'],
-        ['Problem Set 4', 'MTH 309', '2026-02-15 23:59:00', 'green', 'assignment'],
-        ['Final Project Proposal', 'CSE 442', '2026-02-18 23:59:00', 'red', 'assignment'],
-        ['Problem Set 5', 'MTH 309', '2026-02-20 23:59:00', 'red', 'assignment'],
+        ['Database Design Project', 'CSE 442', seed_demo_due_at($week_monday, 0, '23:59:00'), 'red', 'assignment'],
+        ['Linear Algebra Quiz', 'MTH 309', seed_demo_due_at($week_monday, 1, '10:00:00'), 'yellow', 'assignment'],
+        ['Lab Report Submission', 'CSE 442', seed_demo_due_at($week_monday, 2, '23:59:00'), 'green', 'assignment'],
+        ['Problem Set 4', 'MTH 309', seed_demo_due_at($week_monday, 3, '23:59:00'), 'green', 'assignment'],
+        ['Final Project Proposal', 'CSE 442', seed_demo_due_at($week_monday, 4, '23:59:00'), 'red', 'assignment'],
+        ['Midterm Exam', 'MTH 309', seed_demo_due_at($week_monday, 5, '14:00:00'), 'red', 'exam'],
     ];
 }
 
