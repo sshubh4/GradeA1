@@ -1,211 +1,82 @@
 <?php
 /**
- * Instructor course roster — list students or add by email.
+ * Instructor classlist — manual student enrollment.
+ * Contract: documents/BACKEND_INSTRUCTOR_CLASSLIST_ROSTER.md
  *
- * GET  ?course_id=<int>     → { success, roster: [{ student_user_id, email, username, added_at }] }
- * POST JSON { course_id, email } → adds student; { success, student, roster? }
+ * GET  ?course_id=<int>     → { success, roster }
+ * POST JSON { course_id, email } → 201 + "Student added to roster"
  *
- * Auth: auth_token cookie. Only instructors who own the course.
+ * enroll_student.php — same enrollment with { course_id, student_email } and task-test message (200).
  */
+require_once __DIR__ . '/../includes/db_connect.php';
+require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/cors.php';
+require_once __DIR__ . '/course_roster_lib.php';
 
-require_once __DIR__ . '/auth_helper.php';
+header('Content-Type: application/json; charset=utf-8');
+api_cors_headers('GET, POST, OPTIONS');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    header('Access-Control-Allow-Origin: ' . get_cors_origin());
-    header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type');
-    header('Access-Control-Allow-Credentials: true');
-    header('Access-Control-Max-Age: 86400');
-    http_response_code(200);
+    http_response_code(204);
     exit;
 }
 
-header('Access-Control-Allow-Origin: ' . get_cors_origin());
-header('Access-Control-Allow-Credentials: true');
-header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
+$conn = api_db_connect();
+$userId = require_auth_user_id($conn);
+
+$me = roster_get_user_row($conn, $userId);
+if (!$me) {
+    roster_exit(500, 'Server error');
+}
+
+if (!roster_is_instructor_user($me)) {
+    roster_exit(403, 'Only instructors can modify the classlist');
+}
+
+roster_assert_table($conn);
 
 $method = $_SERVER['REQUEST_METHOD'];
-if ($method !== 'GET' && $method !== 'POST') {
-    send_json_response(['success' => false, 'message' => 'Method not allowed'], 405);
-}
-
-$user = get_authenticated_user();
-if ($user === null) {
-    send_json_response(['success' => false, 'message' => 'Unauthorized'], 401);
-}
-
-$role = $user['role'] ?? 'student';
-$emailSelf = $user['email'] ?? '';
-$instructor_emails = ['testinstructor@example.com', 'instructor@example.com'];
-$is_instructor = ($role === 'instructor')
-    || (strlen($emailSelf) > 0 && in_array(strtolower($emailSelf), $instructor_emails, true));
-if (!$is_instructor) {
-    send_json_response(['success' => false, 'message' => 'Only instructors can manage the class roster'], 403);
-}
-
-$conn = get_db_connection();
-if ($conn === null) {
-    send_json_response(['success' => false, 'message' => 'Database connection failed'], 500);
-}
-
-$tbl = $conn->query("SHOW TABLES LIKE 'course_roster'");
-if (!$tbl || $tbl->num_rows === 0) {
-    $conn->close();
-    send_json_response([
-        'success' => false,
-        'message' => 'Roster is not set up. Run backend/schema/migrate_course_roster.sql on the database.',
-    ], 503);
-}
-
-$user_id = (int) $user['id'];
-
-function roster_fetch_for_course(mysqli $conn, int $courseId): array
-{
-    $stmt = $conn->prepare(
-        'SELECT cr.student_user_id, cr.created_at, u.email, u.username
-         FROM course_roster cr
-         INNER JOIN users u ON u.id = cr.student_user_id
-         WHERE cr.instructor_course_id = ?
-         ORDER BY cr.created_at ASC, u.email ASC'
-    );
-    if ($stmt === false) {
-        return [];
-    }
-    $stmt->bind_param('i', $courseId);
-    $stmt->execute();
-    $res = $stmt->get_result();
-    $out = [];
-    while ($row = $res->fetch_assoc()) {
-        $out[] = [
-            'student_user_id' => (int) $row['student_user_id'],
-            'email' => $row['email'],
-            'username' => $row['username'],
-            'added_at' => $row['created_at'],
-        ];
-    }
-    $stmt->close();
-    return $out;
-}
-
-function assert_instructor_owns_course(mysqli $conn, int $courseId, int $ownerUserId): bool
-{
-    $stmt = $conn->prepare('SELECT id FROM courses WHERE id = ? AND user_id = ? LIMIT 1');
-    if ($stmt === false) {
-        return false;
-    }
-    $stmt->bind_param('ii', $courseId, $ownerUserId);
-    $stmt->execute();
-    $ok = $stmt->get_result()->num_rows > 0;
-    $stmt->close();
-    return $ok;
-}
 
 if ($method === 'GET') {
-    $course_id = isset($_GET['course_id']) ? (int) $_GET['course_id'] : 0;
-    if ($course_id <= 0) {
-        $conn->close();
-        send_json_response(['success' => false, 'message' => 'course_id required'], 400);
+    $courseId = isset($_GET['course_id']) ? $_GET['course_id'] : null;
+    if ($courseId === null || $courseId === '' || !ctype_digit((string) $courseId)) {
+        roster_exit(400, 'Missing or invalid course_id');
     }
-    if (!assert_instructor_owns_course($conn, $course_id, $user_id)) {
-        $conn->close();
-        send_json_response(['success' => false, 'message' => 'Course not found'], 404);
+    $cid = (int) $courseId;
+    if ($cid < 1) {
+        roster_exit(400, 'Missing or invalid course_id');
     }
-    $roster = roster_fetch_for_course($conn, $course_id);
-    $conn->close();
-    send_json_response(['success' => true, 'roster' => $roster], 200);
-}
 
-// POST
-$input = json_decode(file_get_contents('php://input'), true);
-if ($input === null || !is_array($input)) {
-    $conn->close();
-    send_json_response(['success' => false, 'message' => 'Invalid JSON'], 400);
-}
-
-$course_id = isset($input['course_id']) ? (int) $input['course_id'] : 0;
-$raw_email = isset($input['email']) ? trim((string) $input['email']) : '';
-if ($course_id <= 0) {
-    $conn->close();
-    send_json_response(['success' => false, 'message' => 'course_id required'], 400);
-}
-if ($raw_email === '' || !filter_var($raw_email, FILTER_VALIDATE_EMAIL)) {
-    $conn->close();
-    send_json_response(['success' => false, 'message' => 'Valid email is required'], 400);
-}
-
-if (!assert_instructor_owns_course($conn, $course_id, $user_id)) {
-    $conn->close();
-    send_json_response(['success' => false, 'message' => 'Course not found'], 404);
-}
-
-$email_norm = strtolower($raw_email);
-
-$cols = $conn->query("SHOW COLUMNS FROM users LIKE 'role'");
-$has_role = $cols && $cols->num_rows > 0;
-$select = $has_role
-    ? 'id, username, email, COALESCE(role, \'student\') AS role'
-    : 'id, username, email, \'student\' AS role';
-
-$stmt = $conn->prepare("SELECT $select FROM users WHERE LOWER(email) = ? LIMIT 1");
-if ($stmt === false) {
-    $conn->close();
-    send_json_response(['success' => false, 'message' => 'Database error'], 500);
-}
-
-$stmt->bind_param('s', $email_norm);
-$stmt->execute();
-$res = $stmt->get_result();
-$student = $res->fetch_assoc();
-$stmt->close();
-
-if ($student === null) {
-    $conn->close();
-    send_json_response(['success' => false, 'message' => 'No account found for that email'], 404);
-}
-
-$student_id = (int) $student['id'];
-$student_role = $student['role'] ?? 'student';
-if ($student_role === 'instructor') {
-    $conn->close();
-    send_json_response(['success' => false, 'message' => 'That user is an instructor, not a student'], 400);
-}
-
-if ($student_id === $user_id) {
-    $conn->close();
-    send_json_response(['success' => false, 'message' => 'You cannot add yourself to the roster'], 400);
-}
-
-$ins = $conn->prepare(
-    'INSERT INTO course_roster (instructor_course_id, student_user_id) VALUES (?, ?)'
-);
-if ($ins === false) {
-    $conn->close();
-    send_json_response(['success' => false, 'message' => 'Database error'], 500);
-}
-
-$ins->bind_param('ii', $course_id, $student_id);
-if (!$ins->execute()) {
-    $dup = ($conn->errno === 1062);
-    $ins->close();
-    $conn->close();
-    if ($dup) {
-        send_json_response(['success' => false, 'message' => 'That student is already on the roster'], 409);
+    if (!roster_assert_course_owner($conn, $cid, $userId)) {
+        roster_exit(404, 'Course not found');
     }
-    send_json_response(['success' => false, 'message' => 'Could not add student'], 500);
+
+    echo json_encode(['success' => true, 'roster' => roster_get_roster($conn, $cid)]);
+    $conn->close();
+    exit;
 }
-$ins->close();
 
-$roster = roster_fetch_for_course($conn, $course_id);
-$conn->close();
+if ($method === 'POST') {
+    $raw = file_get_contents('php://input');
+    $data = null;
+    if (trim((string) $raw) !== '') {
+        $data = json_decode($raw, true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            roster_exit(400, 'Invalid JSON');
+        }
+        if (!is_array($data)) {
+            roster_exit(400, 'Invalid JSON');
+        }
+    } else {
+        $data = $_POST;
+        if (!is_array($data)) {
+            $data = [];
+        }
+    }
 
-send_json_response([
-    'success' => true,
-    'message' => 'Student added to roster',
-    'student' => [
-        'student_user_id' => $student_id,
-        'email' => $student['email'],
-        'username' => $student['username'],
-    ],
-    'roster' => $roster,
-], 201);
+    roster_execute_post_enrollment($conn, $userId, $me, $data, 201, 'Student added to roster');
+}
+
+roster_exit(405, 'Method not allowed');
+
+
