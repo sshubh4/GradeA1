@@ -76,8 +76,14 @@ function formatWeekRangeLabel(monday) {
 
 /**
  * Homepage "Weekly Stress Forecast" tile + in-page weekly calendar popup.
- * @param {{ deadlines: Array<{ id: number|string, title: string, course: string, due_date_iso?: string, event_kind?: string }> }} props
+ * @param {{ deadlines: Array<{ id: number|string, title: string, course: string, due_date_iso?: string, event_kind?: string, color?: string }> }} props
  */
+function stressDotClass(color) {
+  const c = String(color || '').toLowerCase()
+  if (c === 'red' || c === 'yellow' || c === 'green') return `stress-forecast-stress-dot stress-forecast-stress-dot-${c}`
+  return 'stress-forecast-stress-dot stress-forecast-stress-dot-green'
+}
+
 export default function WeeklyStressForecast({ deadlines = [] }) {
   const [open, setOpen] = useState(false)
   const [weekOffset, setWeekOffset] = useState(0)
@@ -170,6 +176,9 @@ export default function WeeklyStressForecast({ deadlines = [] }) {
             </div>
           </div>
         </div>
+        <span className="stress-forecast-widget-legend" role="note">
+          The bar shows estimated workload for this week (left = lower, right = higher). In the calendar popup, dot colors match the Upcoming Deadlines list: lighter, moderate, or heavier expected stress.
+        </span>
       </button>
 
       {open && (
@@ -220,6 +229,20 @@ export default function WeeklyStressForecast({ deadlines = [] }) {
                 </svg>
               </button>
             </div>
+            <p className="deadline-legend stress-forecast-popup-legend" role="note">
+              <span className="deadline-legend-item">
+                <span className="deadline-legend-dot green" aria-hidden="true" />
+                Lighter expected stress
+              </span>
+              <span className="deadline-legend-item">
+                <span className="deadline-legend-dot yellow" aria-hidden="true" />
+                Moderate
+              </span>
+              <span className="deadline-legend-item">
+                <span className="deadline-legend-dot red" aria-hidden="true" />
+                Heavier expected stress
+              </span>
+            </p>
             <div className="stress-forecast-calendar" aria-label="Deadlines by weekday">
               {WEEKDAY_LABELS.map((label, colIdx) => (
                 <div key={label} className="stress-forecast-day-column">
@@ -229,13 +252,9 @@ export default function WeeklyStressForecast({ deadlines = [] }) {
                       <p className="stress-forecast-empty">Nothing due</p>
                     ) : (
                       weeklyDeadlineBuckets[colIdx].map((item) => {
-                        const isExam = item.event_kind === 'exam'
                         return (
                           <div key={item.id} className="stress-forecast-item">
-                            <span
-                              className={`stress-forecast-kind-dot ${isExam ? 'stress-forecast-kind-exam' : 'stress-forecast-kind-assignment'}`}
-                              aria-hidden
-                            />
+                            <span className={stressDotClass(item.color)} aria-hidden />
                             <div className="stress-forecast-item-text">
                               <div className="stress-forecast-item-title">{item.title}</div>
                               <div className="stress-forecast-item-course">{item.course}</div>

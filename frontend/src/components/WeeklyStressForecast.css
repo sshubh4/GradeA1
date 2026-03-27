@@ -71,6 +71,15 @@
   color: var(--muted);
 }
 
+.stress-forecast-widget-legend {
+  display: block;
+  margin: 14px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+  text-align: left;
+}
+
 /* Calendar modal */
 .stress-forecast-overlay {
   position: fixed;
@@ -177,6 +186,31 @@
   background: var(--border);
 }
 
+/* Match Upcoming Deadlines sidebar legend (HomePage also defines .deadline-legend; these rules keep the modal consistent if loaded alone) */
+.stress-forecast-modal .stress-forecast-popup-legend.deadline-legend {
+  margin: 0 0 12px;
+  flex-shrink: 0;
+}
+
+.stress-forecast-modal .deadline-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.stress-forecast-modal .deadline-legend-dot.green {
+  background: #10b981;
+}
+
+.stress-forecast-modal .deadline-legend-dot.yellow {
+  background: #f0b100;
+}
+
+.stress-forecast-modal .deadline-legend-dot.red {
+  background: #fb2c36;
+}
+
 .stress-forecast-calendar {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -239,7 +273,7 @@
   border: 1px solid rgba(15, 23, 42, 0.06);
 }
 
-.stress-forecast-kind-dot {
+.stress-forecast-stress-dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -247,12 +281,16 @@
   margin-top: 4px;
 }
 
-.stress-forecast-kind-exam {
-  background: #fb2c36;
+.stress-forecast-stress-dot-green {
+  background: #10b981;
 }
 
-.stress-forecast-kind-assignment {
-  background: #10b981;
+.stress-forecast-stress-dot-yellow {
+  background: #f0b100;
+}
+
+.stress-forecast-stress-dot-red {
+  background: #fb2c36;
 }
 
 .stress-forecast-item-text {
@@ -333,13 +371,18 @@
   }
 
   .stress-forecast-calendar {
-    grid-template-columns: repeat(7, minmax(88px, 1fr));
+    grid-template-columns: repeat(7, minmax(76px, 1fr));
     gap: 8px;
   }
 
   .stress-forecast-day-heading {
     font-size: 11px;
     padding: 8px 4px;
+  }
+
+  .stress-forecast-widget-legend {
+    font-size: 11px;
+    margin-top: 12px;
   }
 }
 
@@ -372,8 +415,13 @@
   }
 
   .stress-forecast-calendar {
-    grid-template-columns: repeat(7, minmax(80px, 1fr));
+    grid-template-columns: repeat(7, minmax(68px, 1fr));
     gap: 6px;
+  }
+
+  .stress-forecast-modal .stress-forecast-popup-legend.deadline-legend {
+    font-size: 11px;
+    gap: 8px 10px;
   }
 
   .stress-forecast-item-title {
@@ -382,5 +430,107 @@
 
   .stress-forecast-item-course {
     font-size: 10px;
+  }
+}
+
+/* Narrow phones (e.g. iPhone SE, small Android): scrollable weekday row, tighter calendar columns */
+@media (max-width: 390px) {
+  .week-markers {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    gap: 6px;
+    padding: 12px 0 14px;
+    margin-left: -2px;
+    margin-right: -2px;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+
+  .marker {
+    flex: 0 0 auto;
+    width: 30px;
+  }
+
+  .marker .label {
+    font-size: 9px;
+  }
+
+  .stress-forecast-overlay {
+    padding-left: max(6px, env(safe-area-inset-left));
+    padding-right: max(6px, env(safe-area-inset-right));
+  }
+
+  .stress-forecast-modal {
+    padding: 12px 8px 16px;
+    max-height: min(92vh, 720px);
+  }
+
+  .stress-forecast-modal .stress-forecast-popup-legend.deadline-legend {
+    font-size: 10px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .stress-forecast-calendar {
+    grid-template-columns: repeat(7, minmax(58px, 1fr));
+    gap: 4px;
+  }
+
+  .stress-forecast-day-heading {
+    font-size: 10px;
+    padding: 6px 2px;
+  }
+
+  .stress-forecast-day-body {
+    min-height: 60px;
+    padding: 6px 4px 8px;
+  }
+
+  .stress-forecast-widget-legend {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 360px) {
+  .card.stress-forecast {
+    padding: 16px 12px;
+  }
+
+  .week-markers {
+    gap: 4px;
+  }
+
+  .marker {
+    width: 28px;
+  }
+
+  .marker .dot {
+    width: 12px;
+    height: 12px;
+  }
+
+  .stress-forecast-calendar {
+    grid-template-columns: repeat(7, minmax(52px, 1fr));
+    gap: 3px;
+  }
+
+  .stress-forecast-day-heading {
+    font-size: 9px;
+    letter-spacing: -0.02em;
+  }
+
+  .stress-forecast-modal-title {
+    font-size: 1rem;
+  }
+
+  .stress-forecast-week-nav-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 1.2rem;
   }
 }

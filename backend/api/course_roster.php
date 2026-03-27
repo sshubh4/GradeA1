@@ -1,7 +1,7 @@
 <?php
 /**
  * Instructor classlist — manual student enrollment.
- * Contract: documents/BACKEND_INSTRUCTOR_CLASSLIST_ROSTER.md
+ * Contract: documents/BACKEND_API.md (Part A)
  *
  * GET  ?course_id=<int>     → { success, roster }
  * POST JSON { course_id, email } → 201 + "Student added to roster"
