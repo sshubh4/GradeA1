@@ -25,7 +25,7 @@ function ForgetPassword() {
 
     try {
       const apiUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-        ? '/backend/api/forgot_password.php'
+        ? 'http://localhost:8000/backend/api/forgot_password.php'
         : '/CSE442/2026-Spring/cse-442b/backend/api/forgot_password.php'
 
       const response = await fetch(apiUrl, {
@@ -57,6 +57,7 @@ function ForgetPassword() {
       <div className="forget-password-content">
         <div className="forget-password-form-section">
           <div className="forget-password-form-wrapper">
+            <p className="auth-app-name" aria-hidden>Grade <span className="auth-app-name-accent">A1</span></p>
             <h1 className="forget-password-title">Forgot Password?</h1>
 
             <form onSubmit={handleSubmit} className="forget-password-form">

@@ -76,7 +76,7 @@ git push origin 13-setup-backend-server-PHP-connection
      ## Files Changed
      - `backend/db_connection.php` - Database connection script
      - `documents/SQL_SETUP.md` - SQL setup instructions
-     - `documents/APTITUDE_CONNECTION.md` - Server connection guide
+     - `documents/DEPLOY_SERVERS.md` - Server deploy and SSH/SCP
      ```
 
 5. **Review the changes:**

@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, useLocation } from 'react-router-dom'
 import './Login.css'
 import illustrationImage from '../assets/login-illustration.png'
 
 function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const signupSuccess = location.state?.message
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -67,10 +69,10 @@ function Login() {
     setIsLoading(true)
 
     try {
-      // Local dev: use proxy (same origin) so cookies persist on reload
+      // Local dev: use PHP server on port 8000
       // Production: use relative path (works on Aptitude/Cattle)
       const apiUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-        ? '/backend/api/login.php'
+        ? 'http://localhost:8000/backend/api/login.php'
         : '/CSE442/2026-Spring/cse-442b/backend/api/login.php'
       
       const response = await fetch(apiUrl, {
@@ -96,13 +98,30 @@ function Login() {
       const data = await response.json()
 
       if (data.success) {
-        // Login successful - show popup, then redirect to home page
+        // Login successful - show popup, then redirect
         const displayName = data.user?.username || data.user?.email || formData.email
         setLoginSuccessPopup(displayName)
-        setTimeout(() => {
-          setLoginSuccessPopup(null)
-          navigate('/homepage')
-        }, 1500)
+        const apiUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+          ? 'http://localhost:8000/backend/api/me.php'
+          : '/CSE442/2026-Spring/cse-442b/backend/api/me.php'
+        fetch(apiUrl, { credentials: 'include' })
+          .then((r) => r.ok ? r.json() : null)
+          .then((meData) => {
+            const role = meData?.user?.role || data.user?.role
+            const onboardingComplete = meData?.onboarding_complete ?? meData?.user?.onboarding_complete
+            const isStudent = role !== 'instructor'
+            const shouldOnboard = isStudent && !onboardingComplete
+            setTimeout(() => {
+              setLoginSuccessPopup(null)
+              navigate(shouldOnboard ? '/onboarding' : '/homepage')
+            }, 1500)
+          })
+          .catch(() => {
+            setTimeout(() => {
+              setLoginSuccessPopup(null)
+              navigate('/homepage')
+            }, 1500)
+          })
       } else {
         // Login failed - show error message
         setError(data.message || 'Login failed. Please check your credentials.')
@@ -136,10 +155,16 @@ function Login() {
         {/* Left Panel - Login Form */}
         <div className="login-form-panel">
           <div className="login-content">
+            <p className="auth-app-name" aria-hidden>Grade <span className="auth-app-name-accent">A1</span></p>
             <h1 className="login-title">Welcome back!</h1>
-            <p className="login-subtitle">Enter your Credentials to access your account</p>
+            <p className="login-subtitle">Enter your credentials to access your account</p>
 
             <form onSubmit={handleSubmit} className="login-form">
+              {signupSuccess && (
+                <div className="login-success-banner" role="status" style={{ color: '#059669', background: '#d1fae5', padding: '12px 16px', borderRadius: 8, marginBottom: 16 }}>
+                  {signupSuccess}
+                </div>
+              )}
               {error && (
                 <div className="error-message" role="alert">
                   {error}
@@ -157,7 +182,7 @@ function Login() {
                   onBlur={handleEmailBlur}
                   required
                   autoComplete="email"
-                  placeholder={isMobile ? "input email address" : "Enter your email"}
+                  placeholder={isMobile ? "Enter your email address" : "Enter your email"}
                   className={`form-input ${emailError ? 'input-error' : ''}`}
                   maxLength={255}
                 />
@@ -182,7 +207,7 @@ function Login() {
                     onChange={handleChange}
                     required
                     autoComplete="current-password"
-                    placeholder={isMobile ? "input your password" : "Enter your password"}
+                    placeholder={isMobile ? "Enter your password" : "Enter your password"}
                     className="form-input password-input"
                   />
                   <button

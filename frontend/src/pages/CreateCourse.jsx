@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { createPortal } from 'react-dom'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import AppNav from '../components/AppNav'
 import './CreateCourse.css'
 
 const DRAFT_STORAGE_KEY = 'create_course_draft'
@@ -26,9 +26,30 @@ const PERIODS = ['AM', 'PM']
 
 const formatTime12 = (hour, minute, period) => `${hour}:${minute} ${period}`
 
+// Validation: Course Code - alphanumeric and spaces
+const isValidCourseCode = (val) => /^[A-Za-z0-9 ]*$/.test(val)
+const getCourseCodeError = (val) =>
+  val && !isValidCourseCode(val)
+    ? 'Course Code contains invalid characters. Only letters, numbers, and spaces are allowed.'
+    : null
+
+// Validation: Course Name - no HTML/special chars (Test 7)
+const hasHtmlOrSpecialChars = (val) => /[<>]/.test(val) || /<script/i.test(val) || !/^[A-Za-z0-9\s\-'.,]*$/.test(val)
+const getCourseNameError = (val) =>
+  val && hasHtmlOrSpecialChars(val)
+    ? 'Special characters not allowed'
+    : null
+
+// Validation: Description - no HTML (Test 7)
+const hasHtmlInDescription = (val) => /[<>]/.test(val) || /<script/i.test(val)
+const getDescriptionError = (val) =>
+  val && hasHtmlInDescription(val)
+    ? 'Special characters not allowed'
+    : null
+
 const getApiBase = () =>
   window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? '/backend/api'  // Use proxy (same origin) so cookies persist on reload
+    ? 'http://localhost:8000/backend/api'
     : '/CSE442/2026-Spring/cse-442b/backend/api'
 
 export default function CreateCourse() {
@@ -46,10 +67,12 @@ export default function CreateCourse() {
   const [scheduleEndMinute, setScheduleEndMinute] = useState('00')
   const [scheduleEndPeriod, setScheduleEndPeriod] = useState('AM')
   const [submitError, setSubmitError] = useState(null)
+  const [courseNameError, setCourseNameError] = useState(null)
+  const [courseCodeError, setCourseCodeError] = useState(null)
+  const [descriptionError, setDescriptionError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [draftSavedMessage, setDraftSavedMessage] = useState(null)
   const [showCourseCreatedPopup, setShowCourseCreatedPopup] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
   const [userEmail, setUserEmail] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
   const submitActionRef = useRef('continue')
@@ -101,40 +124,17 @@ export default function CreateCourse() {
     } catch (_) {}
   }, [])
 
-  useEffect(() => {
-    document.body.style.overflow = menuOpen ? 'hidden' : ''
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [menuOpen])
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth > 900) setMenuOpen(false)
-    }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
-
   const toggleScheduleDay = (day) => {
     setScheduleDays((prev) => {
       const next = prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
       return next.sort((a, b) => DAYS_OF_WEEK.indexOf(a) - DAYS_OF_WEEK.indexOf(b))
     })
   }
-  const handleLogout = () => {
-    setMenuOpen(false)
-    const base = getApiBase()
-    const logoutUrl = base.replace(/\/api\/?$/, '') + '/logout_redirect.php'
-    window.location.href = logoutUrl
-  }
-
-  const closeMenu = () => setMenuOpen(false)
-
   const handleDescriptionChange = (e) => {
     const val = e.target.value
     setDescription(val)
     setDescLength(val.length)
+    if (descriptionError) setDescriptionError(getDescriptionError(val) || null)
   }
 
   const handleCourseCodePaste = (e) => {
@@ -161,6 +161,19 @@ export default function CreateCourse() {
     }
     if (!form.checkValidity()) {
       form.reportValidity()
+      return
+    }
+    // Validate Course Name (Test 7 - no HTML/special chars)
+    const nameErr = getCourseNameError(courseName)
+    setCourseNameError(nameErr)
+    // Validate Course Code (Test 5 - alphanumeric only)
+    const codeErr = getCourseCodeError(courseCode)
+    setCourseCodeError(codeErr)
+    // Validate Description (Test 7 - no HTML)
+    const descErr = getDescriptionError(description)
+    setDescriptionError(descErr)
+    if (nameErr || codeErr || descErr) {
+      setSubmitError(null)
       return
     }
     if (scheduleDays.length === 0) {
@@ -230,8 +243,7 @@ export default function CreateCourse() {
     submitActionRef.current = 'draft'
   }
 
-  const handleWellnessHubClick = (e) => {
-    e.preventDefault()
+  const handleBrandClick = () => {
     saveDraft()
     navigate('/homepage')
   }
@@ -250,135 +262,11 @@ export default function CreateCourse() {
 
   return (
     <div className="create-course-root">
-      <header className="topbar create-course-topbar">
-        <button
-          type="button"
-          className="hamburger-btn"
-          onClick={() => setMenuOpen(true)}
-          aria-label="Open menu"
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M3 6h18M3 12h18M3 18h18" strokeLinecap="round" />
-          </svg>
-        </button>
-        <div className="topbar-left create-course-topbar-left">
-          <Link to="/homepage" className="brand create-course-brand create-course-brand-desktop create-course-brand-link" onClick={handleWellnessHubClick}>Wellness Hub</Link>
-          <span className="brand create-course-brand create-course-brand-mobile">Create New Course</span>
-          <nav className="navlinks create-course-navlinks">
-            <button type="button" className="nav-btn create-course-nav-btn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-              My Performance
-            </button>
-            <button type="button" className="nav-btn create-course-nav-btn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/>
-                <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-              </svg>
-              Settings
-            </button>
-            <a
-              href="https://piazza.com"
-              className="nav-btn create-course-nav-link"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
-                <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-              </svg>
-              Piazza
-            </a>
-            <button type="button" className="nav-btn create-course-nav-btn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
-                <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-              </svg>
-              Schedule Upload
-            </button>
-          </nav>
-        </div>
-        <button type="button" className="logout-btn desktop-logout" onClick={handleLogout}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M16 17l5-5-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M21 12H9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          Logout
-        </button>
-        <button type="button" className="mobile-logout-btn" onClick={handleLogout} aria-label="Logout">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-            <path d="M16 17l5-5-5-5"/>
-            <path d="M21 12H9"/>
-          </svg>
-        </button>
-      </header>
-
-      {createPortal(
-        <>
-          {menuOpen && (
-            <div className="menu-overlay" onClick={closeMenu} aria-hidden="true" />
-          )}
-          <aside className={`hamburger-menu ${menuOpen ? 'open' : ''}`}>
-            <div className="menu-header">
-              <div className="menu-header-top">
-                <button type="button" className="menu-brand menu-brand-link" onClick={() => { closeMenu(); saveDraft(); navigate('/homepage'); }}>Wellness Hub</button>
-                <button className="menu-close" onClick={closeMenu} aria-label="Close menu">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M18 6L6 18M6 6l12 12"/>
-                  </svg>
-                </button>
-              </div>
-              {userEmail && (
-                <span className="menu-user-email-text">{userEmail}</span>
-              )}
-            </div>
-            <nav className="menu-nav">
-              <button type="button" className="menu-nav-btn">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M3 3v18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  <path d="M7 12l4-4 4 4 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-                My Performance
-              </button>
-              <button type="button" className="menu-nav-btn">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/>
-                  <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                </svg>
-                Settings
-              </button>
-              <button type="button" className="menu-nav-btn" onClick={() => window.open('https://piazza.com', '_blank', 'noopener,noreferrer')}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
-                  <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                </svg>
-                Piazza
-              </button>
-              <button type="button" className="menu-nav-btn">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
-                  <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                </svg>
-                Schedule Upload
-              </button>
-            </nav>
-            <div className="menu-divider" />
-            <button type="button" className="menu-logout" onClick={handleLogout}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                <path d="M16 17l5-5-5-5"/>
-                <path d="M21 12H9"/>
-              </svg>
-              Logout
-            </button>
-          </aside>
-        </>,
-        document.body
-      )}
+      <AppNav
+        userEmail={userEmail}
+        brandMobileLabel="Create New Course"
+        onBrandClick={handleBrandClick}
+      />
 
       {showCourseCreatedPopup && (
         <div className="create-course-success-popup" role="alert">
@@ -420,14 +308,17 @@ export default function CreateCourse() {
                     <label htmlFor="course-name" className="create-course-label">
                       Course Name <span className="create-course-required">*</span>
                     </label>
+                    {courseNameError && (
+                      <p className="create-course-field-error" role="alert">{courseNameError}</p>
+                    )}
                     <input
                       id="course-name"
                       type="text"
                       name="course_name"
-                      className="create-course-input"
+                      className={`create-course-input ${courseNameError ? 'create-course-input-error' : ''}`}
                       placeholder="e.g., Introduction to Computer Science"
                       value={courseName}
-                      onChange={(e) => setCourseName(e.target.value)}
+                      onChange={(e) => { setCourseName(e.target.value); if (courseNameError) setCourseNameError(null) }}
                       required
                     />
                     <p className="create-course-field-subtext">The official name of the course</p>
@@ -436,14 +327,17 @@ export default function CreateCourse() {
                     <label htmlFor="course-code" className="create-course-label">
                       Course Code <span className="create-course-required">*</span>
                     </label>
+                    {courseCodeError && (
+                      <p className="create-course-field-error" role="alert">{courseCodeError}</p>
+                    )}
                     <input
                       id="course-code"
                       type="text"
                       name="course_code"
-                      className="create-course-input"
+                      className={`create-course-input ${courseCodeError ? 'create-course-input-error' : ''}`}
                       placeholder="e.g., CS 101"
                       value={courseCode}
-                      onChange={(e) => setCourseCode(e.target.value)}
+                      onChange={(e) => { setCourseCode(e.target.value); if (courseCodeError) setCourseCodeError(null) }}
                       onPaste={handleCourseCodePaste}
                       required
                     />
@@ -475,10 +369,13 @@ export default function CreateCourse() {
                   <label htmlFor="course-description" className="create-course-label">
                     Course Description <span className="create-course-required">*</span>
                   </label>
+                  {descriptionError && (
+                    <p className="create-course-field-error" role="alert">{descriptionError}</p>
+                  )}
                   <textarea
                     id="course-description"
                     name="course_description"
-                    className="create-course-textarea"
+                    className={`create-course-textarea ${descriptionError ? 'create-course-input-error' : ''}`}
                     placeholder="Provide a comprehensive description of the course content, learning objectives, prerequisites, and what students can expect to learn."
                     value={description}
                     onChange={handleDescriptionChange}

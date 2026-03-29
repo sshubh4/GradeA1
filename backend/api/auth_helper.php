@@ -19,6 +19,17 @@ function get_cors_origin() {
 }
 
 /**
+ * Get base URL for password reset links (frontend app URL)
+ */
+function get_reset_base_url() {
+    $host = $_SERVER['HTTP_HOST'] ?? '';
+    if ($host === 'localhost' || $host === 'localhost:8000' || strpos($host, '127.0.0.1') !== false) {
+        return 'http://localhost:5173';
+    }
+    return 'https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442b';
+}
+
+/**
  * Generate a secure random authentication token
  * 
  * @return string 64-character hexadecimal token
@@ -52,8 +63,13 @@ function validate_auth_token($token) {
         return null;
     }
     
+    // Check if role column exists (backward compatible with branch 71 / older schema)
+    $cols = $conn->query("SHOW COLUMNS FROM users LIKE 'role'");
+    $has_role = $cols && $cols->num_rows > 0;
+    $select = $has_role ? "id, username, email, COALESCE(role, 'student') AS role" : "id, username, email";
+    
     // Check if token exists and hasn't expired
-    $stmt = $conn->prepare("SELECT id, username, email, auth_token, token_expires FROM users WHERE auth_token = ? AND (token_expires IS NULL OR token_expires > NOW())");
+    $stmt = $conn->prepare("SELECT $select FROM users WHERE auth_token = ? AND (token_expires IS NULL OR token_expires > NOW())");
     if ($stmt === false) {
         $conn->close();
         return null;
@@ -76,7 +92,8 @@ function validate_auth_token($token) {
     return [
         'id' => $user['id'],
         'username' => $user['username'],
-        'email' => $user['email']
+        'email' => $user['email'],
+        'role' => $user['role'] ?? 'student'
     ];
 }
 
