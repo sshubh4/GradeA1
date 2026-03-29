@@ -1,23 +1,18 @@
 <?php
-// backend/api/register.php
-require_once '../db_connection.php';
+// Create account endpoint (register)
+// - Accepts JSON or form-encoded POST
+// - Inserts into `users` table with a hashed password
 
 error_reporting(0);
 ini_set('display_errors', 0);
 mysqli_report(MYSQLI_REPORT_OFF);
 
-header("Content-Type: application/json");
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: POST");
-header("Access-Control-Allow-Headers: Content-Type");
+require_once __DIR__ . '/../includes/db_connect.php';
 
-$data = json_decode(file_get_contents("php://input"), true);
-
-$email = $data['email'] ?? null;
-$password = $data['password'] ?? null;
-// Role differentiation for Alex/Anish's requirement
-$role = $data['role'] ?? 'student'; 
-
+header('Content-Type: application/json; charset=utf-8');
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: POST, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
@@ -58,55 +53,32 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     exit;
 }
 
-// Check if user exists
-// Check for existing user
-$checkQuery = "SELECT id FROM users WHERE email = ?";
-$stmt = $conn->prepare($checkQuery);
-$stmt->bind_param("s", $email);
-$stmt->execute();
-if ($stmt->get_result()->num_rows > 0) {
+if (strlen($password) < 8) {
+    http_response_code(422);
+    echo json_encode(['ok' => false, 'error' => 'Password must be at least 8 characters']);
+    exit;
+}
+
+// Use shared connection helper
+$conn = api_db_connect();
+
+// Uniqueness for signup: email only. Same display name with a different email must be allowed.
+$chk = $conn->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
+if (!$chk) {
+    http_response_code(500);
+    echo json_encode(['ok' => false, 'error' => 'Server error']);
+    exit;
+}
+$chk->bind_param('s', $email);
+$chk->execute();
+if ($chk->get_result()->fetch_assoc()) {
+    $chk->close();
+    $conn->close();
     http_response_code(409);
-    echo json_encode(["message" => "Email already exists."]);
+    echo json_encode(['ok' => false, 'error' => 'Email already exists']);
     exit;
 }
-
-// Hash and Insert with Role
-$hashedPassword = password_hash($password, PASSWORD_BCRYPT);
-$insertQuery = "INSERT INTO users (email, password, role) VALUES (?, ?, ?)";
-$stmt = $conn->prepare($insertQuery);
-$stmt->bind_param("sss", $email, $hashedPassword, $role);
-
-if ($stmt->execute()) {
-    http_response_code(201);
-    echo json_encode(["message" => "Registration successful", "role" => $role]);
-} else {
-    http_response_code(500);
-    echo json_encode(["message" => "Server error: Unable to create account."]);
-}
-// Hash password and save user
-$hashedPassword = password_hash($password, PASSWORD_BCRYPT);
-$insertQuery = "INSERT INTO users (email, password) VALUES (?, ?)";
-$stmt = $conn->prepare($insertQuery);
-$stmt->bind_param("ss", $email, $hashedPassword);
-
-if (strpos($hostname, 'aptitude') !== false || strpos($hostname, 'cattle') !== false) {
-    $host = 'localhost';
-    $user = 'murray87';
-    $pass = '50468158';
-    $db_name = 'cse442_2026_spring_team_b_db';
-} else {
-    $host = 'localhost';
-    $user = 'root';
-    $pass = 'root';
-    $db_name = 'cse442_2026_spring_team_b_db';
-}
-
-$conn = @new mysqli($host, $user, $pass, $db_name);
-if ($conn->connect_error) {
-    http_response_code(500);
-    echo json_encode(['ok' => false, 'error' => 'Connection failed']);
-    exit;
-}
+$chk->close();
 
 $password_hash = password_hash($password, PASSWORD_DEFAULT);
 if ($password_hash === false) {
@@ -115,34 +87,73 @@ if ($password_hash === false) {
     exit;
 }
 
-// Insert; rely on UNIQUE(email) and UNIQUE(username) in schema.
-$stmt = $conn->prepare('INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)');
-if (!$stmt) {
-    http_response_code(500);
-    echo json_encode(['ok' => false, 'error' => 'Server error']);
-    exit;
-}
+// If the DB still has UNIQUE(username), retry with a disambiguated username until insert succeeds.
+$baseUsername = $username;
+$tryUsername = $baseUsername;
+$insertedId = null;
+$maxAttempts = 12;
 
-$stmt->bind_param('sss', $username, $email, $password_hash);
-
-if (!$stmt->execute()) {
-    // 1062 = duplicate key (email or username already exists)
-    if ($conn->errno === 1062) {
-        http_response_code(409);
-        echo json_encode(['ok' => false, 'error' => 'Username or email already exists']);
+for ($attempt = 0; $attempt < $maxAttempts; $attempt++) {
+    $stmt = $conn->prepare('INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)');
+    if (!$stmt) {
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'Server error']);
         exit;
     }
 
+    $stmt->bind_param('sss', $tryUsername, $email, $password_hash);
+
+    if ($stmt->execute()) {
+        $insertedId = (int) $stmt->insert_id;
+        $stmt->close();
+        break;
+    }
+
+    $errno = $conn->errno;
+    $stmt->close();
+
+    if ($errno === 1062) {
+        // Concurrent duplicate email
+        $chk2 = $conn->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
+        if ($chk2) {
+            $chk2->bind_param('s', $email);
+            $chk2->execute();
+            if ($chk2->get_result()->fetch_assoc()) {
+                $chk2->close();
+                $conn->close();
+                http_response_code(409);
+                echo json_encode(['ok' => false, 'error' => 'Email already exists']);
+                exit;
+            }
+            $chk2->close();
+        }
+        // Duplicate username: use a unique suffix (until migrate_users_allow_duplicate_username.sql is applied)
+        $tryUsername = $baseUsername . '_' . bin2hex(random_bytes(3));
+        continue;
+    }
+
+    $conn->close();
     http_response_code(500);
     echo json_encode(['ok' => false, 'error' => 'Could not create account']);
     exit;
 }
 
+if ($insertedId === null) {
+    $conn->close();
+    http_response_code(500);
+    echo json_encode(['ok' => false, 'error' => 'Could not create account']);
+    exit;
+}
+
+$conn->close();
+
 http_response_code(201);
-echo json_encode([
+$out = [
     'ok' => true,
-    'userId' => $stmt->insert_id,
-]);
-
-
+    'userId' => $insertedId,
+];
+if ($tryUsername !== $baseUsername) {
+    $out['username'] = $tryUsername;
+}
+echo json_encode($out);
 
