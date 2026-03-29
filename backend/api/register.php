@@ -1,9 +1,18 @@
 <?php
-/**
- * Register API - Create new user account (student or instructor)
- */
+// Create account endpoint (register)
+// - Accepts JSON or form-encoded POST
+// - Inserts into `users` table with a hashed password
 
-require_once __DIR__ . '/auth_helper.php';
+error_reporting(0);
+ini_set('display_errors', 0);
+mysqli_report(MYSQLI_REPORT_OFF);
+
+require_once __DIR__ . '/../includes/db_connect.php';
+
+header('Content-Type: application/json; charset=utf-8');
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: POST, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     header('Access-Control-Allow-Origin: ' . get_cors_origin());
@@ -55,38 +64,32 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     exit;
 }
 
-$email_lower = strtolower($email);
-
-if (!preg_match('/\.edu$/', $email_lower)) {
-    http_response_code(422);
-    echo json_encode(['ok' => false, 'error' => 'Only .edu email addresses are allowed']);
-    exit;
-}
-
 if (strlen($password) < 8) {
     http_response_code(422);
     echo json_encode(['ok' => false, 'error' => 'Password must be at least 8 characters']);
     exit;
 }
 
-$conn = get_db_connection();
-if ($conn === null) {
+// Use shared connection helper
+$conn = api_db_connect();
+
+// Uniqueness for signup: email only. Same display name with a different email must be allowed.
+$chk = $conn->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
+if (!$chk) {
     http_response_code(500);
-    echo json_encode(['ok' => false, 'error' => 'Database connection failed']);
+    echo json_encode(['ok' => false, 'error' => 'Server error']);
     exit;
 }
-
-$stmt = $conn->prepare('SELECT id FROM users WHERE email = ?');
-$stmt->bind_param('s', $email_lower);
-$stmt->execute();
-if ($stmt->get_result()->num_rows > 0) {
-    $stmt->close();
+$chk->bind_param('s', $email);
+$chk->execute();
+if ($chk->get_result()->fetch_assoc()) {
+    $chk->close();
     $conn->close();
     http_response_code(409);
-    echo json_encode(['ok' => false, 'error' => 'An account with this email already exists']);
+    echo json_encode(['ok' => false, 'error' => 'Email already exists']);
     exit;
 }
-$stmt->close();
+$chk->close();
 
 $password_hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
 if ($password_hash === false) {
@@ -96,52 +99,73 @@ if ($password_hash === false) {
     exit;
 }
 
-$stmt = $conn->prepare('INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)');
-if (!$stmt) {
-    $conn->close();
-    http_response_code(500);
-    echo json_encode(['ok' => false, 'error' => 'Server error']);
-    exit;
-}
+// If the DB still has UNIQUE(username), retry with a disambiguated username until insert succeeds.
+$baseUsername = $username;
+$tryUsername = $baseUsername;
+$insertedId = null;
+$maxAttempts = 12;
 
-$stmt->bind_param('ssss', $username, $email_lower, $password_hash, $role);
-
-if (!$stmt->execute()) {
-    if ($conn->errno === 1062) {
-        $stmt->close();
-        $conn->close();
-        http_response_code(409);
-        echo json_encode(['ok' => false, 'error' => 'Username or email already exists']);
+for ($attempt = 0; $attempt < $maxAttempts; $attempt++) {
+    $stmt = $conn->prepare('INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)');
+    if (!$stmt) {
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'Server error']);
         exit;
     }
+
+    $stmt->bind_param('sss', $tryUsername, $email, $password_hash);
+
+    if ($stmt->execute()) {
+        $insertedId = (int) $stmt->insert_id;
+        $stmt->close();
+        break;
+    }
+
+    $errno = $conn->errno;
     $stmt->close();
+
+    if ($errno === 1062) {
+        // Concurrent duplicate email
+        $chk2 = $conn->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
+        if ($chk2) {
+            $chk2->bind_param('s', $email);
+            $chk2->execute();
+            if ($chk2->get_result()->fetch_assoc()) {
+                $chk2->close();
+                $conn->close();
+                http_response_code(409);
+                echo json_encode(['ok' => false, 'error' => 'Email already exists']);
+                exit;
+            }
+            $chk2->close();
+        }
+        // Duplicate username: use a unique suffix (until migrate_users_allow_duplicate_username.sql is applied)
+        $tryUsername = $baseUsername . '_' . bin2hex(random_bytes(3));
+        continue;
+    }
+
     $conn->close();
     http_response_code(500);
     echo json_encode(['ok' => false, 'error' => 'Could not create account']);
     exit;
 }
 
-$userId = $conn->insert_id;
-$stmt->close();
-
-// Instructors skip student onboarding (travel time, workload questionnaire)
-if ($role === 'instructor') {
-    $cols = $conn->query("SHOW COLUMNS FROM users LIKE 'onboarding_complete'");
-    if ($cols && $cols->num_rows > 0) {
-        $u = $conn->prepare('UPDATE users SET onboarding_complete = 1 WHERE id = ?');
-        if ($u) {
-            $u->bind_param('i', $userId);
-            $u->execute();
-            $u->close();
-        }
-    }
+if ($insertedId === null) {
+    $conn->close();
+    http_response_code(500);
+    echo json_encode(['ok' => false, 'error' => 'Could not create account']);
+    exit;
 }
 
 $conn->close();
 
 http_response_code(201);
-echo json_encode([
+$out = [
     'ok' => true,
-    'userId' => (int) $userId,
-    'message' => 'Account created successfully. You can now sign in.',
-]);
+    'userId' => $insertedId,
+];
+if ($tryUsername !== $baseUsername) {
+    $out['username'] = $tryUsername;
+}
+echo json_encode($out);
+
