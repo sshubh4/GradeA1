@@ -162,3 +162,46 @@ The app will be at **http://localhost:5173** (or the URL shown in the terminal).
 | -------- | --------------------------- | --------------------- |
 | Backend  | `php -S localhost:8000`     | http://localhost:8000 |
 | Frontend | `npm run dev` (in frontend) | http://localhost:5173 |
+
+---
+
+## `config.local.php` (Aptitude / Cattle)
+
+Secrets are **not** committed. Use the template:
+
+- **`backend/config.local.php.example`** — in git; shows variables.
+- **`backend/config.local.php`** — copy from example, set `$db_password` (e.g. 8-digit person number on UB servers). **Gitignored — never commit.**
+
+```bash
+cd backend
+cp config.local.php.example config.local.php
+# Edit config.local.php — db_connection.php loads it before connecting
+```
+
+`db_connection.php` also accepts **`DB_PASSWORD`** in the environment if `config.local.php` is absent.
+
+---
+
+## Optional: dummy syllabus PDFs (local)
+
+After normal user + seed (`seed_demo_data.php`), you can seed PDF blobs for **Download Syllabus** on course home:
+
+```bash
+php backend/scripts/seed_syllabus_demo_data.php test@example.com
+```
+
+Requires MySQL running and `course_syllabi` migration applied (see [DATABASE_MIGRATIONS.md](./DATABASE_MIGRATIONS.md)).
+
+---
+
+## Reset local MySQL `root` password (macOS Homebrew)
+
+If you locked yourself out while matching `db_connection.php` defaults (`root` / `root`):
+
+1. Stop MySQL: `brew services stop mysql` (or `sudo killall mysqld`).
+2. Start safe mode: `mysqld_safe --skip-grant-tables --skip-networking &`
+3. `mysql -u root` then: `FLUSH PRIVILEGES; ALTER USER 'root'@'localhost' IDENTIFIED BY 'root';`
+4. Kill safe-mode processes, then `brew services start mysql`.
+5. Test: `mysql -u root -proot -e "SELECT 1;"`
+
+If safe mode fails, see MySQL docs for `--init-file` reset or check error logs under `opt/homebrew/var/mysql/`.

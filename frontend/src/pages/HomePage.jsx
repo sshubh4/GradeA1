@@ -170,7 +170,9 @@ export default function HomePage() {
       <main className="container">
         <div className="page-inner">
           <section className="main-column">
-          <WeeklyStressForecast deadlines={deadlines} />
+          {!loading && !isInstructor(userRole, userEmail) && (
+            <WeeklyStressForecast deadlines={deadlines} />
+          )}
 
           <div className="section-header">
             <h3 className="section-title">Current Courses</h3>
@@ -238,6 +240,20 @@ export default function HomePage() {
         <aside className="sidebar">
           <div className="sidebar-card">
             <h4>Upcoming Deadlines</h4>
+            <p className="deadline-legend" role="note">
+              <span className="deadline-legend-item">
+                <span className="deadline-legend-dot green" aria-hidden="true" />
+                Lighter expected stress
+              </span>
+              <span className="deadline-legend-item">
+                <span className="deadline-legend-dot yellow" aria-hidden="true" />
+                Moderate
+              </span>
+              <span className="deadline-legend-item">
+                <span className="deadline-legend-dot red" aria-hidden="true" />
+                Heavier expected stress
+              </span>
+            </p>
             {!loading && (
             deadlines.length === 0 ? (
               <p className="homepage-empty">No upcoming deadlines.</p>
