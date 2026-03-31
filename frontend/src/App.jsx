@@ -7,6 +7,7 @@ import ResetPassword from './pages/ResetPassword'
 import CreateCourse from './pages/CreateCourse'
 import OnboardingSetup from './pages/OnboardingSetup'
 import ScheduleUpload from './pages/ScheduleUpload'
+import StudentScheduleUpload from './pages/StudentScheduleUpload'
 import MyPerformance from './pages/MyPerformance'
 import CourseHomePage from './pages/CourseHomePage'
 import ClasslistSettingsPage from './pages/ClasslistSettingsPage'
@@ -16,7 +17,7 @@ function App() {
   // Basename: localhost uses ''; Aptitude uses /CSE442/2026-Spring/cse-442b
   // App lives at: aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442b/
   const isDevelopment = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-  const basename = isDevelopment ? '' : '/CSE442/2026-Spring/cse-442b/'
+  const basename = isDevelopment ? '' : '/CSE442/2026-Spring/cse-442b'
   
   return (
     <Router basename={basename}>
@@ -34,6 +35,8 @@ function App() {
         <Route path="/create_course.php" element={<CreateCourse />} />
         <Route path="/schedule_upload" element={<ScheduleUpload />} />
         <Route path="/schedule-upload" element={<Navigate to="/schedule_upload" replace />} />
+        <Route path="/student_schedule_upload" element={<StudentScheduleUpload />} />
+        <Route path="/student-schedule-upload" element={<Navigate to="/student_schedule_upload" replace />} />
         <Route path="/my-performance" element={<MyPerformance />} />
         <Route path="/my-performance.php" element={<MyPerformance />} />
         <Route path="*" element={<Navigate to="/login" replace />} />

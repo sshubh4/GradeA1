@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   // { id: 'settings', label: 'Settings', path: null, static: true },
   // { id: 'piazza', label: 'Piazza', path: null, static: true },
   { id: 'schedule_upload', label: 'Schedule Upload', path: '/schedule_upload', icon: 'calendar' },
+  { id: 'student_schedule_upload', label: 'Work Schedule Upload', path: '/student_schedule_upload', icon: 'calendar' },
 ]
 
 const ChartIcon = () => (
@@ -65,6 +66,7 @@ const iconMap = { chart: ChartIcon, settings: SettingsIcon, piazza: PiazzaIcon, 
 export default function AppNav({ userEmail, activePage, brandMobileLabel, onBrandClick, disableNavigation }) {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [userRole, setUserRole] = useState(null)
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : ''
@@ -77,6 +79,20 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
     }
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  useEffect(() => {
+    const base = getApiBase()
+    fetch(`${base}/me.php`, { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && data?.user) {
+          setUserRole(data.user.role ?? 'student')
+        }
+      })
+      .catch(() => {
+        // ignore; nav still works without role
+      })
   }, [])
 
   const handleLogout = () => {
@@ -133,6 +149,16 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
     )
   }
 
+  let visibleNavItems = NAV_ITEMS
+  if (userRole === 'instructor') {
+    visibleNavItems = NAV_ITEMS.filter((item) => item.id === 'schedule_upload' || item.id === 'my-performance')
+  } else if (userRole === 'student') {
+    visibleNavItems = NAV_ITEMS.filter((item) => item.id === 'student_schedule_upload' || item.id === 'my-performance')
+  } else {
+    // default to student view
+    visibleNavItems = NAV_ITEMS.filter((item) => item.id === 'student_schedule_upload' || item.id === 'my-performance')
+  }
+
   return (
     <>
       <header className="appnav-topbar">
@@ -160,7 +186,7 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
             )}
           </div>
           <nav className="appnav-navlinks">
-            {NAV_ITEMS.map((item) => renderNavItem(item, false))}
+            {visibleNavItems.map((item) => renderNavItem(item, false))}
           </nav>
         </div>
         {userEmail && <span className="appnav-topbar-user-email">{userEmail}</span>}
@@ -195,7 +221,7 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
               {userEmail && <span className="appnav-menu-user-email">{userEmail}</span>}
             </div>
             <nav className="appnav-menu-nav">
-              {NAV_ITEMS.map((item) => renderNavItem(item, true))}
+              {visibleNavItems.map((item) => renderNavItem(item, true))}
             </nav>
             <div className="appnav-menu-divider" />
             <button type="button" className="appnav-menu-logout" onClick={handleLogout}>

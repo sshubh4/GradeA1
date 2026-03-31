@@ -11,7 +11,7 @@ const getApiBase = () => {
   return 'http://localhost:8000/backend/api'
 }
 
-const ACCEPT = '.csv,.json,.txt'
+const ACCEPT = '.csv,.json,.txt,.ics'
 
 export default function ScheduleUpload() {
   const navigate = useNavigate()
@@ -77,12 +77,12 @@ export default function ScheduleUpload() {
     const file = e.dataTransfer?.files?.[0]
     if (!file) return
     const ext = file.name.split('.').pop()?.toLowerCase()
-    if (['csv', 'json', 'txt'].includes(ext)) {
+    if (['csv', 'json', 'txt', 'ics'].includes(ext)) {
       setSelectedFile(file)
       setUploadError(null)
       setUploadMessage(null)
     } else {
-      setUploadError('Unsupported file type. Please upload a CSV, JSON, or TXT file.')
+      setUploadError('Unsupported file type. Please upload a CSV, JSON, TXT, or ICS calendar file.')
       setUploadMessage(null)
     }
   }
@@ -156,7 +156,7 @@ export default function ScheduleUpload() {
 
       <main className="schedule-main">
         <h1 className="schedule-title">Upload Your Course Schedule</h1>
-        <p className="schedule-subtitle">Import your academic schedule from CSV, JSON, or TXT files</p>
+        <p className="schedule-subtitle">Import your academic schedule from CSV, JSON, TXT, or ICS calendar files</p>
 
         <div
           className={`schedule-upload-card ${isDragging ? 'dragging' : ''}`}
@@ -209,7 +209,7 @@ export default function ScheduleUpload() {
           {selectedFile && (
             <p className="schedule-selected-file">Selected: {selectedFile.name}</p>
           )}
-          <p className="schedule-formats">Supported formats: CSV, JSON, TXT</p>
+          <p className="schedule-formats">Supported formats: CSV, JSON, TXT, ICS</p>
           {uploadError && (
             <p className="schedule-upload-error">{uploadError}</p>
           )}

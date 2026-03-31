@@ -1,7 +1,7 @@
 <?php
 /**
  * Schedule Upload API
- * Parses an uploaded schedule file (CSV/JSON/TXT) and stores rows
+ * Parses an uploaded schedule file (CSV/JSON/TXT/ICS) and stores rows
  * as deadlines for the authenticated user. These deadlines power
  * the "Upcoming Deadlines" sidebar on the homepage.
  */
@@ -48,7 +48,7 @@ if ($filename === '' || $tmpPath === '' || !is_uploaded_file($tmpPath)) {
 }
 
 $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-$allowedExts = ['csv', 'json', 'txt'];
+$allowedExts = ['csv', 'json', 'txt', 'ics'];
 if (!in_array($ext, $allowedExts, true)) {
     send_json_response(['success' => false, 'message' => 'Unsupported file type'], 415);
 }
@@ -251,11 +251,132 @@ function parse_schedule_txt($contents) {
     return parse_schedule_csv($contents);
 }
 
+/**
+ * Parse iCalendar (.ics) files.
+ *
+ * We convert each VEVENT into one deadline row:
+ *  - DTSTART -> due_date (default)
+ *  - SUMMARY -> title
+ *  - points -> default constant (because .ics usually doesn't contain point values)
+ *
+ * @param string $contents
+ * @return array<int, array{title:string,due:string,points:int}>
+ */
+function parse_schedule_ics($contents) {
+    // iCalendar uses CRLF, and allows folded lines (a line beginning with space/tab
+    // is a continuation of the previous line). Unfold first.
+    $normalized = str_replace(["\r\n", "\r"], "\n", (string) $contents);
+    $normalized = preg_replace("/\n[ \t]/", '', $normalized);
+
+    $parse_dt = function ($dtValue, $tzid) {
+        $v = trim((string) $dtValue);
+        if ($v === '') return null;
+
+        $tz = null;
+        if (!empty($tzid)) {
+            try {
+                $tz = new DateTimeZone(trim($tzid));
+            } catch (Exception $e) {
+                $tz = null;
+            }
+        }
+
+        // All-day events: DTSTART;VALUE=DATE:YYYYMMDD
+        if (preg_match('/^\d{8}$/', $v)) {
+            $dt = DateTime::createFromFormat('Ymd', $v, $tz);
+            if ($dt === false) return null;
+            // Interpret "due" as end of that day so it behaves like a deadline.
+            $dt->setTime(23, 59, 0);
+            return $dt->format('Y-m-d H:i:s');
+        }
+
+        // UTC timestamps: ...Z
+        if (preg_match('/^(\d{8})T(\d{6})Z$/', $v, $m)) {
+            $dt = DateTime::createFromFormat('Ymd\THis\Z', $v, new DateTimeZone('UTC'));
+            if ($dt === false) return null;
+            // Convert to server timezone for consistent interpretation.
+            $dt->setTimezone(new DateTimeZone(date_default_timezone_get()));
+            return $dt->format('Y-m-d H:i:s');
+        }
+
+        // Local timestamps with seconds: YYYYMMDDTHHMMSS
+        if (preg_match('/^(\d{8})T(\d{6})$/', $v)) {
+            $dt = DateTime::createFromFormat('Ymd\THis', $v, $tz);
+            if ($dt === false) return null;
+            return $dt->format('Y-m-d H:i:s');
+        }
+
+        // Local timestamps without seconds: YYYYMMDDTHHMM
+        if (preg_match('/^\d{8}T\d{4}$/', $v)) {
+            $dt = DateTime::createFromFormat('Ymd\THi', $v, $tz);
+            if ($dt === false) return null;
+            return $dt->format('Y-m-d H:i:s');
+        }
+
+        return null;
+    };
+
+    $ics_unescape_text = function ($text) {
+        $t = trim((string) $text);
+        if ($t === '') return '';
+        // Basic unescaping for common iCalendar sequences.
+        $t = str_replace(['\\n', '\\N'], ' ', $t);
+        $t = str_replace(['\\,', '\\;'], [',', ';'], $t);
+        $t = str_replace('\\\\', '\\', $t);
+        $t = preg_replace('/\s+/', ' ', $t);
+        return $t;
+    };
+
+    $items = [];
+    $counter = 1;
+
+    if (trim($normalized) === '') return [];
+
+    if (!preg_match_all('/BEGIN:VEVENT(.*?)END:VEVENT/s', $normalized, $matches)) {
+        return [];
+    }
+
+    foreach ($matches[1] as $eventBody) {
+        $summary = '';
+        if (preg_match('/^SUMMARY(?:;[^:]+)?:([^\n]*)$/mi', (string) $eventBody, $m)) {
+            $summary = $ics_unescape_text($m[1]);
+        }
+
+        // DTSTART with TZID parameter.
+        $tzid = null;
+        $dtstartValue = null;
+        if (preg_match('/^DTSTART;TZID=([^:]+):([^\n]*)$/mi', (string) $eventBody, $m)) {
+            $tzid = trim((string) $m[1]);
+            $dtstartValue = trim((string) $m[2]);
+        } elseif (preg_match('/^DTSTART(?:;[^:]+)?:([^\n]*)$/mi', (string) $eventBody, $m)) {
+            // DTSTART without timezone (or with parameters we don't recognize).
+            $dtstartValue = trim((string) $m[1]);
+        }
+
+        if (empty($dtstartValue)) continue;
+        $due = $parse_dt($dtstartValue, $tzid);
+        if ($due === null) continue;
+
+        $title = $summary !== '' ? $summary : 'Calendar event ' . $counter;
+        $items[] = [
+            'title' => $title,
+            'due' => $due,
+            // Default points; frontend uses this to assign stress color.
+            'points' => 50,
+        ];
+        $counter++;
+    }
+
+    return $items;
+}
+
 // Parse the uploaded schedule based on extension
 if ($ext === 'csv') {
     $parsed = parse_schedule_csv($rawContents);
 } elseif ($ext === 'json') {
     $parsed = parse_schedule_json($rawContents);
+} elseif ($ext === 'ics') {
+    $parsed = parse_schedule_ics($rawContents);
 } else { // txt
     $parsed = parse_schedule_txt($rawContents);
 }
