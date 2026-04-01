@@ -37,7 +37,9 @@ export default function ScheduleUpload() {
         return res.ok ? res.json() : null
       })
       .then((data) => {
-        if (data?.success && data?.user) setUserEmail(data.user.email)
+        if (data?.success && data?.user) {
+          setUserEmail(data.user.email)
+        }
       })
       .catch(() => {
         navigated = true

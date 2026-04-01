@@ -8,7 +8,7 @@ This guide covers how to deploy the Wellness Hub app so it works at:
 
 ## URL Structure
 
-| URL | Page |
+| URL | Page | `
 |-----|------|
 | `.../cse-442b/` | Login (default) |
 | `.../cse-442b/login` | Login |

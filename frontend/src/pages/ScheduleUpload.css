@@ -107,7 +107,7 @@
   background: var(--primary);
   color: var(--nav-foreground);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--btn-radius, 8px);
   padding: 12px 24px;
   min-height: 48px;
   font-size: 1rem;
@@ -154,7 +154,7 @@
   background: transparent;
   color: var(--primary);
   border: 1px solid var(--primary);
-  border-radius: 10px;
+  border-radius: var(--btn-radius, 8px);
   padding: 10px 22px;
   min-height: 44px;
   font-size: 0.95rem;

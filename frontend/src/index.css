@@ -18,6 +18,7 @@
   --accent-start: #0B9BB0; /* progress gradient start */
   --accent-end: #005BBB; /* progress gradient end */
   --radius: 12px;
+  --btn-radius: 8px;
   --shadow: 0 10px 30px rgba(2, 6, 23, 0.08);
   --container-width: 1100px;
 

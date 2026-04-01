@@ -432,7 +432,7 @@
   align-items: center;
   justify-content: center;
   padding: 5px 12px;
-  border-radius: 9999px;
+  border-radius: var(--btn-radius, 8px);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
