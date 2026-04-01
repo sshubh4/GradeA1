@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
+import { isInstructor } from '../utils/userRole'
 import './AppNav.css'
 
 const getApiBase = () => {
@@ -11,10 +12,10 @@ const getApiBase = () => {
   return 'http://localhost:8000/backend/api'
 }
 
-const NAV_ITEMS = [
+/** Shown to students only; instructors see no course nav links */
+const STUDENT_NAV_ITEMS = [
   { id: 'my-performance', label: 'My Performance', path: '/my-performance', icon: 'chart' },
-  { id: 'schedule_upload', label: 'Schedule Upload', path: '/schedule_upload', icon: 'calendar' },
-  { id: 'student_schedule_upload', label: 'Work Schedule Upload', path: '/student_schedule_upload', icon: 'calendar' },
+  { id: 'student_schedule_upload', label: 'Work Schedule', path: '/student_schedule_upload', icon: 'calendar' },
 ]
 
 const ChartIcon = () => (
@@ -65,6 +66,7 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [userRole, setUserRole] = useState(null)
+  const [meEmail, setMeEmail] = useState(null)
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : ''
@@ -86,6 +88,7 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
       .then((data) => {
         if (data?.success && data?.user) {
           setUserRole(data.user.role ?? 'student')
+          setMeEmail(data.user.email ?? null)
         }
       })
       .catch(() => {
@@ -147,15 +150,9 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
     )
   }
 
-  let visibleNavItems = NAV_ITEMS
-  if (userRole === 'instructor') {
-    visibleNavItems = NAV_ITEMS.filter((item) => item.id === 'schedule_upload' || item.id === 'my-performance')
-  } else if (userRole === 'student') {
-    visibleNavItems = NAV_ITEMS.filter((item) => item.id === 'student_schedule_upload' || item.id === 'my-performance')
-  } else {
-    // default to student view
-    visibleNavItems = NAV_ITEMS.filter((item) => item.id === 'student_schedule_upload' || item.id === 'my-performance')
-  }
+  const emailForRole = userEmail || meEmail
+  const showStudentNav = !isInstructor(userRole, emailForRole)
+  const visibleNavItems = showStudentNav ? STUDENT_NAV_ITEMS : []
 
   return (
     <>
@@ -184,7 +181,7 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
             )}
           </div>
           <nav className="appnav-navlinks" aria-label="Main">
-            {NAV_ITEMS.map((item) => renderNavItem(item, false))}
+            {visibleNavItems.map((item) => renderNavItem(item, false))}
           </nav>
         </div>
         {userEmail && <span className="appnav-topbar-user-email">{userEmail}</span>}
@@ -219,7 +216,7 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
               {userEmail && <span className="appnav-menu-user-email">{userEmail}</span>}
             </div>
             <nav className="appnav-menu-nav" aria-label="Main">
-              {NAV_ITEMS.map((item) => renderNavItem(item, true))}
+              {visibleNavItems.map((item) => renderNavItem(item, true))}
             </nav>
             <div className="appnav-menu-divider" />
             <button type="button" className="appnav-menu-logout" onClick={handleLogout}>
