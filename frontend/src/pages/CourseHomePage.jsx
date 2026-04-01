@@ -1,6 +1,7 @@
 import React, { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import AppNav from "../components/AppNav";
+import { isInstructor } from "../utils/userRole";
 import "./CourseHomePage.css";
 
 const getApiBase = () => {
@@ -19,14 +20,6 @@ const STRESS_LABEL = {
   moderate: "Moderate",
   light: "Light",
 };
-
-const INSTRUCTOR_EMAILS = [
-  "testinstructor@example.com",
-  "instructor@example.com",
-];
-const isInstructor = (userRole, email) =>
-  userRole === "instructor" ||
-  (email && INSTRUCTOR_EMAILS.includes(email.toLowerCase()));
 
 /** Shown when there are no upcoming reminders so the sidebar layout is easy to review */
 const DUMMY_REMINDERS = [

@@ -13,8 +13,6 @@ const getApiBase = () => {
 
 const NAV_ITEMS = [
   { id: 'my-performance', label: 'My Performance', path: '/my-performance', icon: 'chart' },
-  // { id: 'settings', label: 'Settings', path: null, static: true },
-  // { id: 'piazza', label: 'Piazza', path: null, static: true },
   { id: 'schedule_upload', label: 'Schedule Upload', path: '/schedule_upload', icon: 'calendar' },
   { id: 'student_schedule_upload', label: 'Work Schedule Upload', path: '/student_schedule_upload', icon: 'calendar' },
 ]
@@ -185,8 +183,8 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
               <span className="appnav-brand appnav-brand-mobile-only">{brandMobileLabel}</span>
             )}
           </div>
-          <nav className="appnav-navlinks">
-            {visibleNavItems.map((item) => renderNavItem(item, false))}
+          <nav className="appnav-navlinks" aria-label="Main">
+            {NAV_ITEMS.map((item) => renderNavItem(item, false))}
           </nav>
         </div>
         {userEmail && <span className="appnav-topbar-user-email">{userEmail}</span>}
@@ -220,8 +218,8 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
               </div>
               {userEmail && <span className="appnav-menu-user-email">{userEmail}</span>}
             </div>
-            <nav className="appnav-menu-nav">
-              {visibleNavItems.map((item) => renderNavItem(item, true))}
+            <nav className="appnav-menu-nav" aria-label="Main">
+              {NAV_ITEMS.map((item) => renderNavItem(item, true))}
             </nav>
             <div className="appnav-menu-divider" />
             <button type="button" className="appnav-menu-logout" onClick={handleLogout}>

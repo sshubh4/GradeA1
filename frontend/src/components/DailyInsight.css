@@ -1,0 +1,18 @@
+.daily-insight .insight-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px 0;
+}
+
+.daily-insight blockquote {
+  margin: 8px 0 12px;
+  color: #334155;
+  font-style: italic;
+  line-height: 1.6;
+}
+
+.daily-insight .insight-date {
+  color: var(--muted);
+  font-size: 13px;
+}
