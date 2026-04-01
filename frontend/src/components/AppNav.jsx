@@ -14,6 +14,7 @@ const getApiBase = () => {
 const NAV_ITEMS = [
   { id: 'my-performance', label: 'My Performance', path: '/my-performance', icon: 'chart' },
   { id: 'schedule_upload', label: 'Schedule Upload', path: '/schedule_upload', icon: 'calendar' },
+  { id: 'student_schedule_upload', label: 'Work Schedule Upload', path: '/student_schedule_upload', icon: 'calendar' },
 ]
 
 const ChartIcon = () => (
@@ -63,6 +64,7 @@ const iconMap = { chart: ChartIcon, settings: SettingsIcon, piazza: PiazzaIcon, 
 export default function AppNav({ userEmail, activePage, brandMobileLabel, onBrandClick, disableNavigation }) {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [userRole, setUserRole] = useState(null)
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : ''
@@ -75,6 +77,20 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
     }
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  useEffect(() => {
+    const base = getApiBase()
+    fetch(`${base}/me.php`, { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && data?.user) {
+          setUserRole(data.user.role ?? 'student')
+        }
+      })
+      .catch(() => {
+        // ignore; nav still works without role
+      })
   }, [])
 
   const handleLogout = () => {
@@ -129,6 +145,16 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
         {item.label}
       </button>
     )
+  }
+
+  let visibleNavItems = NAV_ITEMS
+  if (userRole === 'instructor') {
+    visibleNavItems = NAV_ITEMS.filter((item) => item.id === 'schedule_upload' || item.id === 'my-performance')
+  } else if (userRole === 'student') {
+    visibleNavItems = NAV_ITEMS.filter((item) => item.id === 'student_schedule_upload' || item.id === 'my-performance')
+  } else {
+    // default to student view
+    visibleNavItems = NAV_ITEMS.filter((item) => item.id === 'student_schedule_upload' || item.id === 'my-performance')
   }
 
   return (
