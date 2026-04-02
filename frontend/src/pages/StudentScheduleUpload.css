@@ -1,0 +1,192 @@
+/* Student Work Schedule page — calendar-first layout */
+
+.stu-sched-root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  color: var(--text);
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--page-bg);
+}
+
+.stu-sched-main {
+  flex: 1;
+  padding: 28px 24px 48px;
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ---- Top row: title + compact upload bar ---- */
+.stu-sched-top {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  box-shadow: var(--shadow);
+}
+
+.stu-sched-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 4px;
+  letter-spacing: -0.02em;
+}
+
+.stu-sched-subtitle {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+
+.stu-sched-subtitle strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Upload bar — inline row */
+.stu-sched-upload-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.stu-sched-file-input {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.stu-sched-choose-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: var(--btn-radius, 8px);
+  border: 1px solid var(--border);
+  background: var(--surface, #fff);
+  color: var(--primary, #0f2c59);
+  font-weight: 600;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.stu-sched-choose-btn:hover {
+  background: var(--page-bg, #f3f6fb);
+  border-color: rgba(15, 44, 89, 0.25);
+}
+
+.stu-sched-choose-btn:active {
+  transform: translateY(1px);
+}
+
+.stu-sched-file-name {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+.stu-sched-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 20px;
+  border-radius: var(--btn-radius, 8px);
+  border: none;
+  background: var(--primary, #0f2c59);
+  color: var(--nav-foreground, #fff);
+  font-weight: 600;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  box-shadow: 0 1px 4px rgba(15, 44, 89, 0.18);
+}
+
+.stu-sched-upload-btn:hover:not(:disabled) {
+  background: var(--primary-600);
+}
+
+.stu-sched-upload-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.stu-sched-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: var(--btn-radius, 8px);
+  border: 1px solid #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-weight: 600;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.stu-sched-delete-btn:hover {
+  background: #fee2e2;
+  border-color: #f87171;
+}
+
+.stu-sched-delete-btn:active {
+  transform: translateY(1px);
+}
+
+.stu-sched-status {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.stu-sched-status--error {
+  color: #b91c1c;
+}
+
+.stu-sched-status--ok {
+  color: #065f46;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 600px) {
+  .stu-sched-main {
+    padding: 20px 16px 40px;
+  }
+
+  .stu-sched-top {
+    padding: 16px 18px;
+  }
+
+  .stu-sched-title {
+    font-size: 1.25rem;
+  }
+
+  .stu-sched-upload-bar {
+    gap: 8px;
+  }
+
+  .stu-sched-file-name {
+    max-width: 140px;
+    flex-basis: 100%;
+    order: 3;
+  }
+}

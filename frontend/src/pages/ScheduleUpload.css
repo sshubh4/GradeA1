@@ -190,6 +190,24 @@
   text-align: center;
 }
 
+/* When calendar is shown below, don't vertically center */
+.schedule-main--has-calendar {
+  justify-content: flex-start;
+  padding-top: 32px;
+}
+
+.schedule-active-file {
+  margin: 24px 0 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.schedule-active-file strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
 /* Mobile: still large, full-width card and button */
 @media (max-width: 600px) {
   .schedule-main {

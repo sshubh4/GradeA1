@@ -102,14 +102,14 @@ export default function ScheduleUpload() {
 
     const base = getApiBase()
     const formData = new FormData()
-    formData.append('file', selectedFile)
+    formData.append('schedule_file', selectedFile)
 
     setUploading(true)
     setUploadError(null)
     setUploadMessage(null)
 
     try {
-      const res = await fetch(`${base}/schedule_upload.php`, {
+      const res = await fetch(`${base}/upload_student_schedule.php`, {
         method: 'POST',
         body: formData,
         credentials: 'include'
@@ -129,13 +129,7 @@ export default function ScheduleUpload() {
         throw new Error(msg)
       }
 
-      const count = typeof data.count === 'number' ? data.count : null
-      const baseMessage = 'Schedule uploaded successfully. Visit the homepage to see your upcoming deadlines.'
-      setUploadMessage(
-        count !== null
-          ? `Uploaded ${count} deadlines. Visit the homepage to see your upcoming deadlines.`
-          : baseMessage
-      )
+      setUploadMessage('Work schedule uploaded successfully.')
       setSelectedFile(null)
     } catch (err) {
       setUploadError(err.message || 'Upload failed. Please try again.')
@@ -157,8 +151,8 @@ export default function ScheduleUpload() {
       <AppNav userEmail={userEmail} activePage="schedule_upload" />
 
       <main className="schedule-main">
-        <h1 className="schedule-title">Upload Your Course Schedule</h1>
-        <p className="schedule-subtitle">Import your academic schedule from CSV, JSON, TXT, or ICS calendar files</p>
+        <h1 className="schedule-title">Upload Your Work Schedule</h1>
+        <p className="schedule-subtitle">Upload your work or personal schedule so instructors can better understand your availability</p>
 
         <div
           className={`schedule-upload-card ${isDragging ? 'dragging' : ''}`}
@@ -176,8 +170,8 @@ export default function ScheduleUpload() {
               <line x1="12" y1="3" x2="12" y2="15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
-          <h2 className="schedule-upload-heading">Upload Your Schedule</h2>
-          <p className="schedule-upload-hint">Drag and drop your schedule file here, or click to browse</p>
+          <h2 className="schedule-upload-heading">Upload Your Work Schedule</h2>
+          <p className="schedule-upload-hint">Drag and drop your work schedule file here, or click to browse</p>
           <input
             ref={fileInputRef}
             type="file"
