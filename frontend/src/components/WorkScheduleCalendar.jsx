@@ -165,14 +165,15 @@ function parseJsonSchedule(contents) {
         const dateKey = normalizeDate(item.date || item.day || item.datetime || '')
         if (!dateKey) return null
         const tag = item.tag || undefined
+        const tagColor = item.tagColor || undefined
         if (typeof item.startMinutes === 'number') {
-          return { label, date: dateKey, startMinutes: item.startMinutes, endMinutes: typeof item.endMinutes === 'number' ? item.endMinutes : item.startMinutes + 120, ...(tag && { tag }) }
+          return { label, date: dateKey, startMinutes: item.startMinutes, endMinutes: typeof item.endMinutes === 'number' ? item.endMinutes : item.startMinutes + 120, ...(tag && { tag }), ...(tagColor && { tagColor }) }
         }
         const startMin = parseTimeToMinutes(item.time || item.start || item.start_time || '') ?? 9 * 60
         const endMin = item.end_time || item.end || item.finish
           ? (parseTimeToMinutes(item.end_time || item.end || item.finish) ?? startMin + 120)
           : startMin + 120
-        return { label, date: dateKey, startMinutes: startMin, endMinutes: endMin, ...(tag && { tag }) }
+        return { label, date: dateKey, startMinutes: startMin, endMinutes: endMin, ...(tag && { tag }), ...(tagColor && { tagColor }) }
       })
       .filter(Boolean)
   } catch { return [] }
