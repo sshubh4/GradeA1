@@ -65,6 +65,11 @@ if (file_exists($schemaPath)) {
 $del = $conn->prepare('DELETE FROM student_schedules WHERE user_id = ?');
 if ($del) { $del->bind_param('i', $user_id); $del->execute(); $del->close(); }
 
+if (count($events) === 0) {
+    $conn->close();
+    send_json_response(['success' => true, 'message' => 'Schedule deleted'], 200);
+}
+
 $filename = 'calendar-edits.json';
 $ext = 'json';
 

@@ -144,6 +144,16 @@ export default function StudentScheduleUpload() {
     })
   }, [])
 
+  const handleDeleteSchedule = useCallback(() => {
+    if (!window.confirm('Delete your entire schedule? This cannot be undone.')) return
+    setScheduleEvents([])
+    setScheduleFilename(null)
+    setSelectedFile(null)
+    setUploadMessage('Schedule deleted.')
+    setUploadError(null)
+    saveEventsToBackend([])
+  }, [])
+
   if (!authChecked) {
     return (
       <div className="stu-sched-root">
@@ -202,6 +212,19 @@ export default function StudentScheduleUpload() {
                   {uploading ? 'Uploading…' : 'Upload'}
                 </button>
               </>
+            )}
+
+            {scheduleEvents.length > 0 && (
+              <button
+                type="button"
+                className="stu-sched-delete-btn"
+                onClick={handleDeleteSchedule}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+                  <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                Delete Schedule
+              </button>
             )}
 
             {uploadError && <span className="stu-sched-status stu-sched-status--error">{uploadError}</span>}
