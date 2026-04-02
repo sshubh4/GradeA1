@@ -2,8 +2,11 @@
   /* Wider than typical 1280 layouts; keeps modest gutters on ultra-wide */
   --course-home-content-max: min(1680px, 100%);
   min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
+  overflow-x: clip;
   background: #f9fafb;
   color: #101828;
   font-family: Inter, system-ui, sans-serif;
