@@ -8,7 +8,10 @@
   background: var(--card-bg);
   width: 100%;
   max-width: 900px;
+  min-width: 0;
+  box-sizing: border-box;
   margin-top: 32px;
+  overflow-x: clip;
 }
 
 .work-cal-header-row {
@@ -622,6 +625,10 @@
 }
 
 @media (max-width: 720px) {
+  .work-cal {
+    padding: 16px 12px 14px;
+  }
+
   .work-cal-header-row {
     flex-direction: column;
   }
@@ -665,5 +672,22 @@
 
   .work-cal-add-tags {
     gap: 5px;
+  }
+}
+
+@media (max-width: 360px) {
+  .work-cal {
+    padding: 12px 8px;
+    margin-top: 20px;
+  }
+
+  .work-cal-table {
+    grid-template-columns: 48px repeat(7, minmax(36px, 1fr));
+    min-width: min(100%, 520px);
+  }
+
+  .work-cal-nav-btn {
+    padding: 8px 12px;
+    font-size: 13px;
   }
 }

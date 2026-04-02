@@ -332,10 +332,43 @@
   background: rgba(255, 255, 255, 0.1);
 }
 
-/* Mobile: show hamburger, hide desktop nav */
+/* Mobile: show hamburger, hide desktop nav — grid keeps brand centered without negative margins (no horizontal overflow) */
 @media (max-width: 900px) {
+  .appnav-topbar {
+    display: grid;
+    grid-template-columns: minmax(44px, auto) minmax(0, 1fr) minmax(44px, auto);
+    column-gap: 8px;
+    align-items: center;
+  }
+
   .appnav-hamburger-btn {
     display: flex;
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .appnav-topbar-left {
+    grid-column: 2;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    justify-self: center;
+    justify-content: center;
+  }
+
+  .appnav-brand-wrap {
+    margin-left: 0;
+    min-width: 0;
+    max-width: 100%;
+    justify-content: center;
+  }
+
+  .appnav-brand,
+  .appnav-brand-mobile-only {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .appnav-navlinks {
@@ -354,6 +387,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    grid-column: 3;
+    justify-self: end;
   }
 
   /* When brandMobileLabel provided: on mobile show it, hide Wellness Hub */
@@ -378,10 +413,10 @@
 
 @media (max-width: 768px) {
   .appnav-topbar {
-    padding: 12px 16px;
+    padding: 12px 12px;
     padding-top: max(12px, env(safe-area-inset-top));
-    padding-left: max(16px, env(safe-area-inset-left));
-    padding-right: max(16px, env(safe-area-inset-right));
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
   }
 
   .appnav-hamburger-btn,
@@ -390,12 +425,6 @@
     min-height: 44px;
     padding: 10px;
     -webkit-tap-highlight-color: transparent;
-  }
-
-  .appnav-brand-wrap {
-    flex: 1;
-    justify-content: center;
-    margin-left: -40px;
   }
 
   .appnav-brand,

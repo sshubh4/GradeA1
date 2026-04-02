@@ -2,8 +2,9 @@
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
   color: #0b2540;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .homepage-loading,
@@ -543,7 +544,12 @@
     grid-column: 1;
     grid-row: auto;
   }
-  .progress-bar { width: 220px }
+
+  /* Let the bar shrink with the row — fixed 220px caused overflow between ~768–900px */
+  .progress-bar {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
 /* ========== Mobile: tablet and below ========== */
@@ -814,6 +820,15 @@
 }
 
 @media (max-width: 360px) {
+  .container {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+
+  .page-inner {
+    padding: 16px 12px;
+  }
+
   .deadline-legend {
     flex-direction: column;
     align-items: flex-start;
