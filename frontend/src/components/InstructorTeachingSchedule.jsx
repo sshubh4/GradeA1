@@ -158,7 +158,8 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
 
   const weekLine = useMemo(() => formatWeekRangeLine(viewMonday), [viewMonday])
 
-  const GRID_PX = 320
+  /** Taller grid so each hour row has more pixels — avoids clipped course names in event tiles. */
+  const GRID_PX = 560
 
   return (
     <section className="instructor-schedule" aria-labelledby="instructor-schedule-title">
@@ -251,13 +252,15 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
                     const h = (1 - 2 * CHART_PAD) * ((b.end - b.start) / range) * 100
                     const k = blockKey(b)
                     const isNext = nextKey === k
+                    // Do not clamp to a large min % — that makes blocks taller than their time slot and overlaps back-to-back classes.
+                    const heightPct = Math.max(h, 0.35)
                     return (
                       <div
                         key={k}
                         className={`instructor-schedule-block instructor-schedule-block--inclass${isNext ? ' instructor-schedule-block--next' : ''}`}
                         style={{
                           top: `${top}%`,
-                          height: `${Math.max(h, 10)}%`,
+                          height: `${heightPct}%`,
                         }}
                         title={`${b.label} ${formatHm(b.start)} – ${formatHm(b.end)}`}
                       >
