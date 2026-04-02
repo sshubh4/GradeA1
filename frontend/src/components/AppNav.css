@@ -53,13 +53,22 @@
 
 .appnav-brand {
   font-weight: 700;
-  font-size: 20px;
+  font-size: 26px;
   background: none;
   border: none;
   color: inherit;
   cursor: pointer;
-  font-family: inherit;
+  /* Caveat: softer than formal cursive; still friendly script */
+  font-family: 'Caveat', 'Segoe Print', 'Segoe Script', cursive, serif;
   padding: 0;
+  letter-spacing: 0.01em;
+  -webkit-font-smoothing: antialiased;
+  /* Slight faux-bold — Caveat supports heavy weights */
+  text-shadow:
+    0.45px 0 0 currentColor,
+    -0.45px 0 0 currentColor,
+    0 0.35px 0 currentColor,
+    0 -0.35px 0 currentColor;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -204,14 +213,21 @@
 
 .appnav-menu-brand {
   font-weight: 700;
-  font-size: 18px;
+  font-size: 24px;
   background: transparent;
   border: none;
   color: inherit;
   cursor: pointer;
-  font-family: inherit;
+  font-family: 'Caveat', 'Segoe Print', 'Segoe Script', cursive, serif;
   padding: 0;
   text-align: left;
+  letter-spacing: 0.01em;
+  -webkit-font-smoothing: antialiased;
+  text-shadow:
+    0.45px 0 0 currentColor,
+    -0.45px 0 0 currentColor,
+    0 0.35px 0 currentColor,
+    0 -0.35px 0 currentColor;
   -webkit-tap-highlight-color: transparent;
 }
 
