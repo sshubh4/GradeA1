@@ -627,20 +627,18 @@
 
 @media (max-width: 899px) {
   .course-home-hero-inner {
-    padding: 20px 16px 28px;
+    padding: 20px max(12px, env(safe-area-inset-left)) 28px max(12px, env(safe-area-inset-right));
   }
 
   .course-home-container {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-
-  .course-home-reminders-desktop-only {
-    display: none !important;
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   .course-home-main-grid {
-    gap: 0;
+    gap: 28px;
   }
 
   /* Figma: assignments on light grey; cards are white — drop outer card chrome on small screens */

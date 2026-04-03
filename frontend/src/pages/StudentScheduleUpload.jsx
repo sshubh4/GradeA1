@@ -28,6 +28,7 @@ export default function StudentScheduleUpload() {
   const navigate = useNavigate()
   const fileInputRef = useRef(null)
   const [userEmail, setUserEmail] = useState(null)
+  const [userRole, setUserRole] = useState(null)
   const [selectedFile, setSelectedFile] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
   const [uploading, setUploading] = useState(false)

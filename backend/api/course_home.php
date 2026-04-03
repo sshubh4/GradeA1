@@ -7,96 +7,225 @@
  * GET course_home.php?course_id=<int>&part=deadlines → { success, deadlines } for that course
  * GET course_home.php?part=deadlines               → { success, deadlines } for all user's courses
  *
- * Auth: auth_token cookie (credentials: include from frontend).
+ * Auth: auth_token cookie (same stack as course.php / deadlines.php via auth_helper.php).
  */
-require_once __DIR__ . '/../includes/db_connect.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/deadline_helpers.php';
-require_once __DIR__ . '/../includes/cors.php';
-
-header('Content-Type: application/json; charset=utf-8');
-api_cors_headers();
+require_once __DIR__ . '/auth_helper.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(204);
+    header('Access-Control-Allow-Origin: ' . get_cors_origin());
+    header('Access-Control-Allow-Methods: GET, OPTIONS');
+    header('Access-Control-Allow-Headers: ' . 'Content-Type');
+    header('Access-Control-Allow-Credentials: true');
+    header('Access-Control-Max-Age: 86400');
+    http_response_code(200);
     exit;
 }
 
+header('Content-Type: application/json; charset=utf-8');
+header('Access-Control-Allow-Origin: ' . get_cors_origin());
+header('Access-Control-Allow-Credentials: true');
+header('Access-Control-Allow-Methods: GET, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
+
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-    api_json_exit(405, ['success' => false, 'error' => 'Method not allowed']);
+    send_json_response(['success' => false, 'error' => 'Method not allowed'], 405);
 }
 
-$conn = api_db_connect();
-$userId = require_auth_user_id($conn);
+$user = get_authenticated_user();
+if ($user === null) {
+    send_json_response(['success' => false, 'message' => 'Not authenticated'], 401);
+}
+
+$conn = get_db_connection();
+if ($conn === null) {
+    send_json_response(['success' => false, 'message' => 'Database connection failed'], 500);
+}
+
+$userId = (int) $user['id'];
 
 $part = isset($_GET['part']) ? strtolower(trim((string) $_GET['part'])) : '';
 if ($part !== '' && !in_array($part, ['course', 'deadlines', 'full'], true)) {
-    api_json_exit(400, ['success' => false, 'error' => 'Invalid part (use course, deadlines, full, or omit)']);
+    send_json_response(['success' => false, 'error' => 'Invalid part (use course, deadlines, full, or omit)'], 400);
 }
 
 $rawCourseId = isset($_GET['course_id']) ? $_GET['course_id'] : null;
 $hasCourseId = $rawCourseId !== null && $rawCourseId !== '' && ctype_digit((string) $rawCourseId);
 $courseId = $hasCourseId ? (int) $rawCourseId : 0;
 
-// Legacy: all deadlines for user (like old deadlines.php with no course_id)
 if (!$hasCourseId) {
     if ($part === 'course' || $part === 'full') {
-        api_json_exit(400, ['success' => false, 'error' => 'Invalid or missing course_id']);
+        $conn->close();
+        send_json_response(['success' => false, 'error' => 'Invalid or missing course_id'], 400);
     }
-    $deadlines = course_home_fetch_deadlines_json($conn, $userId, null);
-    echo json_encode(['success' => true, 'deadlines' => $deadlines]);
+    $deadlines = course_home_fetch_deadlines_json($conn, $userId, null, $user);
     $conn->close();
-    exit;
+    send_json_response(['success' => true, 'deadlines' => $deadlines], 200);
 }
 
 if ($courseId < 1) {
-    api_json_exit(400, ['success' => false, 'error' => 'Invalid or missing course_id']);
+    $conn->close();
+    send_json_response(['success' => false, 'error' => 'Invalid or missing course_id'], 400);
 }
 
 $row = course_home_fetch_course_row($conn, $userId, $courseId);
 if (!$row) {
-    api_json_exit(404, ['success' => false, 'error' => 'Not found']);
+    $conn->close();
+    send_json_response(['success' => false, 'error' => 'Not found'], 404);
 }
 
 $courseJson = course_home_build_course_json($conn, $userId, $row);
 $code = $row['code'];
 
 if ($part === 'course') {
-    echo json_encode(['success' => true, 'course' => $courseJson]);
     $conn->close();
-    exit;
+    send_json_response(['success' => true, 'course' => $courseJson], 200);
 }
 
-$deadlinesJson = course_home_fetch_deadlines_json($conn, $userId, $code);
+$deadlinesJson = course_home_fetch_deadlines_json($conn, $userId, $code, $user);
 
 if ($part === 'deadlines') {
-    echo json_encode(['success' => true, 'deadlines' => $deadlinesJson]);
     $conn->close();
-    exit;
+    send_json_response(['success' => true, 'deadlines' => $deadlinesJson], 200);
 }
 
-// Default / full: both course + deadlines for this course
-echo json_encode([
+$conn->close();
+send_json_response([
     'success' => true,
     'course' => $courseJson,
     'deadlines' => $deadlinesJson,
-]);
-$conn->close();
+], 200);
 
 // -------------------------------------------------------------------------
 // Helpers
 // -------------------------------------------------------------------------
 
 /**
- * Updated to include syllabus_path
+ * Human-readable next deadline line (replaces missing deadline_helpers::humanize_next_datetime).
+ */
+function course_home_humanize_next_datetime(DateTime $dt, DateTime $now)
+{
+    return $dt->format('D, M j') . ' · ' . $dt->format('g:i A');
+}
+
+/**
+ * Same shape as deadlines.php deadline_payload_from_row (stress_weight uses heavy/light/moderate strings).
+ *
+ * @param array $row
+ * @param bool $has_event_kind
+ * @return array
+ */
+function course_home_deadline_payload_from_row(array $row, $has_event_kind)
+{
+    $dt = new DateTime($row['due_date']);
+    $date_formatted = $dt->format('M j') . ' · ' . $dt->format('g:i A');
+    $date_short = $dt->format('M j');
+    $due_ts = strtotime($row['due_date']);
+    $now = time();
+    if ($due_ts >= $now) {
+        $status = 'upcoming';
+    } else {
+        $days_past = (int) floor(($now - $due_ts) / 86400);
+        $status = ($days_past <= 14) ? 'overdue' : 'completed';
+    }
+
+    $color = $row['color'];
+    $stress = 'moderate';
+    if ($color === 'red') {
+        $stress = 'heavy';
+    } elseif ($color === 'green') {
+        $stress = 'light';
+    } elseif ($color === 'yellow') {
+        $stress = 'moderate';
+    }
+
+    $event_kind = 'assignment';
+    if ($has_event_kind && isset($row['event_kind']) && $row['event_kind'] === 'exam') {
+        $event_kind = 'exam';
+    } elseif (!$has_event_kind) {
+        $t = strtolower($row['title']);
+        if (strpos($t, 'exam') !== false || strpos($t, 'midterm') !== false || strpos($t, 'final exam') !== false) {
+            $event_kind = 'exam';
+        }
+    }
+
+    return [
+        'id' => (int) $row['id'],
+        'title' => $row['title'],
+        'course' => $row['course_code'],
+        'date' => $date_formatted,
+        'date_short' => $date_short,
+        'due_date_iso' => $dt->format('c'),
+        'color' => strtolower((string) $color),
+        'status' => $status,
+        'stress_weight' => $stress,
+        'event_kind' => $event_kind,
+    ];
+}
+
+function course_home_deadlines_user_is_instructor(array $user)
+{
+    $role = isset($user['role']) ? (string) $user['role'] : '';
+    if ($role === 'instructor') {
+        return true;
+    }
+    $email = strtolower((string) ($user['email'] ?? ''));
+    $fallback = ['testinstructor@example.com', 'instructor@example.com', 'emptyinstructor@example.com'];
+    return in_array($email, $fallback, true);
+}
+
+/**
+ * Some DBs have no deadlines.completed column; avoid SQL that references it.
+ */
+function course_home_deadlines_has_completed_column(mysqli $conn)
+{
+    static $cache = null;
+    if ($cache !== null) {
+        return $cache;
+    }
+    $r = $conn->query("SHOW COLUMNS FROM deadlines LIKE 'completed'");
+    $cache = $r && $r->num_rows > 0;
+    return $cache;
+}
+
+/**
+ * Columns to load if present (Aptitude DBs may lag migrations; missing columns must not 404 the route).
+ *
+ * @return string comma-separated list for SELECT
+ */
+function course_home_course_select_list(mysqli $conn)
+{
+    static $cache = null;
+    if ($cache !== null) {
+        return $cache;
+    }
+    $have = [];
+    $r = $conn->query('SHOW COLUMNS FROM courses');
+    while ($r && ($row = $r->fetch_assoc())) {
+        $have[$row['Field']] = true;
+    }
+    $candidates = [
+        'id', 'user_id', 'code', 'title', 'progress',
+        'instructor_name', 'credits', 'term_label',
+        'schedule_days', 'schedule_start', 'syllabus_path',
+    ];
+    $parts = [];
+    foreach ($candidates as $c) {
+        if (!empty($have[$c])) {
+            $parts[] = $c;
+        }
+    }
+    $cache = count($parts) > 0 ? implode(', ', $parts) : 'id, user_id, code, title, progress';
+    return $cache;
+}
+
+/**
  * @return array|null course row
  */
 function course_home_fetch_course_row(mysqli $conn, $userId, $courseId)
 {
-    $stmt = $conn->prepare(
-        'SELECT id, user_id, code, title, instructor_name, credits, term_label, schedule_days, schedule_start, progress, syllabus_path
-         FROM courses WHERE id = ? AND user_id = ? LIMIT 1'
-    );
+    $select = course_home_course_select_list($conn);
+    $sql = "SELECT $select FROM courses WHERE id = ? AND user_id = ? LIMIT 1";
+    $stmt = $conn->prepare($sql);
     if (!$stmt) {
         return null;
     }
@@ -109,7 +238,6 @@ function course_home_fetch_course_row(mysqli $conn, $userId, $courseId)
 }
 
 /**
- * Updated to include syllabus_url
  * @return array course object for JSON
  */
 function course_home_build_course_json(mysqli $conn, $userId, array $row)
@@ -117,23 +245,36 @@ function course_home_build_course_json(mysqli $conn, $userId, array $row)
     $cntStmt = $conn->prepare('SELECT COUNT(*) AS c FROM courses WHERE user_id = ?');
     $cntStmt->bind_param('i', $userId);
     $cntStmt->execute();
-    $cntRes = $cntStmt->get_result()->fetch_assoc();
-    $enrolledCount = (int) ($cntRes['c'] ?? 0);
+    $cntRes = $cntStmt->get_result();
+    $enrolledCount = 0;
+    if ($cntRes) {
+        $fa = $cntRes->fetch_assoc();
+        $enrolledCount = (int) ($fa['c'] ?? 0);
+    }
     $cntStmt->close();
 
     $code = $row['code'];
-    $ndStmt = $conn->prepare(
-        'SELECT due_date FROM deadlines WHERE user_id = ? AND course_code = ? AND completed = 0 ORDER BY due_date ASC LIMIT 1'
-    );
-    $ndStmt->bind_param('is', $userId, $code);
-    $ndStmt->execute();
-    $ndRow = $ndStmt->get_result()->fetch_assoc();
-    $ndStmt->close();
+    if (course_home_deadlines_has_completed_column($conn)) {
+        $ndSql = 'SELECT due_date FROM deadlines WHERE user_id = ? AND course_code = ? AND completed = 0 ORDER BY due_date ASC LIMIT 1';
+    } else {
+        $ndSql = 'SELECT due_date FROM deadlines WHERE user_id = ? AND course_code = ? ORDER BY due_date ASC LIMIT 1';
+    }
+    $ndStmt = $conn->prepare($ndSql);
+    $ndRow = null;
+    if ($ndStmt) {
+        $ndStmt->bind_param('is', $userId, $code);
+        $ndStmt->execute();
+        $ndRes = $ndStmt->get_result();
+        if ($ndRes) {
+            $ndRow = $ndRes->fetch_assoc();
+        }
+        $ndStmt->close();
+    }
 
     if ($ndRow && !empty($ndRow['due_date'])) {
         $dt = new DateTime($ndRow['due_date']);
         $now = new DateTime('now');
-        $nextStr = humanize_next_datetime($dt, $now);
+        $nextStr = course_home_humanize_next_datetime($dt, $now);
     } elseif (!empty($row['schedule_days'])) {
         $start = '';
         if (!empty($row['schedule_start'])) {
@@ -158,9 +299,8 @@ function course_home_build_course_json(mysqli $conn, $userId, array $row)
         'instructor_name' => isset($row['instructor_name']) && $row['instructor_name'] !== ''
             ? $row['instructor_name']
             : null,
-        // Added for download functionality
-        'syllabus_url' => isset($row['syllabus_path']) && $row['syllabus_path'] !== '' 
-            ? $row['syllabus_path'] 
+        'syllabus_url' => isset($row['syllabus_path']) && $row['syllabus_path'] !== ''
+            ? $row['syllabus_path']
             : null,
     ];
 
@@ -176,57 +316,102 @@ function course_home_build_course_json(mysqli $conn, $userId, array $row)
 
 /**
  * @param string|null $courseCode filter by course code, or null for all courses
+ * @param array $user auth user (for instructor vs student queries)
  * @return array list of deadline objects
  */
-function course_home_fetch_deadlines_json(mysqli $conn, $userId, $courseCode)
+function course_home_fetch_deadlines_json(mysqli $conn, $userId, $courseCode, array $user)
 {
-    if ($courseCode !== null) {
-        $stmt = $conn->prepare(
-            'SELECT id, title, course_code, due_date, color, event_kind, completed
-             FROM deadlines WHERE user_id = ? AND course_code = ? ORDER BY due_date ASC'
-        );
-        $stmt->bind_param('is', $userId, $courseCode);
-    } else {
-        $stmt = $conn->prepare(
-            'SELECT id, title, course_code, due_date, color, event_kind, completed
-             FROM deadlines WHERE user_id = ? ORDER BY due_date ASC'
-        );
-        $stmt->bind_param('i', $userId);
+    $has_event_kind = false;
+    $ek = $conn->query("SHOW COLUMNS FROM deadlines LIKE 'event_kind'");
+    if ($ek && $ek->num_rows > 0) {
+        $has_event_kind = true;
     }
 
-    if (!$stmt || !$stmt->execute()) {
+    $is_instructor = course_home_deadlines_user_is_instructor($user);
+
+    $select_d = $has_event_kind
+        ? 'd.id, d.title, d.course_code, d.due_date, d.color, d.event_kind'
+        : 'd.id, d.title, d.course_code, d.due_date, d.color';
+
+    if ($courseCode !== null) {
+        if ($is_instructor) {
+            $sql = "SELECT $select_d FROM deadlines d
+                    INNER JOIN courses c ON c.code = d.course_code AND c.user_id = ?
+                    WHERE c.code = ?
+                    ORDER BY d.due_date ASC";
+            $stmt = $conn->prepare($sql);
+            if (!$stmt) {
+                return [];
+            }
+            $stmt->bind_param('is', $userId, $courseCode);
+        } else {
+            $select_cols = $has_event_kind
+                ? 'id, title, course_code, due_date, color, event_kind'
+                : 'id, title, course_code, due_date, color';
+            $sql = "SELECT $select_cols FROM deadlines WHERE user_id = ? AND course_code = ? ORDER BY due_date ASC";
+            $stmt = $conn->prepare($sql);
+            if (!$stmt) {
+                return [];
+            }
+            $stmt->bind_param('is', $userId, $courseCode);
+        }
+    } else {
+        if ($is_instructor) {
+            $sql = "SELECT $select_d FROM deadlines d
+                    INNER JOIN courses c ON c.code = d.course_code AND c.user_id = ?
+                    ORDER BY d.due_date ASC";
+            $stmt = $conn->prepare($sql);
+            if (!$stmt) {
+                return [];
+            }
+            $stmt->bind_param('i', $userId);
+        } else {
+            $select_cols = $has_event_kind
+                ? 'id, title, course_code, due_date, color, event_kind'
+                : 'id, title, course_code, due_date, color';
+            $sql = "SELECT $select_cols FROM deadlines WHERE user_id = ? ORDER BY due_date ASC";
+            $stmt = $conn->prepare($sql);
+            if (!$stmt) {
+                return [];
+            }
+            $stmt->bind_param('i', $userId);
+        }
+    }
+
+    if (!$stmt->execute()) {
+        $stmt->close();
         return [];
     }
 
     $result = $stmt->get_result();
-    $now = new DateTime('now');
-    $nowTs = $now->getTimestamp();
-    $out = [];
-
+    if (!$result) {
+        $stmt->close();
+        return [];
+    }
+    $rows = [];
     while ($row = $result->fetch_assoc()) {
-        $dt = new DateTime($row['due_date']);
-        $dueTs = $dt->getTimestamp();
-        $status = deadline_status_from_row($row['completed'], $dueTs, $nowTs);
-        $eventKind = deadline_event_kind($row);
-        $color = strtolower((string) $row['color']);
-        if (!in_array($color, ['red', 'yellow', 'green'], true)) {
-            $color = 'yellow';
-        }
+        $rows[] = $row;
+    }
+    $stmt->close();
 
-        $out[] = [
-            'id' => (int) $row['id'],
-            'title' => $row['title'],
-            'course' => $row['course_code'],
-            'date' => format_deadline_display($dt, $now),
-            'date_short' => format_deadline_short($dt),
-            'due_date_iso' => $dt->format('c'),
-            'color' => $color,
-            'status' => $status,
-            'stress_weight' => stress_weight_from_color($color),
-            'event_kind' => $eventKind,
-        ];
+    if ($is_instructor && count($rows) > 0) {
+        $seen = [];
+        $deduped = [];
+        foreach ($rows as $row) {
+            $key = $row['course_code'] . "\0" . $row['title'] . "\0" . $row['due_date'];
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $deduped[] = $row;
+        }
+        $rows = $deduped;
     }
 
-    $stmt->close();
+    $out = [];
+    foreach ($rows as $row) {
+        $out[] = course_home_deadline_payload_from_row($row, $has_event_kind);
+    }
+
     return $out;
 }

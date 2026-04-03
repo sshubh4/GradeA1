@@ -11,7 +11,8 @@
   min-width: 0;
   box-sizing: border-box;
   margin-top: 32px;
-  overflow-x: clip;
+  /* Inner .work-cal-panel scrolls horizontally so all 7 days stay readable on phones */
+  overflow-x: visible;
 }
 
 .work-cal-header-row {
@@ -353,15 +354,21 @@
   border-radius: var(--radius);
   padding: 12px 12px 14px;
   overflow-x: auto;
+  overflow-y: visible;
   -webkit-overflow-scrolling: touch;
+  width: 100%;
+  max-width: 100%;
+  touch-action: pan-x pan-y;
+  scrollbar-gutter: stable;
 }
 
 .work-cal-table {
   display: grid;
-  grid-template-columns: 64px repeat(7, minmax(56px, 1fr));
+  grid-template-columns: 64px repeat(7, minmax(88px, 1fr));
   grid-template-rows: auto 580px;
-  width: 100%;
-  min-width: min(100%, 580px);
+  /* Never shrink below full week width — parent scrolls horizontally on narrow viewports */
+  width: max(100%, 720px);
+  min-width: 720px;
   border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
@@ -638,8 +645,11 @@
     padding: 8px 10px;
   }
 
+  /* Keep min column width; scroll instead of squashing Sat/Sun */
   .work-cal-table {
-    grid-template-columns: 52px repeat(7, minmax(44px, 1fr));
+    grid-template-columns: 52px repeat(7, minmax(88px, 1fr));
+    min-width: 680px;
+    width: max(100%, 680px);
   }
 
   .work-cal-nav-range {
@@ -682,8 +692,9 @@
   }
 
   .work-cal-table {
-    grid-template-columns: 48px repeat(7, minmax(36px, 1fr));
-    min-width: min(100%, 520px);
+    grid-template-columns: 48px repeat(7, minmax(84px, 1fr));
+    min-width: 660px;
+    width: max(100%, 660px);
   }
 
   .work-cal-nav-btn {
