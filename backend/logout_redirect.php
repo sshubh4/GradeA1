@@ -26,8 +26,8 @@ if ($cookie_path !== '/') {
 $host = $_SERVER['HTTP_HOST'] ?? '';
 $is_dev = ($host === 'localhost' || $host === 'localhost:8000' || strpos($host, '127.0.0.1') !== false);
 if ($is_dev) {
-    header('Location: http://localhost:5173/login');
+    header('Location: http://localhost:5173/#/login');
 } else {
-    header('Location: /CSE442/2026-Spring/cse-442b/login');
+    header('Location: /CSE442/2026-Spring/cse-442b/#/login');
 }
 exit;

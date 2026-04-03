@@ -1,6 +1,7 @@
-import React, { Fragment, useEffect, useMemo, useState } from "react";
+import React, { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import AppNav from "../components/AppNav";
+import { isInstructor } from "../utils/userRole";
 import "./CourseHomePage.css";
 
 const getApiBase = () => {
@@ -91,7 +92,7 @@ const UploadIcon = ({ size = 16 }) => (
     className="course-home-upload-icon"
   >
     <path
-      d="M12 16V4m0 0l4 4m-4-4L8 8"
+      d="M12 4v12m0 0l4-4m-4 4L8 12"
       stroke="currentColor"
       strokeWidth="1.5"
       strokeLinecap="round"
@@ -244,9 +245,16 @@ export default function CourseHomePage() {
   const [course, setCourse] = useState(null);
   const [deadlines, setDeadlines] = useState([]);
   const [userEmail, setUserEmail] = useState(null);
+  const [userRole, setUserRole] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [visibleCount, setVisibleCount] = useState(8);
+  const [syllabusDownloading, setSyllabusDownloading] = useState(false);
+  const [syllabusDownloadError, setSyllabusDownloadError] = useState(null);
+  const [syllabusUploading, setSyllabusUploading] = useState(false);
+  const [syllabusUploadError, setSyllabusUploadError] = useState(null);
+  const [syllabusUploadSuccess, setSyllabusUploadSuccess] = useState(null);
+  const syllabusFileInputRef = useRef(null);
 
   const normalizedSlug = String(courseSlug || "").trim();
   const validSlug = normalizedSlug.length > 0;
@@ -286,7 +294,7 @@ export default function CourseHomePage() {
         const matchedCourse = courses.find(
           (c) =>
             toCourseSlug(c.code, c.title).toLowerCase() ===
-            normalizedSlug.toLowerCase()
+            normalizedSlug.toLowerCase(),
         );
         if (!matchedCourse || !matchedCourse.id) {
           setError("Course not found.");
@@ -331,6 +339,7 @@ export default function CourseHomePage() {
             const meData = await meRes.json();
             if (meData.success && meData.user) {
               setUserEmail(meData.user.email);
+              setUserRole(meData.user.role ?? "student");
             }
           }
         });
@@ -338,6 +347,103 @@ export default function CourseHomePage() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [validSlug, normalizedSlug, navigate]);
+
+  const handleSyllabusFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !course?.id) return;
+
+    const looksPdf =
+      file.name.toLowerCase().endsWith(".pdf") ||
+      file.type === "application/pdf";
+    if (!looksPdf) {
+      setSyllabusUploadError("Please choose a PDF file.");
+      return;
+    }
+
+    setSyllabusUploadError(null);
+    setSyllabusUploadSuccess(null);
+    setSyllabusUploading(true);
+
+    try {
+      const base = getApiBase();
+      const form = new FormData();
+      form.append("course_id", String(course.id));
+      form.append("file", file);
+      const res = await fetch(`${base}/syllabus_upload.php`, {
+        method: "POST",
+        credentials: "include",
+        body: form,
+      });
+
+      if (res.status === 401) {
+        navigate("/login");
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSyllabusUploadError(
+          data.message || `Upload failed (${res.status}).`,
+        );
+        return;
+      }
+      setSyllabusUploadSuccess(
+        data.message || "Syllabus uploaded successfully.",
+      );
+    } catch (err) {
+      setSyllabusUploadError(err?.message || "Upload failed.");
+    } finally {
+      setSyllabusUploading(false);
+    }
+  };
+
+  const handleDownloadSyllabus = async () => {
+    setSyllabusDownloadError(null);
+    if (!course?.id) return;
+
+    const base = getApiBase();
+    const url = `${base}/download_syllabus.php?course_id=${course.id}`;
+    setSyllabusDownloading(true);
+
+    try {
+      const res = await fetch(url, {
+        credentials: "include",
+      });
+
+      if (res.status === 401) {
+        navigate("/login");
+        return;
+      }
+
+      if (!res.ok) {
+        setSyllabusDownloadError(`Syllabus download failed (${res.status}).`);
+        return;
+      }
+
+      const blob = await res.blob();
+      const disposition = res.headers.get("content-disposition") || "";
+      const match =
+        /filename\*=UTF-8''([^;]+)|filename="?([^"]+)"?/i.exec(disposition);
+      const filename = decodeURIComponent(match?.[1] || match?.[2] || "");
+      const downloadName =
+        filename ||
+        `${course.code.replace(/\s+/g, "")}-syllabus-${course.title}.pdf`;
+
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objectUrl;
+      a.download = downloadName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch (e) {
+      setSyllabusDownloadError(e?.message || "Syllabus download failed.");
+    } finally {
+      setSyllabusDownloading(false);
+    }
+  };
 
   const reminders = useMemo(() => {
     const upcoming = deadlines.filter((d) => d.status === "upcoming");
@@ -374,6 +480,8 @@ export default function CourseHomePage() {
   const coursesLineMobile = course
     ? `${course.enrolled_course_count} ${course.enrolled_course_count === 1 ? "course" : "courses"}`
     : "";
+
+  const showClasslistLink = isInstructor(userRole, userEmail);
 
   if (!validSlug) {
     return (
@@ -432,7 +540,10 @@ export default function CourseHomePage() {
                     <span className="course-home-sr-only">
                       {course.code}: {course.title}
                     </span>
-                    <span className="course-home-hero-title-visual" aria-hidden="true">
+                    <span
+                      className="course-home-hero-title-visual"
+                      aria-hidden="true"
+                    >
                       <span className="course-home-hero-title-mobile">
                         <span className="course-home-hero-code-line">
                           {course.code}
@@ -450,7 +561,9 @@ export default function CourseHomePage() {
                     {instructorDisplay}
                   </p>
                   <p className="course-home-hero-meta-mobile">
-                    <span className="course-home-hero-by-mobile">{byLineMobile}</span>
+                    <span className="course-home-hero-by-mobile">
+                      {byLineMobile}
+                    </span>
                     <span className="course-home-hero-courses-mobile">
                       {coursesLineMobile}
                     </span>
@@ -468,6 +581,16 @@ export default function CourseHomePage() {
                   Download Syllabus
                 </button>
               </div>
+              {(syllabusDownloadError || syllabusUploadError) && (
+                <p className="course-home-error" role="alert">
+                  {syllabusUploadError || syllabusDownloadError}
+                </p>
+              )}
+              {syllabusUploadSuccess && (
+                <p className="course-home-upload-success" role="status">
+                  {syllabusUploadSuccess}
+                </p>
+              )}
             </div>
           </section>
 

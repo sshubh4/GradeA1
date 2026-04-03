@@ -1,12 +1,14 @@
 # Deploying to Aptitude (aptitude.cse.buffalo.edu)
 
+**Team reference (SSH, Cattle, permissions, migrations):** [documents/DEPLOY_SERVERS.md](documents/DEPLOY_SERVERS.md)
+
 This guide covers how to deploy the Wellness Hub app so it works at:
 - **Base URL**: `https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442b/`
 - **Direct page access**: Typing the full URL for any page should work
 
 ## URL Structure
 
-| URL | Page |
+| URL | Page | `
 |-----|------|
 | `.../cse-442b/` | Login (default) |
 | `.../cse-442b/login` | Login |

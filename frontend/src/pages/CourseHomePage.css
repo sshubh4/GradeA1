@@ -2,8 +2,11 @@
   /* Wider than typical 1280 layouts; keeps modest gutters on ultra-wide */
   --course-home-content-max: min(1680px, 100%);
   min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
+  overflow-x: clip;
   background: #f9fafb;
   color: #101828;
   font-family: Inter, system-ui, sans-serif;
@@ -24,6 +27,13 @@
 
 .course-home-error {
   color: #b91c1c;
+}
+
+.course-home-upload-success {
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #0d9488;
 }
 
 .course-home-text-btn {
@@ -175,6 +185,36 @@
   align-items: stretch;
 }
 
+.course-home-hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.course-home-classlist-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 20px;
+  background: transparent;
+  color: #fff;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.course-home-classlist-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
 .course-home-upload {
   display: inline-flex;
   align-items: center;
@@ -235,9 +275,21 @@
     gap: 28px;
   }
 
-  .course-home-upload-hero {
+  .course-home-hero-actions {
     flex-shrink: 0;
     width: auto;
+    align-items: stretch;
+    min-width: 240px;
+  }
+
+  .course-home-classlist-hero {
+    width: 100%;
+    min-height: 52px;
+  }
+
+  .course-home-upload-hero {
+    flex-shrink: 0;
+    width: 100%;
     min-width: 240px;
     max-width: none;
     margin-top: 0;
@@ -383,7 +435,7 @@
   align-items: center;
   justify-content: center;
   padding: 5px 12px;
-  border-radius: 9999px;
+  border-radius: var(--btn-radius, 8px);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.2;

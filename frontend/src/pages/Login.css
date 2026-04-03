@@ -1,24 +1,34 @@
 /* Main Container */
 .login-container {
   min-height: 100vh;
+  min-height: 100dvh;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   align-items: stretch; /* Stretch to fill height */
   justify-content: stretch; /* Stretch to fill width */
   background: #2c2c2c; /* Dark grey background */
   padding: 0;
   margin: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  box-sizing: border-box;
 }
 
 /* Wrapper for both panels */
 .login-wrapper {
   display: flex;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   height: 100vh; /* Full viewport height */
+  height: 100dvh;
   background: white;
   border-radius: 0;
   overflow: hidden;
   box-shadow: none; /* Remove shadow for edge-to-edge */
+  box-sizing: border-box;
 }
 
 /* Left Panel - Login Form */
@@ -39,18 +49,31 @@
   max-width: 400px;
 }
 
-/* App name - consistent across Login, Forgot Password, Create Account (always largest) */
+/* App name — same type treatment as AppNav “Wellness Hub” (.appnav-brand); larger size for auth hero */
 .auth-app-name {
-  font-size: 2.5rem;
+  font-family: 'Caveat', 'Segoe Print', 'Segoe Script', cursive, serif;
+  font-size: 2.75rem;
   font-weight: 700;
   color: #0f172a;
   margin: 0 0 28px 0;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  -webkit-font-smoothing: antialiased;
+  text-shadow:
+    0.45px 0 0 currentColor,
+    -0.45px 0 0 currentColor,
+    0 0.35px 0 currentColor,
+    0 -0.35px 0 currentColor;
 }
 .auth-app-name-accent {
   color: #005bbb;
-  font-weight: 800;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-shadow:
+    0.45px 0 0 currentColor,
+    -0.45px 0 0 currentColor,
+    0 0.35px 0 currentColor,
+    0 -0.35px 0 currentColor;
 }
 
 .login-title {
@@ -479,6 +502,20 @@
 
   .login-content {
     padding: 0; /* Remove padding since panel has it */
+  }
+}
+
+@media (max-width: 360px) {
+  .login-form-panel {
+    padding: 88px max(16px, env(safe-area-inset-left)) 32px max(16px, env(safe-area-inset-right));
+  }
+
+  .auth-app-name {
+    font-size: 2.15rem;
+  }
+
+  .login-title {
+    font-size: 28px;
   }
 }
 
