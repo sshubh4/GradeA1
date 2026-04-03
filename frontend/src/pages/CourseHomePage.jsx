@@ -572,58 +572,14 @@ export default function CourseHomePage() {
                     {termLine}
                   </p>
                 </div>
-                <div className="course-home-hero-actions">
-                  {showClasslistLink && (
-                    <button
-                      type="button"
-                      className="course-home-classlist-btn course-home-classlist-hero"
-                      onClick={() =>
-                        navigate(`/course/${normalizedSlug}/classlist`)
-                      }
-                    >
-                      Classlist settings
-                    </button>
-                  )}
-                  {showClasslistLink && (
-                    <input
-                      ref={syllabusFileInputRef}
-                      type="file"
-                      accept=".pdf,application/pdf"
-                      className="course-home-sr-only"
-                      onChange={handleSyllabusFileChange}
-                      tabIndex={-1}
-                    />
-                  )}
-                  {showClasslistLink ? (
-                    <button
-                      type="button"
-                      className="course-home-upload course-home-upload-hero"
-                      onClick={() => {
-                        setSyllabusUploadError(null);
-                        setSyllabusUploadSuccess(null);
-                        syllabusFileInputRef.current?.click();
-                      }}
-                      disabled={syllabusUploading}
-                    >
-                      <UploadIcon size={22} />
-                      {syllabusUploading
-                        ? "Uploading..."
-                        : "Upload Syllabus"}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="course-home-upload course-home-upload-hero"
-                      onClick={handleDownloadSyllabus}
-                      disabled={syllabusDownloading}
-                    >
-                      <UploadIcon size={22} />
-                      {syllabusDownloading
-                        ? "Downloading..."
-                        : "Download Syllabus"}
-                    </button>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  className="course-home-upload course-home-upload-hero"
+                  onClick={() => navigate("/schedule_upload")}
+                >
+                  <UploadIcon size={22} />
+                  Download Syllabus
+                </button>
               </div>
               {(syllabusDownloadError || syllabusUploadError) && (
                 <p className="course-home-error" role="alert">
