@@ -276,9 +276,12 @@
 @media (max-width: 768px) {
   .myperf-main {
     margin: 16px auto;
-    padding: 0 16px 40px;
-    padding-left: max(16px, env(safe-area-inset-left));
-    padding-right: max(16px, env(safe-area-inset-right));
+    padding: 0 14px 40px;
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .myperf-grid {

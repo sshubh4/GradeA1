@@ -649,7 +649,7 @@ export default function CourseHomePage() {
                 </div>
 
                 <aside
-                  className="course-home-col-reminders course-home-reminders-desktop-only"
+                  className="course-home-col-reminders"
                   aria-label="Reminders"
                 >
                   <section

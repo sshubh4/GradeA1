@@ -141,12 +141,28 @@
   border: 1px solid #d1d5dc;
   border-radius: 8px;
   font-family: inherit;
+  background: #fff;
+  color: #101828;
+  color-scheme: light;
+}
+
+.classlist-input::placeholder {
+  color: #9ca3af;
 }
 
 .classlist-input:focus {
   outline: 2px solid #0f2c59;
   outline-offset: 1px;
   border-color: #0f2c59;
+}
+
+/* Keep white when browser autofill / dark system UI would tint the field */
+.classlist-input:-webkit-autofill,
+.classlist-input:-webkit-autofill:hover,
+.classlist-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #101828;
+  box-shadow: 0 0 0 1000px #fff inset;
+  transition: background-color 99999s ease-out;
 }
 
 .classlist-submit {

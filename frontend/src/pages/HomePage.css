@@ -36,35 +36,44 @@
   border-radius: 12px;
   padding: 28px;
   display: grid;
-  grid-template-columns: 1fr 320px;
+  /* minmax(0,…) lets columns shrink below intrinsic calendar width so the grid stays viewport-wide */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
   grid-template-rows: auto auto;
   gap: 28px;
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
   position: relative;
   align-items: stretch;
   min-width: 0;
+  max-width: 100%;
 }
 
 /* Desktop: main column (stress + courses) left row1, insight below courses left row2, sidebar right spanning both rows */
 .page-inner .main-column {
   grid-column: 1;
   grid-row: 1;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .page-inner .insight-card {
   grid-column: 1;
   grid-row: 2;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .page-inner .sidebar {
   grid-column: 2;
   grid-row: 1 / -1;
+  min-width: 0;
 }
 
 .main-column {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card {
@@ -535,7 +544,7 @@
 
 @media (max-width: 900px) {
   .page-inner {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
   }
   .page-inner .main-column,
@@ -552,24 +561,32 @@
   }
 }
 
-/* ========== Mobile: tablet and below ========== */
+/* ========== Mobile: tablet and below (students + instructors) ========== */
 @media (max-width: 768px) {
   .container {
     margin: 0 auto;
-    padding: 20px 20px 48px;
+    padding: 12px 14px 48px;
     max-width: 100%;
-    /* Respect safe area for notched devices */
-    padding-left: max(20px, env(safe-area-inset-left));
-    padding-right: max(20px, env(safe-area-inset-right));
+    min-width: 0;
+    box-sizing: border-box;
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
     padding-bottom: max(48px, env(safe-area-inset-bottom));
   }
 
   .page-inner {
-    padding: 24px 20px;
-    gap: 24px;
+    padding: 18px 14px;
+    gap: 20px;
     grid-template-columns: 1fr;
     border-radius: 16px;
     box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .card.stress-forecast {
+    max-width: 100%;
+    min-width: 0;
   }
 
   .main-column {
@@ -776,15 +793,15 @@
 /* ========== Mobile: small phones ========== */
 @media (max-width: 480px) {
   .container {
-    padding-left: max(16px, env(safe-area-inset-left));
-    padding-right: max(16px, env(safe-area-inset-right));
-    padding-top: 16px;
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-top: 12px;
     padding-bottom: max(40px, env(safe-area-inset-bottom));
   }
 
   .page-inner {
-    padding: 20px 16px;
-    gap: 20px;
+    padding: 16px 12px;
+    gap: 18px;
     border-radius: 12px;
   }
 
