@@ -96,7 +96,17 @@ if ($password_hash === false) {
     exit;
 }
 
-$stmt = $conn->prepare('INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)');
+$has_role = false;
+$role_col = $conn->query("SHOW COLUMNS FROM users LIKE 'role'");
+if ($role_col && $role_col->num_rows > 0) {
+    $has_role = true;
+}
+
+$insert_sql = $has_role
+    ? 'INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)'
+    : 'INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)';
+
+$stmt = $conn->prepare($insert_sql);
 if (!$stmt) {
     $conn->close();
     http_response_code(500);
@@ -104,14 +114,26 @@ if (!$stmt) {
     exit;
 }
 
-$stmt->bind_param('ssss', $username, $email_lower, $password_hash, $role);
+if ($has_role) {
+    $stmt->bind_param('ssss', $username, $email_lower, $password_hash, $role);
+} else {
+    $stmt->bind_param('sss', $username, $email_lower, $password_hash);
+}
 
 if (!$stmt->execute()) {
     if ($conn->errno === 1062) {
+        $dup_err = strtolower((string) $conn->error);
         $stmt->close();
         $conn->close();
         http_response_code(409);
-        echo json_encode(['ok' => false, 'error' => 'Username or email already exists']);
+        if (strpos($dup_err, 'username') !== false) {
+            echo json_encode([
+                'ok' => false,
+                'error' => 'Server schema still enforces unique names. Ask admin to run migrate_users_username_nonunique.sql',
+            ]);
+        } else {
+            echo json_encode(['ok' => false, 'error' => 'An account with this email already exists']);
+        }
         exit;
     }
     $stmt->close();
@@ -131,3 +153,6 @@ echo json_encode([
     'userId' => (int) $userId,
     'message' => 'Account created successfully. You can now sign in.',
 ]);
+
+
+

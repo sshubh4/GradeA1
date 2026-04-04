@@ -18,6 +18,7 @@ echo "  cd $REMOTE_PATH/backend"
 echo "  mysql -u $DB_USER -p $DB_NAME < scripts/migrate_add_password_reset.sql"
 echo "  mysql -u $DB_USER -p $DB_NAME < scripts/migrate_add_course_schedule.sql"
 echo "  mysql -u $DB_USER -p $DB_NAME < scripts/migrate_add_role.sql"
+echo "  mysql -u $DB_USER -p $DB_NAME < schema/migrate_add_onboarding.sql"
 echo ""
 read -p "Have you run the migrations? (y to continue, anything else to exit): " ans
 [[ "$ans" != "y" && "$ans" != "Y" ]] && echo "Exiting. Run migrations first, then run this script again." && exit 1

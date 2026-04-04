@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AppNav from '../components/AppNav'
+import WeeklyStressForecast from '../components/WeeklyStressForecast'
+import InstructorTeachingSchedule from '../components/InstructorTeachingSchedule'
+import DailyInsight from '../components/DailyInsight'
+import { isInstructor } from '../utils/userRole'
 import './HomePage.css'
-import insightImage from '../assets/image.png'
 
 const getApiBase = () => {
   const host = window.location.hostname
@@ -14,11 +17,15 @@ const getApiBase = () => {
   return 'http://localhost:8000/backend/api'
 }
 
-// Fallback: emails that can create courses (for users without role column)
-const INSTRUCTOR_EMAILS = ['testinstructor@example.com', 'instructor@example.com']
-
-const isInstructor = (userRole, email) =>
-  userRole === 'instructor' || (email && INSTRUCTOR_EMAILS.includes(email.toLowerCase()))
+const toCourseSlug = (course) => {
+  const codePart = (course?.code || '').replace(/[^a-zA-Z0-9]/g, '')
+  const titlePart = (course?.title || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  const slug = [codePart, titlePart].filter(Boolean).join('-')
+  return slug || String(course?.id || '')
+}
 
 export default function HomePage() {
   const navigate = useNavigate()
@@ -159,29 +166,12 @@ export default function HomePage() {
       <main className="container">
         <div className="page-inner">
           <section className="main-column">
-          <button type="button" className="card stress-forecast clickable-tile">
-            <h2>Weekly Stress Forecast</h2>
-            <div className="week-markers">
-              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
-                <div key={d} className="marker">
-                  <div className="dot" />
-                  <div className="label">{d}</div>
-                </div>
-              ))}
-            </div>
-            <div className="load-row">
-              <div className="load-label">Load:</div>
-              <div className="load-bar-wrapper">
-                <div className="load-bar">
-                  <div className="load-fill" />
-                </div>
-                <div className="load-labels">
-                  <span className="load-low">Low</span>
-                  <span className="load-high">High</span>
-                </div>
-              </div>
-            </div>
-          </button>
+          {!loading && !isInstructor(userRole, userEmail) && (
+            <WeeklyStressForecast deadlines={deadlines} />
+          )}
+          {!loading && isInstructor(userRole, userEmail) && (
+            <InstructorTeachingSchedule courses={courses} />
+          )}
 
           <div className="section-header">
             <h3 className="section-title">Current Courses</h3>
@@ -193,11 +183,23 @@ export default function HomePage() {
           {loading ? (
             <p className="homepage-loading">Loading…</p>
           ) : courses.length === 0 ? (
-            <p className="homepage-empty">{isInstructor(userRole, userEmail) ? 'No courses yet. Use + to add.' : 'No courses yet.'}</p>
+            <p className="homepage-empty">{isInstructor(userRole, userEmail) ? 'No current courses assigned.' : 'No courses yet.'}</p>
           ) : (
           <div className="courses">
             {courses.map((c) => (
-              <div className="card course-card course-card-with-actions" key={c.id}>
+              <div
+                className="card course-card course-card-with-actions course-card-clickable"
+                key={c.id}
+                tabIndex={0}
+                aria-label={`Open ${c.code} course home`}
+                onClick={() => navigate(`/course/${toCourseSlug(c)}`)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    navigate(`/course/${toCourseSlug(c)}`)
+                  }
+                }}
+              >
                 {isInstructor(userRole, userEmail) && (
                   <button
                     type="button"
@@ -237,6 +239,20 @@ export default function HomePage() {
         <aside className="sidebar">
           <div className="sidebar-card">
             <h4>Upcoming Deadlines</h4>
+            <p className="deadline-legend" role="note">
+              <span className="deadline-legend-item">
+                <span className="deadline-legend-dot green" aria-hidden="true" />
+                Lighter expected stress
+              </span>
+              <span className="deadline-legend-item">
+                <span className="deadline-legend-dot yellow" aria-hidden="true" />
+                Moderate
+              </span>
+              <span className="deadline-legend-item">
+                <span className="deadline-legend-dot red" aria-hidden="true" />
+                Heavier expected stress
+              </span>
+            </p>
             {!loading && (
             deadlines.length === 0 ? (
               <p className="homepage-empty">No upcoming deadlines.</p>
@@ -264,16 +280,7 @@ export default function HomePage() {
           </div>
         </aside>
 
-        <div className="card insight insight-card">
-            <h4 className="insight-title">
-              <img src={insightImage} alt="Daily Insight" className="insight-icon" />
-              Daily Insight
-            </h4>
-            <blockquote>
-              "Balance is not something you find, it's something you create. Take time today to focus on what truly matters."
-            </blockquote>
-            <div className="insight-date">Thursday, February 5, 2026</div>
-          </div>
+        <DailyInsight />
         </div>
       </main>
 

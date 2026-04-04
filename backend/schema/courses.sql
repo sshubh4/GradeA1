@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS courses (
     user_id INT NOT NULL,
     code VARCHAR(32) NOT NULL,
     title VARCHAR(255) NOT NULL,
+    instructor_name VARCHAR(255) NULL,
     next_class VARCHAR(64) NOT NULL,
     progress INT NOT NULL DEFAULT 0,
     schedule_days VARCHAR(64) NULL,

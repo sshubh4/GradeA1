@@ -1,0 +1,214 @@
+# Stress Level Algorithm – Three Buckets (All 16 Questions)
+
+Uses **every** survey question. Final score 0–100. Validate against Q1 (self-reported stress).
+
+---
+
+## Complete Survey → Algorithm Mapping
+
+| Q | Question | Bucket | Weight / Mapping |
+|---|----------|--------|------------------|
+| Q1 | Self-reported stress 1–10 | **Validation** | Ground truth; do not use as input |
+| Q2 | Commute time | 3 | 0–10 pts (see table) |
+| Q3 | Travel exhaustion 1–10 | 3 | 0–8 pts (value/10 × 8, capped) |
+| Q4(i) | Clarity changes <48hrs | 3 | 0–3 pts base × 1.5 if Q4(ii)=Yes |
+| Q4(ii) | Delay from clarity? Yes/No | 3 | Multiplier 1.5× on Q4(i) |
+| Q5 | Recovery time | 3 | 0–3 pts (None=3, Short=2, Moderate=1, Long=0) |
+| Q6 | Productivity drop >50%? Yes/No | 3 | Multiplier 1.5× on Q5 |
+| Q7 | Weekly classwork hours | 3 | 0–6 pts (0-5=1, 6-10=2, 11-20=4, 20+=6) |
+| Q8 | Academic field | 1 | Multiplier: Med/Health 1.15×, Law 1.10×, Eng 1.05×, Bus 1.0×, Arts 0.95× |
+| Q9 | Credits this semester | 3 | Multiplier: 1-11=1.1×, 12-14=1.0×, 15-18=1.15×, 19+=1.3× |
+| Q10(i) | Task counts (7 types) | 1 | Base weights per type (see table) |
+| Q10(ii) | Stress rating per task (1–5) | 1 | rating/5 multiplier on each type |
+| Q11(i) | Main deadline type | 1 | Type weight 0–1.0 (see table) |
+| Q11(ii) | How far in advance started | 1 | Procrastination 0.7–2.0 (see table) |
+| Q12 | Outside commitments (8 types) | 2 | 0–25 pts (hrs × intensity per type) |
+| Q13 | Exams causing stress (threshold) | 3 | 0–5 pts (1 exam=5, 2=3, 3=2, 4+=0.5; lower = more sensitive) |
+| Q14 | Lecture/lab hours per week | 3 | 0–6 pts (0-5=1, 6-10=3, 11-15=4, 16+=6) |
+| Q15 | Career prep hours per week | 2 | 0–8 pts (None=0, 1-5=3, 6-10=5, 11+=8) |
+| Q16 | Overwhelm threshold (hours) | 3 | 0–5 pts: overload ratio Q14/Q16; if ≥1.0 add 5, if 0.8–1.0 add 3, if 0.6–0.8 add 1 |
+
+---
+
+## Bucket 1: Academic Workload (0–40 pts)
+
+### Q10(i) Task type base weights
+
+| Type | Count map | Base weight | Max contribution |
+|------|-----------|-------------|------------------|
+| Homework/Assignments | None=0, 1=1, 2=2, 3=3, 4+=4 | 1.0 | 4 × 1.0 = 4 |
+| Quizzes | same | 1.5 | 4 × 1.5 = 6 |
+| Midterm/Final Exam | same | 4.0 | 4 × 4.0 = 16 |
+| Lab Report | same | 1.5 | 4 × 1.5 = 6 |
+| Project (group or solo) | same | 3.0 | 4 × 3.0 = 12 |
+| Essay/Research Paper | same | 2.5 | 4 × 2.5 = 10 |
+| Presentation/Demo | same | 2.0 | 4 × 2.0 = 8 |
+
+**Step 1:** For each type: `count × base_weight × (stress_rating/5)`. Skip if N/A.
+
+### Q11(i) Deadline type weight
+
+| Answer | Weight |
+|--------|--------|
+| Midterm/Final Exam | 1.0 |
+| Major Project | 0.8 |
+| Essay/Research Paper | 0.7 |
+| Lab Report or Assignment | 0.5 |
+| Presentation/Demo | 0.6 |
+| Job/Interview | 0.4 |
+| I don't have a major deadline | 0.0 |
+
+### Q11(ii) Procrastination multiplier
+
+| Answer | Multiplier |
+|--------|------------|
+| I haven't started yet | 2.0 |
+| Started the same day it's due | 1.8 |
+| Started 1–2 days before | 1.3 |
+| Started 3–5 days before | 1.0 |
+| Started more than a week ago | 0.7 |
+| Not applicable | 0.0 |
+
+**Step 2:** Add `deadline_type_weight × procrastination × 10` to Bucket 1.
+
+### Q8 Field multiplier (applies to Bucket 1 total)
+
+| Field | Multiplier |
+|-------|------------|
+| Medical, Health Sciences | 1.15 |
+| Law | 1.10 |
+| Engineering, Architecture | 1.05 |
+| Business, Economics | 1.0 |
+| Arts, Design, Sciences | 0.95 |
+
+**Normalize Bucket 1 to 0–40.**
+
+---
+
+## Bucket 2: Outside Commitments (0–25 pts)
+
+### Q12 Commitment types × intensity
+
+| Type | Hours map | Intensity weight |
+|------|-----------|------------------|
+| Part-time job (desk/office) | 0/N/A=0, 1-5=3, 6-10=8, 11-15=13, 16+=18 | 0.6 |
+| Part-time job (physical/labor) | same | 1.2 |
+| Varsity/club athletics | same | 1.3 |
+| Research assistant/TA | same | 0.8 |
+| Student club/organization | same | 0.5 |
+| Family responsibilities | same | 0.9 |
+| Religious/community | same | 0.4 |
+| Other commitments | same | 0.6 |
+
+**Formula:** Sum over types: `mapped_hours × intensity_weight`. Normalize to 0–25.
+
+### Q15 Career prep hours (add to Bucket 2)
+
+| Answer | Pts |
+|--------|-----|
+| None, N/A | 0 |
+| 1–5 hrs | 3 |
+| 6–10 hrs | 5 |
+| 11+ hrs | 8 |
+
+**Add to Bucket 2 before normalize.** Max Bucket 2 = 25.
+
+---
+
+## Bucket 3: Contextual (0–35 pts)
+
+### Q2 Commute
+
+| Answer | Pts |
+|--------|-----|
+| I live on campus | 0 |
+| < 15 mins | 2 |
+| 15–30 mins | 4 |
+| 30–60 mins | 7 |
+| 60+ mins | 10 |
+
+### Q3 Travel exhaustion
+
+`(value / 10) × 8` pts, capped at 2× median. Max 8 pts.
+
+### Q4(i) + Q4(ii) Clarity
+
+| Q4(i) | Base pts | ×1.5 if Q4(ii)=Yes |
+|-------|----------|---------------------|
+| Never | 0 | 0 |
+| Rarely | 1 | 1.5 |
+| Occasionally | 2 | 3 |
+| Frequently | 3 | 4.5 (cap 4.5) |
+
+### Q5 + Q6 Recovery
+
+| Q5 | Base pts | ×1.5 if Q6=Yes |
+|----|----------|----------------|
+| None (start immediately) | 3 | 4.5 |
+| Short (<2 hrs) | 2 | 3 |
+| Moderate (2–6 hrs) | 1 | 1.5 |
+| Long (full day+) | 0 | 0 |
+
+### Q7 Classwork hours
+
+| Answer | Pts |
+|--------|-----|
+| 0–5 | 1 |
+| 6–10 | 2 |
+| 11–20 | 4 |
+| 20+ | 6 |
+
+### Q9 Credits multiplier
+
+Apply to Bucket 3 subtotal: 1–11=1.1×, 12–14=1.0×, 15–18=1.15×, 19+=1.3×
+
+### Q13 Exam sensitivity
+
+Lower threshold = more stress-prone.
+
+| Answer | Pts |
+|--------|-----|
+| 1 exam | 5 |
+| 2 exams | 3 |
+| 3 exams | 2 |
+| 4+ exams | 0.5 |
+| Empty | 1 |
+
+### Q14 Lecture/lab hours
+
+| Answer | Pts |
+|--------|-----|
+| 0–5 | 1 |
+| 6–10 | 3 |
+| 11–15 | 4 |
+| 16+ | 6 |
+| Empty | 2 |
+
+### Q16 Overwhelm (vs Q14)
+
+Overload ratio = Q14_hrs / Q16_threshold. If Q16 empty, 0 pts.
+
+| Ratio | Pts |
+|-------|-----|
+| ≥ 1.0 (at or past limit) | 5 |
+| 0.8–1.0 | 3 |
+| 0.6–0.8 | 1 |
+| < 0.6 | 0 |
+
+**Normalize Bucket 3 to 0–35.**
+
+---
+
+## Final Score
+
+```
+Final = Bucket1 + Bucket2 + Bucket3  →  scale to 0–100
+```
+
+**Categories:** 0–30 Low, 31–55 Moderate, 56–75 High, 76–100 Critical
+
+---
+
+## Validation
+
+Compare Final (÷10) with Q1. Flag if |score/10 − Q1| > 3. Use flagged cases to tune weights.

@@ -2,8 +2,9 @@
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
   color: #0b2540;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .homepage-loading,
@@ -35,35 +36,44 @@
   border-radius: 12px;
   padding: 28px;
   display: grid;
-  grid-template-columns: 1fr 320px;
+  /* minmax(0,…) lets columns shrink below intrinsic calendar width so the grid stays viewport-wide */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
   grid-template-rows: auto auto;
   gap: 28px;
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
   position: relative;
   align-items: stretch;
   min-width: 0;
+  max-width: 100%;
 }
 
 /* Desktop: main column (stress + courses) left row1, insight below courses left row2, sidebar right spanning both rows */
 .page-inner .main-column {
   grid-column: 1;
   grid-row: 1;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .page-inner .insight-card {
   grid-column: 1;
   grid-row: 2;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .page-inner .sidebar {
   grid-column: 2;
   grid-row: 1 / -1;
+  min-width: 0;
 }
 
 .main-column {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card {
@@ -119,26 +129,6 @@
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
-
-.stress-forecast h2 {
-  margin: 0 0 12px 0;
-}
-.week-markers {
-  display: flex;
-  gap: 18px;
-  padding: 12px 0 18px;
-}
-.marker { text-align: center; width: 40px }
-.marker .dot { width: 18px; height: 18px; background: linear-gradient(180deg,var(--accent-start),var(--accent-end)); border-radius: 50%; margin: 0 auto 8px }
-.marker .label { font-size: 12px; color: var(--muted) }
-
-.load-row { display: flex; align-items: center; gap: 12px }
-.load-label { font-size: 14px; color: var(--muted); flex-shrink: 0 }
-.load-bar-wrapper { flex: 1; display: flex; flex-direction: column; gap: 6px }
-.load-bar { width: 100%; background: #f3f5f7; height: 12px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border) }
-.load-fill { height: 100%; width: 62%; background: linear-gradient(90deg, var(--accent-start), var(--accent-end)) }
-.load-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted) }
-
 
 .section-title { text-align:left; margin: 8px 0 0; color: #0b2540 }
 .section-header { display:flex; align-items:center; justify-content:space-between }
@@ -228,10 +218,16 @@
 }
 
 /* Course card with delete: trash at top right, visible only on hover (instructor only) */
+.course-card-clickable {
+  cursor: pointer;
+}
 .course-card-with-actions {
   position: relative;
   cursor: default;
   transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.course-card-with-actions.course-card-clickable {
+  cursor: pointer;
 }
 .course-card-with-actions:hover {
   transform: translateY(-2px);
@@ -453,6 +449,41 @@
   margin: 0 0 12px 0;
   flex-shrink: 0;
 }
+
+/* Deadline list: dot colors match backend stress_weight (green/yellow/red) */
+.deadline-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0 0 14px 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.deadline-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.deadline-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.deadline-legend-dot.green {
+  background: #10b981;
+}
+.deadline-legend-dot.yellow {
+  background: #f0b100;
+}
+.deadline-legend-dot.red {
+  background: #fb2c36;
+}
+
 .deadlines { 
   list-style: none; 
   padding: 0; 
@@ -513,7 +544,7 @@
 
 @media (max-width: 900px) {
   .page-inner {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
   }
   .page-inner .main-column,
@@ -522,76 +553,44 @@
     grid-column: 1;
     grid-row: auto;
   }
-  .progress-bar { width: 220px }
+
+  /* Let the bar shrink with the row — fixed 220px caused overflow between ~768–900px */
+  .progress-bar {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
-/* ========== Mobile: tablet and below ========== */
+/* ========== Mobile: tablet and below (students + instructors) ========== */
 @media (max-width: 768px) {
   .container {
     margin: 0 auto;
-    padding: 20px 20px 48px;
+    padding: 12px 14px 48px;
     max-width: 100%;
-    /* Respect safe area for notched devices */
-    padding-left: max(20px, env(safe-area-inset-left));
-    padding-right: max(20px, env(safe-area-inset-right));
+    min-width: 0;
+    box-sizing: border-box;
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
     padding-bottom: max(48px, env(safe-area-inset-bottom));
   }
 
   .page-inner {
-    padding: 24px 20px;
-    gap: 24px;
+    padding: 18px 14px;
+    gap: 20px;
     grid-template-columns: 1fr;
     border-radius: 16px;
     box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .card.stress-forecast {
+    max-width: 100%;
+    min-width: 0;
   }
 
   .main-column {
     gap: 24px;
-  }
-
-  /* Stress forecast: clearer hierarchy, comfortable spacing */
-  .card.stress-forecast {
-    padding: 24px 20px;
-    border-radius: 16px;
-  }
-
-  .stress-forecast h2 {
-    font-size: 1.25rem;
-    margin-bottom: 16px;
-    letter-spacing: -0.02em;
-  }
-
-  .week-markers {
-    gap: 8px;
-    padding: 16px 0 20px;
-    justify-content: space-between;
-  }
-
-  .marker {
-    width: 36px;
-    min-width: 0;
-  }
-
-  .marker .dot {
-    width: 16px;
-    height: 16px;
-    margin: 0 auto 8px;
-  }
-
-  .marker .label {
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--muted);
-  }
-
-  .load-row {
-    gap: 12px;
-    margin-top: 4px;
-  }
-
-  .load-bar {
-    height: 10px;
-    border-radius: 10px;
   }
 
   /* Section header: Current Courses + Add button (44px touch target) */
@@ -794,44 +793,21 @@
 /* ========== Mobile: small phones ========== */
 @media (max-width: 480px) {
   .container {
-    padding-left: max(16px, env(safe-area-inset-left));
-    padding-right: max(16px, env(safe-area-inset-right));
-    padding-top: 16px;
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-top: 12px;
     padding-bottom: max(40px, env(safe-area-inset-bottom));
   }
 
   .page-inner {
-    padding: 20px 16px;
-    gap: 20px;
+    padding: 16px 12px;
+    gap: 18px;
     border-radius: 12px;
   }
 
-  .card.stress-forecast,
   .insight-card {
     padding: 20px 16px;
     border-radius: 12px;
-  }
-
-  .stress-forecast h2 {
-    font-size: 1.125rem;
-  }
-
-  .week-markers {
-    gap: 4px;
-    padding: 12px 0 16px;
-  }
-
-  .marker {
-    width: 32px;
-  }
-
-  .marker .dot {
-    width: 14px;
-    height: 14px;
-  }
-
-  .marker .label {
-    font-size: 10px;
   }
 
   .section-title {
@@ -851,5 +827,28 @@
 
   .deadline-item {
     padding: 14px;
+  }
+
+  .deadline-legend {
+    font-size: 11px;
+    gap: 8px 10px;
+    margin-bottom: 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .container {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+
+  .page-inner {
+    padding: 16px 12px;
+  }
+
+  .deadline-legend {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
   }
 }

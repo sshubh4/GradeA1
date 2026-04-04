@@ -1,8 +1,4 @@
 <?php
-/**
- * Courses API Endpoint
- * Returns courses for the authenticated user
- */
 
 require_once __DIR__ . '/auth_helper.php';
 
@@ -102,13 +98,19 @@ while ($row = $result->fetch_assoc()) {
             $next = $computed;
         }
     }
-    $courses[] = [
+    $course_payload = [
         'id' => (int) $row['id'],
         'code' => $row['code'],
         'title' => $row['title'],
         'next' => $next,
         'progress' => (int) $row['progress']
     ];
+    if ($has_schedule) {
+        $course_payload['schedule_days'] = $row['schedule_days'] ?? null;
+        $course_payload['schedule_start'] = $row['schedule_start'] ?? null;
+        $course_payload['schedule_end'] = $row['schedule_end'] ?? null;
+    }
+    $courses[] = $course_payload;
 }
 
 $stmt->close();

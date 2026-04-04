@@ -1,0 +1,6 @@
+[
+  {"assignment": "Monday Shift", "date": "2026-04-06", "time": "9:00 AM", "points": 50},
+  {"assignment": "Wednesday Shift", "date": "2026-04-08", "time": "2:00 PM", "points": 75},
+  {"assignment": "Friday Shift", "date": "2026-04-10", "time": "10:00 AM", "points": 100},
+  {"assignment": "Saturday Shift", "date": "2026-04-11", "time": "8:00 AM", "points": 150}
+]
