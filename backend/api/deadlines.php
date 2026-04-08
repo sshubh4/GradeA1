@@ -6,6 +6,10 @@
  *
  * Instructors: deadlines for all courses they own (includes student-uploaded rows for those
  * courses, deduped by course + title + due time). Students: only their own rows (user_id).
+ *
+ * Students + ?course_id= also receive course_assignments (same JSON shape), when they appear
+ * on course_roster for an instructor section with matching course code — instructor deadlines
+ * for that section. Personal deadlines stay in deadlines (e.g. course home “Reminders”).
  */
 
 require_once __DIR__ . '/auth_helper.php';
@@ -56,6 +60,20 @@ function deadlines_user_is_instructor($user) {
 }
 
 $is_instructor = deadlines_user_is_instructor($user);
+
+/**
+ * @param mysqli $conn
+ * @param string $name
+ * @return bool
+ */
+function deadlines_table_exists($conn, $name) {
+    $name = preg_replace('/[^a-zA-Z0-9_]/', '', $name);
+    if ($name === '') {
+        return false;
+    }
+    $r = $conn->query("SHOW TABLES LIKE '" . $conn->real_escape_string($name) . "'");
+    return $r && $r->num_rows > 0;
+}
 
 $course_code_filter = null;
 $course_id_param = isset($_GET['course_id']) ? (int) $_GET['course_id'] : 0;
@@ -196,7 +214,6 @@ while ($row = $result->fetch_assoc()) {
 }
 
 $stmt->close();
-$conn->close();
 
 /** Deduplicate: many students can share the same assignment row pattern */
 if ($is_instructor && count($rows) > 0) {
@@ -213,9 +230,74 @@ if ($is_instructor && count($rows) > 0) {
     $rows = $deduped;
 }
 
+$course_assignments_payload = [];
+
+/** Roster-enrolled student: instructor’s section deadlines for assignments panel */
+if (!$is_instructor && $course_id_param > 0 && $course_code_filter !== null && deadlines_table_exists($conn, 'course_roster')) {
+    $roster_sql = 'SELECT ic.id AS instructor_course_id, ic.user_id AS instructor_user_id
+        FROM course_roster cr
+        INNER JOIN courses sc ON sc.id = ? AND sc.user_id = ?
+        INNER JOIN courses ic ON ic.id = cr.instructor_course_id AND ic.code = sc.code
+        WHERE cr.student_user_id = ?
+        LIMIT 1';
+    $rst = $conn->prepare($roster_sql);
+    if ($rst) {
+        $rst->bind_param('iii', $course_id_param, $user_id, $user_id);
+        $rst->execute();
+        $rres = $rst->get_result();
+        $ro = $rres ? $rres->fetch_assoc() : null;
+        $rst->close();
+        if ($ro && !empty($ro['instructor_course_id']) && !empty($ro['instructor_user_id'])) {
+            $icu = (int) $ro['instructor_user_id'];
+            $ici = (int) $ro['instructor_course_id'];
+            $sql_ic = "SELECT $select_d FROM deadlines d
+                INNER JOIN courses c ON c.code = d.course_code AND c.user_id = ?
+                WHERE c.id = ?
+                ORDER BY d.due_date ASC";
+            $st_ic = $conn->prepare($sql_ic);
+            if ($st_ic) {
+                $st_ic->bind_param('ii', $icu, $ici);
+                $st_ic->execute();
+                $res_ic = $st_ic->get_result();
+                $iro = [];
+                if ($res_ic) {
+                    while ($r = $res_ic->fetch_assoc()) {
+                        $iro[] = $r;
+                    }
+                }
+                $st_ic->close();
+                if (count($iro) > 0) {
+                    $seen_ic = [];
+                    $ded_ic = [];
+                    foreach ($iro as $row) {
+                        $key = $row['course_code'] . "\0" . $row['title'] . "\0" . $row['due_date'];
+                        if (isset($seen_ic[$key])) {
+                            continue;
+                        }
+                        $seen_ic[$key] = true;
+                        $ded_ic[] = $row;
+                    }
+                    foreach ($ded_ic as $row) {
+                        $pl = deadline_payload_from_row($row, $has_event_kind);
+                        $pl['assignment_source'] = 'instructor';
+                        $course_assignments_payload[] = $pl;
+                    }
+                }
+            }
+        }
+    }
+}
+
+$conn->close();
+
 $deadlines = [];
 foreach ($rows as $row) {
     $deadlines[] = deadline_payload_from_row($row, $has_event_kind);
 }
 
-send_json_response(['success' => true, 'deadlines' => $deadlines], 200);
+$out = ['success' => true, 'deadlines' => $deadlines];
+if (!$is_instructor && $course_id_param > 0) {
+    $out['course_assignments'] = $course_assignments_payload;
+}
+
+send_json_response($out, 200);
