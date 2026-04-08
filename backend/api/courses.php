@@ -76,9 +76,14 @@ $cols = $conn->query("SHOW COLUMNS FROM courses LIKE 'schedule_days'");
 if ($cols && $cols->num_rows > 0) {
     $has_schedule = true;
 }
+$cols_grading = $conn->query("SHOW COLUMNS FROM courses LIKE 'grading_criteria'");
+$cols_start = $conn->query("SHOW COLUMNS FROM courses LIKE 'course_start_date'");
+$cols_end = $conn->query("SHOW COLUMNS FROM courses LIKE 'course_end_date'");
+$has_settings = ($cols_grading && $cols_grading->num_rows > 0) && ($cols_start && $cols_start->num_rows > 0) && ($cols_end && $cols_end->num_rows > 0);
 $select_cols = $has_schedule
     ? "id, code, title, next_class, progress, schedule_days, schedule_start, schedule_end"
     : "id, code, title, next_class, progress";
+$select_cols = $has_settings ? ($select_cols . ", grading_criteria, course_start_date, course_end_date") : $select_cols;
 $stmt = $conn->prepare("SELECT $select_cols FROM courses WHERE user_id = ? ORDER BY id ASC");
 if ($stmt === false) {
     $conn->close();
@@ -109,6 +114,11 @@ while ($row = $result->fetch_assoc()) {
         $course_payload['schedule_days'] = $row['schedule_days'] ?? null;
         $course_payload['schedule_start'] = $row['schedule_start'] ?? null;
         $course_payload['schedule_end'] = $row['schedule_end'] ?? null;
+    }
+    if ($has_settings) {
+        $course_payload['grading_criteria'] = $row['grading_criteria'] ?? null;
+        $course_payload['course_start_date'] = $row['course_start_date'] ?? null;
+        $course_payload['course_end_date'] = $row['course_end_date'] ?? null;
     }
     $courses[] = $course_payload;
 }
