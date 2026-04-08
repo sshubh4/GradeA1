@@ -276,9 +276,9 @@
 /* Instructor action buttons (settings + delete) */
 .course-instructor-actions {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  right: 12px;
+  top: 16px;
+  right: 16px;
+  transform: none;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -294,12 +294,17 @@
   position: static;
   transform: none;
 }
+.course-instructor-actions .course-settings-btn,
+.course-instructor-actions .course-delete-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+}
 .course-settings-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
   padding: 0;
   border: 1px solid var(--border, #E5E7EB);
   background: #fff;
@@ -784,6 +789,8 @@
   /* Instructor action buttons on mobile */
   .course-instructor-actions {
     right: 16px;
+    top: 16px;
+    transform: none;
   }
   .course-instructor-actions .course-settings-btn,
   .course-instructor-actions .course-delete-btn {
