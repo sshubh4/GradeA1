@@ -273,6 +273,76 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
+/* Instructor action buttons (settings + delete) */
+.course-instructor-actions {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.course-card-with-actions:hover .course-instructor-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.course-instructor-actions .course-delete-btn {
+  position: static;
+  transform: none;
+}
+.course-instructor-actions .course-settings-btn,
+.course-instructor-actions .course-delete-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+}
+.course-settings-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--border, #E5E7EB);
+  background: #fff;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.course-settings-img {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+.course-settings-btn:hover {
+  background: var(--border, #f3f4f6);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+/* Settings preview on instructor course cards */
+.course-settings-preview {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.course-settings-line {
+  font-size: 12px;
+  color: var(--muted, #6A7282);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.course-settings-label {
+  font-weight: 600;
+  color: #4b5563;
+}
+
 /* Delete course modal */
 .delete-course-overlay {
   position: fixed;
@@ -716,27 +786,18 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Delete button on mobile: same hover visibility as desktop, center-right */
-  .course-delete-btn {
-    top: 50%;
-    transform: translateY(-50%);
+  /* Instructor action buttons on mobile */
+  .course-instructor-actions {
     right: 16px;
-    bottom: auto;
+    top: 16px;
+    transform: none;
+  }
+  .course-instructor-actions .course-settings-btn,
+  .course-instructor-actions .course-delete-btn {
     width: 40px;
     height: 40px;
     min-width: 40px;
     min-height: 40px;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .course-card-with-actions:hover .course-delete-btn {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  .course-delete-btn:hover {
-    transform: translateY(calc(-50% - 1px));
   }
 
   /* Sidebar: Upcoming Deadlines */

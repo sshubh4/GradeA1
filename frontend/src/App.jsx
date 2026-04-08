@@ -10,6 +10,7 @@ import StudentScheduleUpload from './pages/StudentScheduleUpload'
 import MyPerformance from './pages/MyPerformance'
 import CourseHomePage from './pages/CourseHomePage'
 import ClasslistSettingsPage from './pages/ClasslistSettingsPage'
+import CourseSettings from './pages/CourseSettings'
 import './App.css'
 
 function App() {
@@ -34,6 +35,8 @@ function App() {
         <Route path="/student-schedule-upload" element={<Navigate to="/student_schedule_upload" replace />} />
         <Route path="/my-performance" element={<MyPerformance />} />
         <Route path="/my-performance.php" element={<MyPerformance />} />
+        <Route path="/course_settings" element={<CourseSettings />} />
+        <Route path="/course_settings.php" element={<CourseSettings />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </Router>
