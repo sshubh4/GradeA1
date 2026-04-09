@@ -11,7 +11,7 @@
 require_once __DIR__ . '/../db_connection.php';
 
 // Get email, password, and username from command line arguments or use defaults
-$email = isset($argv[1]) ? $argv[1] : 'test@example.com';
+$email = isset($argv[1]) ? strtolower(trim($argv[1])) : 'test@example.com';
 $password = isset($argv[2]) ? $argv[2] : 'testpassword123';
 $username = isset($argv[3]) ? $argv[3] : explode('@', $email)[0];
 
@@ -77,13 +77,23 @@ if (strlen($username) > 50) {
 // Hash password
 $password_hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
 
-// Insert new user
-$stmt = $conn->prepare("INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)");
-if ($stmt === false) {
-    die("Error preparing statement: " . $conn->error . "\n");
+// Insert new user (explicit student role when column exists — keeps parity with instructor script)
+$roleCol = $conn->query("SHOW COLUMNS FROM users LIKE 'role'");
+$hasRole = $roleCol && $roleCol->num_rows > 0;
+$roleStudent = 'student';
+if ($hasRole) {
+    $stmt = $conn->prepare("INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)");
+    if ($stmt === false) {
+        die("Error preparing statement: " . $conn->error . "\n");
+    }
+    $stmt->bind_param("ssss", $username, $email, $password_hash, $roleStudent);
+} else {
+    $stmt = $conn->prepare("INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)");
+    if ($stmt === false) {
+        die("Error preparing statement: " . $conn->error . "\n");
+    }
+    $stmt->bind_param("sss", $username, $email, $password_hash);
 }
-
-$stmt->bind_param("sss", $username, $email, $password_hash);
 
 if ($stmt->execute()) {
     $user_id = $conn->insert_id;

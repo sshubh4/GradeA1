@@ -6,6 +6,7 @@
 
 require_once __DIR__ . '/auth_helper.php';
 require_once __DIR__ . '/../db_connection.php';
+require_once __DIR__ . '/../includes/forecast_helpers.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     header('Access-Control-Allow-Origin: ' . get_cors_origin());
@@ -72,93 +73,37 @@ if (!empty($data['skip'])) {
     exit;
 }
 
-// Compute workload from form data (simplified stress algorithm)
-$commute_pts = [
-    'campus' => 0, 'under_15' => 2, '15_30' => 4, '30_60' => 7, '60_plus' => 10
-];
-$travel = isset($data['travel_exhaustion']) ? min(10, max(1, (int) $data['travel_exhaustion'])) : 5;
-$travel_pts = ($travel / 10) * 8;
+// Profile score from questionnaire (3-bucket spec; Q10/Q11 omitted — deadlines cover academic load)
+$score = forecast_onboarding_profile_score($data);
+$field_mult = forecast_academic_field_deadline_multiplier($data['academic_field'] ?? null);
 
-$credits_mult = [
-    '1_11' => 1.1, '12_14' => 1.0, '15_18' => 1.15, '19_plus' => 1.3
-];
-$lecture_pts = [
-    '0_5' => 1, '6_10' => 3, '11_15' => 4, '16_plus' => 6
-];
-$classwork_pts = [
-    '0_5' => 1, '6_10' => 2, '11_20' => 4, '20_plus' => 6
-];
-$recovery_pts = [
-    'none' => 3, 'short' => 2, 'moderate' => 1, 'long' => 0
-];
-$exam_pts = [
-    '1' => 5, '2' => 3, '3' => 2, '4_plus' => 0.5
-];
-$work_pts = [
-    'none' => 0, '1_5' => 3, '6_10' => 8, '11_15' => 13, '16_plus' => 18
-];
-$career_pts = [
-    'none' => 0, '1_5' => 3, '6_10' => 5, '11_plus' => 8
-];
-$overwhelm_pts = [
-    '5' => 6, '10' => 5, '15' => 4, '20' => 3, '25' => 2, '30_plus' => 0.5
-];
+// Blend with this week’s deadline-based load (Q8 field multiplier on calendar side only)
+$agg = forecast_user_week_load($conn, $user_id, 0);
+$deadline_load_adj = (int) min(100, max(0, round($agg['load'] * $field_mult)));
+$blended = (int) min(100, max(0, round($score * FORECAST_BLEND_PROFILE_WEIGHT + $deadline_load_adj * FORECAST_BLEND_DEADLINE_WEIGHT)));
+$workload = forecast_load_label_from_percent($blended);
 
-$commute = $data['commute'] ?? 'campus';
-$commute_score = $commute_pts[$commute] ?? 4;
-
-$credits = $data['credits'] ?? '12_14';
-$credits_mult_val = $credits_mult[$credits] ?? 1.0;
-
-$lecture = $data['lecture_hours'] ?? '6_10';
-$lecture_score = $lecture_pts[$lecture] ?? 3;
-
-$classwork = $data['classwork_hours'] ?? '6_10';
-$classwork_score = $classwork_pts[$classwork] ?? 2;
-
-$recovery = $data['recovery_time'] ?? 'moderate';
-$recovery_score = $recovery_pts[$recovery] ?? 1;
-if (($data['productivity_drop'] ?? '') === 'yes') {
-    $recovery_score *= 1.5;
-}
-
-$exam = $data['exam_sensitivity'] ?? '2';
-$exam_score = $exam_pts[$exam] ?? 3;
-
-$work = $data['work_hours'] ?? 'none';
-$work_score = ($work_pts[$work] ?? 0) * 0.15;
-
-$career = $data['career_prep_hours'] ?? 'none';
-$career_score = $career_pts[$career] ?? 0;
-
-$overwhelm = $data['overwhelm_threshold'] ?? '20';
-$overwhelm_score = $overwhelm_pts[$overwhelm] ?? 3;
-
-$raw_score = ($commute_score + $travel_pts + $lecture_score + $classwork_score + $recovery_score + $exam_score + $work_score + $career_score + $overwhelm_score) * $credits_mult_val;
-$score = min(100, max(0, $raw_score * 2));
-
-if ($score <= 30) {
-    $workload = 'Low';
-} elseif ($score <= 55) {
-    $workload = 'Moderate';
-} elseif ($score <= 75) {
-    $workload = 'High';
-} else {
-    $workload = 'Critical';
+$commitments_json = null;
+if (!empty($data['commitments']) && is_array($data['commitments'])) {
+    $commitments_json = json_encode($data['commitments']);
+} elseif (!empty($data['commitments_json']) && is_string($data['commitments_json'])) {
+    $commitments_json = $data['commitments_json'];
 }
 
 // Save to user_onboarding if table exists
 $tables = $conn->query("SHOW TABLES LIKE 'user_onboarding'");
 if ($tables && $tables->num_rows > 0) {
     $stmt = $conn->prepare("
-        INSERT INTO user_onboarding (user_id, commute, travel_exhaustion, wake_up_time, credits, lecture_hours, classwork_hours, academic_field, recovery_time, productivity_drop, exam_sensitivity, overwhelm_threshold, work_hours, career_prep_hours)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO user_onboarding (user_id, commute, travel_exhaustion, wake_up_time, credits, lecture_hours, classwork_hours, academic_field, recovery_time, productivity_drop, exam_sensitivity, overwhelm_threshold, work_hours, career_prep_hours, clarity_frequency, clarity_delay, commitments_json)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE
         commute = VALUES(commute), travel_exhaustion = VALUES(travel_exhaustion), wake_up_time = VALUES(wake_up_time),
         credits = VALUES(credits), lecture_hours = VALUES(lecture_hours), classwork_hours = VALUES(classwork_hours),
         academic_field = VALUES(academic_field), recovery_time = VALUES(recovery_time), productivity_drop = VALUES(productivity_drop),
         exam_sensitivity = VALUES(exam_sensitivity), overwhelm_threshold = VALUES(overwhelm_threshold),
-        work_hours = VALUES(work_hours), career_prep_hours = VALUES(career_prep_hours), updated_at = NOW()
+        work_hours = VALUES(work_hours), career_prep_hours = VALUES(career_prep_hours),
+        clarity_frequency = VALUES(clarity_frequency), clarity_delay = VALUES(clarity_delay), commitments_json = VALUES(commitments_json),
+        updated_at = NOW()
     ");
     if ($stmt) {
         $commute_val = $data['commute'] ?? null;
@@ -174,9 +119,27 @@ if ($tables && $tables->num_rows > 0) {
         $overwhelm_val = $data['overwhelm_threshold'] ?? null;
         $work_val = $data['work_hours'] ?? null;
         $career_val = $data['career_prep_hours'] ?? null;
-        $stmt->bind_param("isisssssssssss",
-            $user_id, $commute_val, $travel_val, $wake_val, $credits_val, $lecture_val, $classwork_val,
-            $field_val, $recovery_val, $prod_val, $exam_val, $overwhelm_val, $work_val, $career_val
+        $clarity_freq_val = $data['clarity_frequency'] ?? null;
+        $clarity_delay_val = $data['clarity_delay'] ?? null;
+        $stmt->bind_param(
+            "isissssssssssssss",
+            $user_id,
+            $commute_val,
+            $travel_val,
+            $wake_val,
+            $credits_val,
+            $lecture_val,
+            $classwork_val,
+            $field_val,
+            $recovery_val,
+            $prod_val,
+            $exam_val,
+            $overwhelm_val,
+            $work_val,
+            $career_val,
+            $clarity_freq_val,
+            $clarity_delay_val,
+            $commitments_json
         );
         $stmt->execute();
         $stmt->close();

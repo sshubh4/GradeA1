@@ -55,7 +55,7 @@ const CreateAccount = () => {
     }
 
     if (isInstructor && !formData.instructorId.trim()) {
-      setError('Instructors must provide their instructor ID for verification.');
+      setError('Please enter your Faculty ID.');
       return;
     }
 
@@ -71,6 +71,7 @@ const CreateAccount = () => {
           email: formData.email.trim().toLowerCase(),
           password: formData.password,
           role: isInstructor ? 'instructor' : 'student',
+          facultyId: isInstructor ? formData.instructorId.trim() : '',
         }),
       });
 
@@ -189,7 +190,7 @@ const CreateAccount = () => {
                 <span className="create-account-hint">Must be a .edu email address.</span>
               </div>
 
-              {/* Instructor ID - only visible when instructor */}
+              {/* Faculty ID - only visible when instructor */}
               {isInstructor && (
                 <div className="create-account-form-group create-account-instructor-id-group">
                   <label htmlFor="create-account-instructor-id">Faculty ID</label>

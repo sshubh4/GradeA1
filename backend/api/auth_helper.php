@@ -8,12 +8,15 @@ require_once __DIR__ . '/../db_connection.php';
 
 /**
  * Get allowed CORS origin based on request
- * Local dev: http://localhost:5173 | Production: https://aptitude.cse.buffalo.edu
+ * Local dev: http://localhost:5173 | UB: same host as the API (aptitude, cattle, etc.)
  */
 function get_cors_origin() {
     $host = $_SERVER['HTTP_HOST'] ?? '';
     if ($host === 'localhost' || $host === 'localhost:8000' || strpos($host, '127.0.0.1') !== false) {
         return 'http://localhost:5173';
+    }
+    if (strpos($host, 'cse.buffalo.edu') !== false) {
+        return 'https://' . $host;
     }
     return 'https://aptitude.cse.buffalo.edu';
 }
@@ -25,6 +28,9 @@ function get_reset_base_url() {
     $host = $_SERVER['HTTP_HOST'] ?? '';
     if ($host === 'localhost' || $host === 'localhost:8000' || strpos($host, '127.0.0.1') !== false) {
         return 'http://localhost:5173';
+    }
+    if (strpos($host, 'cse.buffalo.edu') !== false) {
+        return 'https://' . $host . '/CSE442/2026-Spring/cse-442b';
     }
     return 'https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442b';
 }
