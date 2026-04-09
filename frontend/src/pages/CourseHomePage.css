@@ -337,17 +337,6 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
-.course-home-dummy-hint {
-  margin: 0 0 14px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: #6a7282;
-  padding: 10px 12px;
-  background: #f9fafb;
-  border-radius: 8px;
-  border: 1px dashed #e5e7eb;
-}
-
 .course-home-h2 {
   margin: 0 0 8px;
   font-size: 20px;
@@ -796,6 +785,12 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.course-home-reminders-empty {
+  margin: 4px 0 0;
+  max-width: 100%;
+  line-height: 1.5;
 }
 
 .course-home-reminder-row {

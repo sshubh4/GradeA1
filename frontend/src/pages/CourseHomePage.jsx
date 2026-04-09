@@ -22,28 +22,6 @@ const getApiBase = () => {
   return "http://localhost:8000/backend/api";
 };
 
-/** Shown when there are no upcoming reminders so the sidebar layout is easy to review */
-const DUMMY_REMINDERS = [
-  {
-    id: "dummy-1",
-    title: "Project proposal document",
-    date_short: "Mar 8",
-    event_kind: "assignment",
-  },
-  {
-    id: "dummy-2",
-    title: "Midterm exam",
-    date_short: "Mar 15",
-    event_kind: "exam",
-  },
-  {
-    id: "dummy-3",
-    title: "Unit testing module",
-    date_short: "Mar 19",
-    event_kind: "assignment",
-  },
-];
-
 const CalendarIcon = ({ size = 14 }) => (
   <svg
     className="course-home-inline-icon"
@@ -770,9 +748,6 @@ export default function CourseHomePage() {
     [assignmentsSorted],
   );
 
-  const reminderRows = reminders.length > 0 ? reminders : DUMMY_REMINDERS;
-  const remindersAreSample = reminders.length === 0;
-
   const termLabel = `Spring ${new Date().getFullYear()}`;
   const creditsDisplay = course?.credits != null ? course.credits : 4;
   const instructorDisplay = instructorLabelName
@@ -1040,32 +1015,46 @@ export default function CourseHomePage() {
                     <h2 id="reminders-heading" className="course-home-h2">
                       Reminders
                     </h2>
-                    <p className="course-home-section-desc">
-                      Upcoming deadlines and exams for this course.
-                    </p>
-                    <ul className="course-home-reminders">
-                      {reminderRows.map((r) => {
-                        const isExam = reminderRowIsExam(r);
-                        return (
-                        <li key={r.id} className="course-home-reminder-row">
-                          <span
-                            className={`course-home-kind-badge ${isExam ? "course-home-kind-exam" : "course-home-kind-assign"}`}
-                          >
-                            {isExam ? "Exam" : "Due"}
-                          </span>
-                          <div className="course-home-reminder-body">
-                            <span className="course-home-reminder-title">
-                              {r.title}
-                            </span>
-                            <span className="course-home-reminder-date">
-                              <CalendarIcon size={12} />
-                              {r.date_short || r.date}
-                            </span>
-                          </div>
-                        </li>
-                        );
-                      })}
-                    </ul>
+                    {reminders.length > 0 && (
+                      <p className="course-home-section-desc">
+                        Upcoming deadlines and exams for this course.
+                      </p>
+                    )}
+                    {reminders.length > 0 ? (
+                      <ul className="course-home-reminders">
+                        {reminders.map((r) => {
+                          const isExam = reminderRowIsExam(r);
+                          return (
+                            <li
+                              key={r.id}
+                              className="course-home-reminder-row"
+                            >
+                              <span
+                                className={`course-home-kind-badge ${isExam ? "course-home-kind-exam" : "course-home-kind-assign"}`}
+                              >
+                                {isExam ? "Exam" : "Due"}
+                              </span>
+                              <div className="course-home-reminder-body">
+                                <span className="course-home-reminder-title">
+                                  {r.title}
+                                </span>
+                                <span className="course-home-reminder-date">
+                                  <CalendarIcon size={12} />
+                                  {r.date_short || r.date}
+                                </span>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : (
+                      <p
+                        className="course-home-empty course-home-reminders-empty"
+                        role="status"
+                      >
+                        No upcoming deadlines or exams for this course in your list yet.
+                      </p>
+                    )}
                   </section>
                 </aside>
               </div>
