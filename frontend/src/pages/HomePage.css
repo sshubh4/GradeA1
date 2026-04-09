@@ -297,6 +297,9 @@
   position: static;
   transform: none;
 }
+.course-instructor-actions .course-delete-btn:hover {
+  transform: translateY(-1px);
+}
 .course-instructor-actions .course-settings-btn,
 .course-instructor-actions .course-delete-btn {
   width: 36px;
