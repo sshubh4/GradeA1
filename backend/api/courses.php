@@ -87,6 +87,7 @@ $has_grading = courses_table_has_column($conn, 'grading_criteria');
 $has_course_start = courses_table_has_column($conn, 'course_start_date');
 $has_course_end = courses_table_has_column($conn, 'course_end_date');
 $has_settings = $has_grading && $has_course_start && $has_course_end;
+$has_roster = course_roster_table_exists($conn);
 
 $select_parts = ['id', 'code', 'title'];
 if ($has_next_class) {
@@ -156,6 +157,27 @@ while ($row = $result->fetch_assoc()) {
         if ($g !== null && $g !== '') {
             $g = html_entity_decode((string) $g, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         }
+        $start_d = $row['course_start_date'] ?? null;
+        $end_d = $row['course_end_date'] ?? null;
+
+        if (!$is_instructor) {
+            $ov = fetch_instructor_settings_overlay($conn, $user_id, (string) $row['code'], $has_roster);
+            if ($ov !== null) {
+                if (isset($ov['grading_criteria']) && $ov['grading_criteria'] !== null && trim((string) $ov['grading_criteria']) !== '') {
+                    $g = html_entity_decode((string) $ov['grading_criteria'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                }
+                if (!empty($ov['course_start_date'])) {
+                    $start_d = $ov['course_start_date'];
+                }
+                if (!empty($ov['course_end_date'])) {
+                    $end_d = $ov['course_end_date'];
+                }
+            }
+        }
+
+        $course_payload['grading_criteria'] = $g;
+        $course_payload['course_start_date'] = $start_d;
+        $course_payload['course_end_date'] = $end_d;
         $course_payload['grading_criteria'] = $g;
         $course_payload['course_start_date'] = $row['course_start_date'] ?? null;
         $course_payload['course_end_date'] = $row['course_end_date'] ?? null;
