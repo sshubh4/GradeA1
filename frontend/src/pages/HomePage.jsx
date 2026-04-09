@@ -241,7 +241,7 @@ export default function HomePage() {
                       <div className="progress-percent">{c.progress}%</div>
                     </div>
                   </div>
-                  {isInstructor(userRole, userEmail) && (c.grading_criteria || c.course_start_date || c.course_end_date) && (
+                  {(c.grading_criteria || c.course_start_date || c.course_end_date) && (
                     <div className="course-settings-preview">
                       {c.grading_criteria && (
                         <div className="course-settings-line">
