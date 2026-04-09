@@ -202,7 +202,7 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
 
       {officeHint ? (
         <p className="instructor-schedule-empty">
-          No class times on file yet. When you create a course, add meeting days and start/end times to see them here.
+          No class times on file yet. Add meeting days when you create a course, or upload a schedule file on the dashboard, to see them here.
         </p>
       ) : (
         <div className="instructor-schedule-panel">
