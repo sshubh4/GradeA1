@@ -158,8 +158,7 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
 
   const weekLine = useMemo(() => formatWeekRangeLine(viewMonday), [viewMonday])
 
-  /** Taller grid so each hour row has more pixels — avoids clipped course names in event tiles. */
-  const GRID_PX = 560
+  const GRID_PX = 320
 
   return (
     <section className="instructor-schedule" aria-labelledby="instructor-schedule-title">
@@ -203,7 +202,7 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
 
       {officeHint ? (
         <p className="instructor-schedule-empty">
-          No class times on file yet. When you create a course, add meeting days and start/end times to see them here.
+          No class times on file yet. Add meeting days when you create a course, or upload a schedule file on the dashboard, to see them here.
         </p>
       ) : (
         <div className="instructor-schedule-panel">
@@ -252,15 +251,13 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
                     const h = (1 - 2 * CHART_PAD) * ((b.end - b.start) / range) * 100
                     const k = blockKey(b)
                     const isNext = nextKey === k
-                    // Do not clamp to a large min % — that makes blocks taller than their time slot and overlaps back-to-back classes.
-                    const heightPct = Math.max(h, 0.35)
                     return (
                       <div
                         key={k}
                         className={`instructor-schedule-block instructor-schedule-block--inclass${isNext ? ' instructor-schedule-block--next' : ''}`}
                         style={{
                           top: `${top}%`,
-                          height: `${heightPct}%`,
+                          height: `${Math.max(h, 10)}%`,
                         }}
                         title={`${b.label} ${formatHm(b.start)} – ${formatHm(b.end)}`}
                       >
