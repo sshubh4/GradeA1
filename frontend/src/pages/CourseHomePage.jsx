@@ -1,5 +1,6 @@
 import React, {
   Fragment,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -170,6 +171,14 @@ function formatDueLong(iso) {
   });
 }
 
+/** For <input type="datetime-local" /> */
+function toDatetimeLocalValue(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 function assignmentRowKey(item) {
   if (item.assignment_source === "instructor") return `ins-${item.id}`;
   return `me-${item.id}`;
@@ -237,9 +246,10 @@ function getDisplayStatus(item) {
   return { label: "Upcoming", variant: "upcoming" };
 }
 
-function AssignmentCard({ item }) {
+function AssignmentCard({ item, onEditInstructor }) {
   const st = getDisplayStatus(item);
   const kindLabel = item.event_kind === "exam" ? "Exam" : "Assignment";
+  const showActions = Boolean(onEditInstructor);
   return (
     <article className="course-home-assignment-card">
       <div className="course-home-assignment-card-head">
@@ -264,11 +274,22 @@ function AssignmentCard({ item }) {
           </span>
         </div>
       </div>
+      {showActions && (
+        <div className="course-home-assignment-actions">
+          <button
+            type="button"
+            className="course-home-text-btn course-home-text-btn-small"
+            onClick={() => onEditInstructor(item)}
+          >
+            Edit
+          </button>
+        </div>
+      )}
     </article>
   );
 }
 
-function AssignmentsTable({ rows }) {
+function AssignmentsTable({ rows, instructorMode, onEditInstructor }) {
   return (
     <div className="course-home-table-wrap">
       <table className="course-home-table">
@@ -278,6 +299,11 @@ function AssignmentsTable({ rows }) {
             <th scope="col">Type</th>
             <th scope="col">Due date</th>
             <th scope="col">Status</th>
+            {instructorMode && (
+              <th scope="col" className="course-home-th-actions">
+                Actions
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -307,6 +333,19 @@ function AssignmentsTable({ rows }) {
                     {st.label}
                   </span>
                 </td>
+                {instructorMode && (
+                  <td className="course-home-td-actions">
+                    <div className="course-home-table-actions">
+                      <button
+                        type="button"
+                        className="course-home-text-btn course-home-text-btn-small"
+                        onClick={() => onEditInstructor(item)}
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  </td>
+                )}
               </tr>
             );
           })}
@@ -334,6 +373,14 @@ export default function CourseHomePage() {
   const [syllabusUploadSuccess, setSyllabusUploadSuccess] = useState(null);
   const syllabusFileInputRef = useRef(null);
 
+  const [assignmentModalOpen, setAssignmentModalOpen] = useState(false);
+  const [assignmentSaving, setAssignmentSaving] = useState(false);
+  const [assignmentModalMode, setAssignmentModalMode] = useState("create");
+  const [assignmentEditId, setAssignmentEditId] = useState(null);
+  const [formTitle, setFormTitle] = useState("");
+  const [formDueLocal, setFormDueLocal] = useState("");
+  const [formEventKind, setFormEventKind] = useState("assignment");
+  const [formError, setFormError] = useState(null);
   /** Instructor section deadlines when student is on course_roster (deadlines.php) */
   const [courseAssignmentsFromApi, setCourseAssignmentsFromApi] = useState([]);
 
@@ -452,6 +499,130 @@ export default function CourseHomePage() {
     return () => ac.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- navigate is stable
   }, [validSlug, normalizedSlug]);
+
+  const reloadCourseDeadlines = useCallback(async () => {
+    if (!course?.id) return;
+    const base = getApiBase();
+    const res = await fetch(`${base}/deadlines.php?course_id=${course.id}`, {
+      credentials: "include",
+    });
+    if (res.status === 401) {
+      navigate("/login");
+      return;
+    }
+    if (!res.ok) return;
+    const dd = await res.json().catch(() => ({}));
+    if (dd.success) {
+      setDeadlines(dd.deadlines || []);
+      setCourseAssignmentsFromApi(
+        Array.isArray(dd.course_assignments) ? dd.course_assignments : [],
+      );
+    }
+  }, [course?.id, navigate]);
+
+  useEffect(() => {
+    if (!assignmentModalOpen) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") setAssignmentModalOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [assignmentModalOpen]);
+
+  const openCreateAssignmentModal = () => {
+    const d = new Date();
+    d.setDate(d.getDate() + 7);
+    d.setHours(23, 59, 0, 0);
+    setAssignmentModalMode("create");
+    setAssignmentEditId(null);
+    setFormTitle("");
+    setFormDueLocal(toDatetimeLocalValue(d.toISOString()));
+    setFormEventKind("assignment");
+    setFormError(null);
+    setAssignmentModalOpen(true);
+  };
+
+  const openEditInstructorAssignment = (item) => {
+    if (item.assignment_source === "instructor") {
+      return;
+    }
+    setAssignmentModalMode("edit");
+    setAssignmentEditId(item.id);
+    setFormTitle(item.title);
+    setFormDueLocal(toDatetimeLocalValue(item.due_date_iso));
+    setFormEventKind(item.event_kind === "exam" ? "exam" : "assignment");
+    setFormError(null);
+    setAssignmentModalOpen(true);
+  };
+
+  const handleAssignmentModalSubmit = async (e) => {
+    e.preventDefault();
+    if (!course?.id) return;
+    if (!formTitle.trim()) {
+      setFormError("Please enter a title.");
+      return;
+    }
+    const due = formDueLocal ? new Date(formDueLocal) : null;
+    if (!due || Number.isNaN(due.getTime())) {
+      setFormError("Please enter a valid due date and time.");
+      return;
+    }
+    const duePayload = due.toISOString();
+    setFormError(null);
+    setAssignmentSaving(true);
+    const base = getApiBase();
+    try {
+      if (assignmentModalMode === "edit" && assignmentEditId != null) {
+        const res = await fetch(`${base}/course_assignments.php`, {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: assignmentEditId,
+            title: formTitle.trim(),
+            due_date: duePayload,
+            event_kind: formEventKind,
+          }),
+        });
+        if (res.status === 401) {
+          navigate("/login");
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setFormError(data.message || `Could not save (${res.status})`);
+          return;
+        }
+      } else {
+        const res = await fetch(`${base}/course_assignments.php`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            course_id: course.id,
+            title: formTitle.trim(),
+            due_date: duePayload,
+            event_kind: formEventKind,
+          }),
+        });
+        if (res.status === 401) {
+          navigate("/login");
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setFormError(data.message || `Could not save (${res.status})`);
+          return;
+        }
+      }
+      await reloadCourseDeadlines();
+      setAssignmentModalOpen(false);
+    } catch (err) {
+      setFormError(err?.message || "Request failed.");
+    } finally {
+      setAssignmentSaving(false);
+    }
+  };
 
   const handleSyllabusFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -786,15 +957,24 @@ export default function CourseHomePage() {
                       <div>
                         <h2 id="assignments-heading" className="course-home-h2">
                           {instructorView
-                            ? "Assignments & exams"
+                            ? "Assignments and Exams"
                             : "Course Assignments"}
                         </h2>
                         <p className="course-home-section-desc">
                           {instructorView
-                            ? "Assignments and exams for this section. Roster students see them in Course Assignments."
+                            ? "Create and edit assignments and exams for this section. Roster students see them in Course Assignments."
                             : "Track your progress on course and term objectives."}
                         </p>
                       </div>
+                      {instructorView && (
+                        <button
+                          type="button"
+                          className="course-home-add-assignment-btn"
+                          onClick={openCreateAssignmentModal}
+                        >
+                          Add assignment or exam
+                        </button>
+                      )}
                     </div>
                     {assignmentsSorted.length === 0 ? (
                       <div className="course-home-empty-block">
@@ -805,12 +985,23 @@ export default function CourseHomePage() {
                     ) : (
                       <>
                         <div className="course-home-table-desktop">
-                          <AssignmentsTable rows={assignmentsSorted} />
+                          <AssignmentsTable
+                            rows={assignmentsSorted}
+                            instructorMode={instructorView}
+                            onEditInstructor={openEditInstructorAssignment}
+                          />
                         </div>
                         <div className="course-home-assignments course-home-cards-mobile">
                           {visibleAssignments.map((item, index) => (
                             <Fragment key={assignmentRowKey(item)}>
-                              <AssignmentCard item={item} />
+                              <AssignmentCard
+                                item={item}
+                                onEditInstructor={
+                                  instructorView
+                                    ? openEditInstructorAssignment
+                                    : undefined
+                                }
+                              />
                               {index === 2 && visibleAssignments.length > 3 && (
                                 <div
                                   className="course-home-mobile-section-divider"
@@ -880,6 +1071,100 @@ export default function CourseHomePage() {
               </div>
             </div>
           </div>
+
+          {assignmentModalOpen && (
+            <div
+              className="course-home-modal-backdrop"
+              role="presentation"
+              onClick={() => setAssignmentModalOpen(false)}
+            >
+              <div
+                className="course-home-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="assignment-modal-title"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h3
+                  id="assignment-modal-title"
+                  className="course-home-modal-title"
+                >
+                  {assignmentModalMode === "edit"
+                    ? "Edit assignment or exam"
+                    : "Add assignment or exam"}
+                </h3>
+                <p className="course-home-modal-sub">
+                  Saved to the course so enrolled students see updates in their
+                  assignment list.
+                </p>
+                <form
+                  className="course-home-modal-form"
+                  onSubmit={handleAssignmentModalSubmit}
+                >
+                  <label className="course-home-form-field">
+                    <span className="course-home-form-label">Title</span>
+                    <input
+                      type="text"
+                      className="course-home-form-input"
+                      value={formTitle}
+                      onChange={(e) => setFormTitle(e.target.value)}
+                      placeholder="e.g. Homework 3 — ER diagram"
+                      autoComplete="off"
+                      required
+                    />
+                  </label>
+                  <label className="course-home-form-field">
+                    <span className="course-home-form-label">
+                      {formEventKind === "exam" ? "Exam date" : "Due"}
+                    </span>
+                    <input
+                      type="datetime-local"
+                      className="course-home-form-input"
+                      value={formDueLocal}
+                      onChange={(e) => setFormDueLocal(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <label className="course-home-form-field">
+                    <span className="course-home-form-label">Type</span>
+                    <select
+                      className="course-home-form-input"
+                      value={formEventKind}
+                      onChange={(e) => setFormEventKind(e.target.value)}
+                    >
+                      <option value="assignment">Assignment</option>
+                      <option value="exam">Exam</option>
+                    </select>
+                  </label>
+                  {formError && (
+                    <p className="course-home-form-error" role="alert">
+                      {formError}
+                    </p>
+                  )}
+                  <div className="course-home-modal-actions">
+                    <button
+                      type="button"
+                      className="course-home-modal-btn course-home-modal-btn-ghost"
+                      onClick={() => setAssignmentModalOpen(false)}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="course-home-modal-btn course-home-modal-btn-primary"
+                      disabled={assignmentSaving}
+                    >
+                      {assignmentSaving
+                        ? "Saving…"
+                        : assignmentModalMode === "edit"
+                          ? "Save changes"
+                          : "Add"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>
