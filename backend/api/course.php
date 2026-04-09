@@ -41,6 +41,19 @@ if ($conn === null) {
 
 $user_id = (int) $user['id'];
 
+/** Match frontend src/utils/userRole.js — who counts as instructor for display fallback */
+function course_api_user_treated_as_instructor(array $u) {
+    if (($u['role'] ?? 'student') === 'instructor') {
+        return true;
+    }
+    $email = strtolower(trim($u['email'] ?? ''));
+    if ($email === '') {
+        return false;
+    }
+    static $fallback = ['testinstructor@example.com', 'instructor@example.com', 'emptyinstructor@example.com'];
+    return in_array($email, $fallback, true);
+}
+
 $has_instructor = false;
 $cols = $conn->query("SHOW COLUMNS FROM courses LIKE 'instructor_name'");
 if ($cols && $cols->num_rows > 0) {
@@ -145,7 +158,15 @@ $out = [
     'enrolled_course_count' => $enrolled,
 ];
 if ($has_instructor) {
-    $out['instructor_name'] = $row['instructor_name'] ?? null;
+    $raw = $row['instructor_name'] ?? null;
+    $trimmed = is_string($raw) ? trim($raw) : '';
+    if ($trimmed !== '') {
+        $out['instructor_name'] = $raw;
+    } elseif (course_api_user_treated_as_instructor($user)) {
+        $out['instructor_name'] = $user['username'];
+    } else {
+        $out['instructor_name'] = null;
+    }
 } else {
     $out['instructor_name'] = null;
 }
