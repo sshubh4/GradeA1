@@ -356,13 +356,17 @@ export default function CourseHomePage() {
       return;
     }
     const base = getApiBase();
-    const opts = { credentials: "include" };
+    const ac = new AbortController();
+    const { signal } = ac;
+    const opts = { credentials: "include", cache: "no-store", signal };
+
     setLoading(true);
     setError(null);
     setCourseAssignmentsFromApi([]);
 
     fetch(`${base}/courses.php`, opts)
       .then(async (coursesRes) => {
+        if (signal.aborted) return;
         if (coursesRes.status === 401) {
           navigate("/login");
           return;
@@ -372,6 +376,7 @@ export default function CourseHomePage() {
           return;
         }
         const coursesData = await coursesRes.json();
+        if (signal.aborted) return;
         const courses = coursesData?.success ? coursesData.courses || [] : [];
         const matchedCourse = courses.find(
           (c) =>
@@ -389,6 +394,7 @@ export default function CourseHomePage() {
           fetch(`${base}/deadlines.php?course_id=${resolvedId}`, opts),
           fetch(`${base}/me.php`, opts),
         ]).then(async ([courseRes, deadlinesRes, meRes]) => {
+          if (signal.aborted) return;
           if (courseRes.status === 401 || deadlinesRes.status === 401) {
             navigate("/login");
             return;
@@ -402,6 +408,7 @@ export default function CourseHomePage() {
             return;
           }
           const courseData = await courseRes.json();
+          if (signal.aborted) return;
           if (!courseData.success || !courseData.course) {
             setError("Course not found.");
             return;
@@ -413,6 +420,7 @@ export default function CourseHomePage() {
             return;
           }
           const dd = await deadlinesRes.json();
+          if (signal.aborted) return;
           if (dd.success) {
             setDeadlines(dd.deadlines || []);
             setCourseAssignmentsFromApi(
@@ -424,6 +432,7 @@ export default function CourseHomePage() {
 
           if (meRes.ok) {
             const meData = await meRes.json();
+            if (signal.aborted) return;
             if (meData.success && meData.user) {
               setUserEmail(meData.user.email);
               setUserUsername(meData.user.username ?? null);
@@ -432,9 +441,17 @@ export default function CourseHomePage() {
           }
         });
       })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [validSlug, normalizedSlug, navigate]);
+      .catch((err) => {
+        if (err?.name === "AbortError" || signal.aborted) return;
+        setError(err.message);
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false);
+      });
+
+    return () => ac.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- navigate is stable
+  }, [validSlug, normalizedSlug]);
 
   const handleSyllabusFileChange = async (e) => {
     const file = e.target.files?.[0];
