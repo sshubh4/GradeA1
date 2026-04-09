@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import AppNav from '../components/AppNav'
 import WeeklyStressForecast from '../components/WeeklyStressForecast'
 import InstructorTeachingSchedule from '../components/InstructorTeachingSchedule'
+import InstructorCourseScheduleUpload from '../components/InstructorCourseScheduleUpload'
 import DailyInsight from '../components/DailyInsight'
 import { isInstructor } from '../utils/userRole'
-import gearIcon from '../assets/gear.svg'
 import './HomePage.css'
 
 const getApiBase = () => {
@@ -171,7 +171,17 @@ export default function HomePage() {
             <WeeklyStressForecast deadlines={deadlines} />
           )}
           {!loading && isInstructor(userRole, userEmail) && (
-            <InstructorTeachingSchedule courses={courses} />
+            <>
+              <InstructorCourseScheduleUpload
+                courses={courses}
+                onScheduleUpdated={(updated) => {
+                  setCourses((prev) =>
+                    prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c))
+                  )
+                }}
+              />
+              <InstructorTeachingSchedule courses={courses} />
+            </>
           )}
 
           <div className="section-header">
@@ -202,31 +212,20 @@ export default function HomePage() {
                 }}
               >
                 {isInstructor(userRole, userEmail) && (
-                  <div className="course-instructor-actions">
-                    <button
-                      type="button"
-                      className="course-settings-btn"
-                      onClick={(e) => { e.stopPropagation(); navigate(`/course_settings?course_id=${c.id}`) }}
-                      aria-label="Course settings"
-                      title="Course settings"
-                    >
-                      <img className="course-settings-img" src={gearIcon} alt="" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="course-delete-btn"
-                      onClick={(e) => openDeleteModal(c, e)}
-                      aria-label="Delete course"
-                      title="Delete course"
-                    >
-                      <svg className="course-delete-icon" viewBox="0 0 24 24" fill="none" stroke="#fb2c36" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-                        <polyline points="3 6 5 6 21 6" />
-                        <path d="M19 6 v14 a 2 2 0 0 1 -2 2 H7 a 2 2 0 0 1 -2 -2 V6 M8 6 V4 a 2 2 0 0 1 2 -2 h4 a 2 2 0 0 1 2 2 v2" />
-                        <line x1="10" y1="11" x2="10" y2="17" />
-                        <line x1="14" y1="11" x2="14" y2="17" />
-                      </svg>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    className="course-delete-btn"
+                    onClick={(e) => openDeleteModal(c, e)}
+                    aria-label="Delete course"
+                    title="Delete course"
+                  >
+                    <svg className="course-delete-icon" viewBox="0 0 24 24" fill="none" stroke="#fb2c36" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+                      <polyline points="3 6 5 6 21 6" />
+                      <path d="M19 6 v14 a 2 2 0 0 1 -2 2 H7 a 2 2 0 0 1 -2 -2 V6 M8 6 V4 a 2 2 0 0 1 2 -2 h4 a 2 2 0 0 1 2 2 v2" />
+                      <line x1="10" y1="11" x2="10" y2="17" />
+                      <line x1="14" y1="11" x2="14" y2="17" />
+                    </svg>
+                  </button>
                 )}
                 <div className="course-left">
                   <div className="course-code">{c.code}</div>
@@ -241,21 +240,6 @@ export default function HomePage() {
                       <div className="progress-percent">{c.progress}%</div>
                     </div>
                   </div>
-                  {isInstructor(userRole, userEmail) && (c.grading_criteria || c.course_start_date || c.course_end_date) && (
-                    <div className="course-settings-preview">
-                      {c.grading_criteria && (
-                        <div className="course-settings-line">
-                          <span className="course-settings-label">Grading:</span> {c.grading_criteria}
-                        </div>
-                      )}
-                      {(c.course_start_date || c.course_end_date) && (
-                        <div className="course-settings-line">
-                          <span className="course-settings-label">Dates:</span>{' '}
-                          {c.course_start_date || '—'} to {c.course_end_date || '—'}
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
               </div>
             ))}
