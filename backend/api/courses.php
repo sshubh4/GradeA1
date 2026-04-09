@@ -70,13 +70,79 @@ function compute_next_class($schedule_days_str, $schedule_start) {
     return $next_day_name . ", " . $schedule_start;
 }
 
-$user_id = (int) $user['id'];
-
 function courses_table_has_column($conn, $name) {
     $esc = $conn->real_escape_string($name);
     $r = $conn->query("SHOW COLUMNS FROM courses LIKE '$esc'");
     return $r && $r->num_rows > 0;
 }
+
+function course_roster_table_exists($conn) {
+    $r = $conn->query("SHOW TABLES LIKE 'course_roster'");
+    return $r && $r->num_rows > 0;
+}
+
+/** Match deadlines.php / course.php — instructor role + test emails */
+function courses_user_is_instructor(array $user) {
+    $role = isset($user['role']) ? (string) $user['role'] : '';
+    if ($role === 'instructor') {
+        return true;
+    }
+    $email = strtolower(trim((string) ($user['email'] ?? '')));
+    if ($email === '') {
+        return false;
+    }
+    static $fallback = ['testinstructor@example.com', 'instructor@example.com', 'emptyinstructor@example.com'];
+    return in_array($email, $fallback, true);
+}
+
+/**
+ * For roster-enrolled students: grading + term dates from the instructor's canonical course row (same code).
+ *
+ * @return array|null
+ */
+function fetch_instructor_settings_overlay(mysqli $conn, $student_user_id, $course_code, $has_roster) {
+    if (!$has_roster || $course_code === '') {
+        return null;
+    }
+    $has_grading = courses_table_has_column($conn, 'grading_criteria');
+    $has_course_start = courses_table_has_column($conn, 'course_start_date');
+    $has_course_end = courses_table_has_column($conn, 'course_end_date');
+    if (!$has_grading && !$has_course_start && !$has_course_end) {
+        return null;
+    }
+    $parts = [];
+    if ($has_grading) {
+        $parts[] = 'ic.grading_criteria';
+    }
+    if ($has_course_start) {
+        $parts[] = 'ic.course_start_date';
+    }
+    if ($has_course_end) {
+        $parts[] = 'ic.course_end_date';
+    }
+    if (empty($parts)) {
+        return null;
+    }
+    $select = implode(', ', $parts);
+    $sql = "SELECT $select FROM course_roster cr
+            INNER JOIN courses ic ON ic.id = cr.instructor_course_id
+            WHERE cr.student_user_id = ? AND ic.code = ?
+            LIMIT 1";
+    $stmt = $conn->prepare($sql);
+    if ($stmt === false) {
+        return null;
+    }
+    $uid = (int) $student_user_id;
+    $stmt->bind_param('is', $uid, $course_code);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    $row = $res ? $res->fetch_assoc() : null;
+    $stmt->close();
+    return $row ?: null;
+}
+
+$user_id = (int) $user['id'];
+$is_instructor = courses_user_is_instructor($user);
 
 $has_next_class = courses_table_has_column($conn, 'next_class');
 $has_schedule_days = courses_table_has_column($conn, 'schedule_days');
@@ -178,9 +244,6 @@ while ($row = $result->fetch_assoc()) {
         $course_payload['grading_criteria'] = $g;
         $course_payload['course_start_date'] = $start_d;
         $course_payload['course_end_date'] = $end_d;
-        $course_payload['grading_criteria'] = $g;
-        $course_payload['course_start_date'] = $row['course_start_date'] ?? null;
-        $course_payload['course_end_date'] = $row['course_end_date'] ?? null;
     }
     $courses[] = $course_payload;
 }
