@@ -71,11 +71,17 @@ if (!$row) {
     send_json_response(['success' => false, 'message' => 'Course not found'], 404);
 }
 
+// grading_criteria may be stored with htmlspecialchars; decode for form display
+$grading_out = null;
+if ($has_settings && isset($row['grading_criteria']) && $row['grading_criteria'] !== null && $row['grading_criteria'] !== '') {
+    $grading_out = html_entity_decode((string) $row['grading_criteria'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+}
+
 $course = [
     'id' => (int) $row['id'],
     'code' => $row['code'],
     'title' => $row['title'],
-    'grading_criteria' => $has_settings ? ($row['grading_criteria'] ?? null) : null,
+    'grading_criteria' => $has_settings ? $grading_out : null,
     'course_start_date' => $has_settings ? ($row['course_start_date'] ?? null) : null,
     'course_end_date' => $has_settings ? ($row['course_end_date'] ?? null) : null,
 ];

@@ -42,6 +42,25 @@ export default function HomePage() {
   const [deleteConfirmError, setDeleteConfirmError] = useState('')
   const [deleteSuccessMessage, setDeleteSuccessMessage] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [settingsSavedToast, setSettingsSavedToast] = useState(false)
+
+  // Read flag once on mount (do not tie dismiss timer cleanup to this effect — Strict Mode would cancel it).
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('courseSettingsSavedToast')) {
+        sessionStorage.removeItem('courseSettingsSavedToast')
+        setSettingsSavedToast(true)
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!settingsSavedToast) return
+    const id = setTimeout(() => setSettingsSavedToast(false), 2200)
+    return () => clearTimeout(id)
+  }, [settingsSavedToast])
 
   useEffect(() => {
     const base = getApiBase()
@@ -364,6 +383,12 @@ export default function HomePage() {
       {deleteSuccessMessage && (
         <div className="delete-success-popup" role="status">
           {deleteSuccessMessage}
+        </div>
+      )}
+
+      {settingsSavedToast && (
+        <div className="settings-saved-toast" role="status">
+          Settings updated
         </div>
       )}
     </div>

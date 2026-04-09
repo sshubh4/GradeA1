@@ -83,6 +83,10 @@ $has_schedule_days = courses_table_has_column($conn, 'schedule_days');
 $has_schedule_start = courses_table_has_column($conn, 'schedule_start');
 $has_schedule_end = courses_table_has_column($conn, 'schedule_end');
 $has_schedule = $has_schedule_days && $has_schedule_start;
+$has_grading = courses_table_has_column($conn, 'grading_criteria');
+$has_course_start = courses_table_has_column($conn, 'course_start_date');
+$has_course_end = courses_table_has_column($conn, 'course_end_date');
+$has_settings = $has_grading && $has_course_start && $has_course_end;
 
 $select_parts = ['id', 'code', 'title'];
 if ($has_next_class) {
@@ -97,6 +101,11 @@ if ($has_schedule_start) {
 }
 if ($has_schedule_end) {
     $select_parts[] = 'schedule_end';
+}
+if ($has_settings) {
+    $select_parts[] = 'grading_criteria';
+    $select_parts[] = 'course_start_date';
+    $select_parts[] = 'course_end_date';
 }
 $select_cols = implode(', ', $select_parts);
 
@@ -141,6 +150,15 @@ while ($row = $result->fetch_assoc()) {
     }
     if ($has_schedule_end) {
         $course_payload['schedule_end'] = $row['schedule_end'] ?? null;
+    }
+    if ($has_settings) {
+        $g = $row['grading_criteria'] ?? null;
+        if ($g !== null && $g !== '') {
+            $g = html_entity_decode((string) $g, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
+        $course_payload['grading_criteria'] = $g;
+        $course_payload['course_start_date'] = $row['course_start_date'] ?? null;
+        $course_payload['course_end_date'] = $row['course_end_date'] ?? null;
     }
     $courses[] = $course_payload;
 }
