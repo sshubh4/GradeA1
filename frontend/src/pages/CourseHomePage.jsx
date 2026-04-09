@@ -225,6 +225,11 @@ function reminderRowIsExam(r) {
   );
 }
 
+/** Hero line count: assignments only (exams excluded). Missing event_kind counts as assignment. */
+function rowIsAssignmentKind(item) {
+  return String(item?.event_kind ?? "assignment").trim().toLowerCase() !== "exam";
+}
+
 /**
  * Map API status + due date to UI pill (matches design: Overdue, In Progress, Upcoming, Completed)
  */
@@ -290,7 +295,7 @@ function AssignmentsTable({ rows, instructorMode, onEditInstructor }) {
       <table className="course-home-table">
         <thead>
           <tr>
-            <th scope="col">Assignment name</th>
+            <th scope="col">Title</th>
             <th scope="col">Type</th>
             <th scope="col">Due date</th>
             <th scope="col">Status</th>
@@ -356,6 +361,7 @@ export default function CourseHomePage() {
   const [course, setCourse] = useState(null);
   const [deadlines, setDeadlines] = useState([]);
   const [userEmail, setUserEmail] = useState(null);
+  const [userUsername, setUserUsername] = useState(null);
   const [userRole, setUserRole] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -467,6 +473,7 @@ export default function CourseHomePage() {
             const meData = await meRes.json();
             if (meData.success && meData.user) {
               setUserEmail(meData.user.email);
+              setUserUsername(meData.user.username ?? null);
               setUserRole(meData.user.role ?? "student");
             }
           }
@@ -699,6 +706,16 @@ export default function CourseHomePage() {
 
   const instructorView = isInstructor(userRole, userEmail);
 
+  const instructorLabelName = useMemo(() => {
+    const n =
+      course?.instructor_name != null
+        ? String(course.instructor_name).trim()
+        : "";
+    if (n) return n;
+    if (instructorView && userUsername?.trim()) return userUsername.trim();
+    return null;
+  }, [course?.instructor_name, instructorView, userUsername]);
+
   const instructorPanelDeadlines = useMemo(() => [...deadlines], [deadlines]);
 
   /** Students: only personal deadlines (not instructor course_assignments) */
@@ -731,17 +748,24 @@ export default function CourseHomePage() {
   const visibleAssignments = assignmentsSorted.slice(0, visibleCount);
   const hasMore = assignmentsSorted.length > visibleCount;
 
+  const assignmentOnlyCount = useMemo(
+    () => assignmentsSorted.filter(rowIsAssignmentKind).length,
+    [assignmentsSorted],
+  );
+
   const reminderRows = reminders.length > 0 ? reminders : DUMMY_REMINDERS;
   const remindersAreSample = reminders.length === 0;
 
   const termLabel = `Spring ${new Date().getFullYear()}`;
   const creditsDisplay = course?.credits != null ? course.credits : 4;
-  const instructorDisplay = course?.instructor_name
-    ? `Instructor: ${course.instructor_name}`
+  const instructorDisplay = instructorLabelName
+    ? `Instructor: ${instructorLabelName}`
     : "Instructor: TBA";
-  const termLine = `${termLabel} • ${assignmentsSorted.length} Assignments • Credits: ${creditsDisplay}`;
-  const byLineMobile = course?.instructor_name
-    ? `By ${course.instructor_name}`
+  const assignmentCountWord =
+    assignmentOnlyCount === 1 ? "Assignment" : "Assignments";
+  const termLine = `${termLabel} • ${assignmentOnlyCount} ${assignmentCountWord} • Credits: ${creditsDisplay}`;
+  const byLineMobile = instructorLabelName
+    ? `By ${instructorLabelName}`
     : "By TBA";
   const coursesLineMobile = course
     ? `${course.enrolled_course_count} ${course.enrolled_course_count === 1 ? "course" : "courses"}`
@@ -940,15 +964,6 @@ export default function CourseHomePage() {
                         <p className="course-home-empty">
                           No assignments or exams listed yet.
                         </p>
-                        {instructorView && (
-                          <button
-                            type="button"
-                            className="course-home-add-assignment-btn course-home-add-assignment-btn-secondary"
-                            onClick={openCreateAssignmentModal}
-                          >
-                            Add your first item
-                          </button>
-                        )}
                       </div>
                     ) : (
                       <>
@@ -987,7 +1002,7 @@ export default function CourseHomePage() {
                           >
                             {(() => {
                               const n = assignmentsSorted.length - visibleCount;
-                              return `${n} more assignment${n === 1 ? "" : "s"}`;
+                              return `${n} more item${n === 1 ? "" : "s"}`;
                             })()}
                             <ChevronDownIcon />
                           </button>

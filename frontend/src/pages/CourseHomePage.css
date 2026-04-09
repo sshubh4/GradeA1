@@ -417,20 +417,8 @@
   filter: brightness(1.06);
 }
 
-.course-home-add-assignment-btn-secondary {
-  background: #fff;
-  color: #0f2c59;
-  border: 1px solid #0f2c59;
-  box-shadow: none;
-}
-
-.course-home-add-assignment-btn-secondary:hover {
-  background: #f8fafc;
-}
-
 @media (max-width: 719px) {
-  .course-home-add-assignment-btn,
-  .course-home-add-assignment-btn-secondary {
+  .course-home-add-assignment-btn {
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
