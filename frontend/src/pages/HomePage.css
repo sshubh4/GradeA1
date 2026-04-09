@@ -60,6 +60,9 @@
   grid-row: 2;
   min-width: 0;
   max-width: 100%;
+  /* Compact height, but sit at the bottom of row 2 so the left column lines up with the tall sidebar. */
+  align-self: end;
+  height: fit-content;
 }
 
 .page-inner .sidebar {
@@ -276,9 +279,9 @@
 /* Instructor action buttons (settings + delete) */
 .course-instructor-actions {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  right: 12px;
+  top: 16px;
+  right: 16px;
+  transform: none;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -294,12 +297,20 @@
   position: static;
   transform: none;
 }
+.course-instructor-actions .course-delete-btn:hover {
+  transform: translateY(-1px);
+}
+.course-instructor-actions .course-settings-btn,
+.course-instructor-actions .course-delete-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+}
 .course-settings-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
   padding: 0;
   border: 1px solid var(--border, #E5E7EB);
   background: #fff;
@@ -478,6 +489,23 @@
   }
 }
 
+/* Course settings saved (after redirect from settings page) */
+.settings-saved-toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #166534;
+  color: #fff;
+  padding: 20px 32px;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 500;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  z-index: 1200;
+  animation: delete-popup-fade-in 0.3s ease-out;
+}
+
 .insight-title {
   display: inline-flex;
   align-items: center;
@@ -490,7 +518,12 @@
   flex-shrink: 0;
   object-fit: contain;
 }
-.insight blockquote { margin: 8px 0 12px; color: #334155; font-style: italic; line-height: 1.6 }
+.insight blockquote {
+  margin: 8px 0 12px;
+  color: #334155;
+  font-style: italic;
+  line-height: 1.6;
+}
 .insight .insight-date { color: var(--muted); font-size: 13px }
 
 .sidebar { 
@@ -784,6 +817,8 @@
   /* Instructor action buttons on mobile */
   .course-instructor-actions {
     right: 16px;
+    top: 16px;
+    transform: none;
   }
   .course-instructor-actions .course-settings-btn,
   .course-instructor-actions .course-delete-btn {
@@ -844,7 +879,7 @@
   }
 }
 
-/* ========== Mobile: small phones ========== */
+/* ========== Mobile: small phones========== */
 @media (max-width: 480px) {
   .container {
     padding-left: max(12px, env(safe-area-inset-left));

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import AppNav from '../components/AppNav'
 import WeeklyStressForecast from '../components/WeeklyStressForecast'
 import InstructorTeachingSchedule from '../components/InstructorTeachingSchedule'
+import InstructorCourseScheduleUpload from '../components/InstructorCourseScheduleUpload'
 import DailyInsight from '../components/DailyInsight'
 import { isInstructor } from '../utils/userRole'
 import gearIcon from '../assets/gear.svg'
@@ -41,6 +42,25 @@ export default function HomePage() {
   const [deleteConfirmError, setDeleteConfirmError] = useState('')
   const [deleteSuccessMessage, setDeleteSuccessMessage] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [settingsSavedToast, setSettingsSavedToast] = useState(false)
+
+  // Read flag once on mount (do not tie dismiss timer cleanup to this effect — Strict Mode would cancel it).
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('courseSettingsSavedToast')) {
+        sessionStorage.removeItem('courseSettingsSavedToast')
+        setSettingsSavedToast(true)
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!settingsSavedToast) return
+    const id = setTimeout(() => setSettingsSavedToast(false), 2200)
+    return () => clearTimeout(id)
+  }, [settingsSavedToast])
 
   useEffect(() => {
     const base = getApiBase()
@@ -171,7 +191,17 @@ export default function HomePage() {
             <WeeklyStressForecast deadlines={deadlines} />
           )}
           {!loading && isInstructor(userRole, userEmail) && (
-            <InstructorTeachingSchedule courses={courses} />
+            <>
+              <InstructorCourseScheduleUpload
+                courses={courses}
+                onScheduleUpdated={(updated) => {
+                  setCourses((prev) =>
+                    prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c))
+                  )
+                }}
+              />
+              <InstructorTeachingSchedule courses={courses} />
+            </>
           )}
 
           <div className="section-header">
@@ -353,6 +383,12 @@ export default function HomePage() {
       {deleteSuccessMessage && (
         <div className="delete-success-popup" role="status">
           {deleteSuccessMessage}
+        </div>
+      )}
+
+      {settingsSavedToast && (
+        <div className="settings-saved-toast" role="status">
+          Settings updated
         </div>
       )}
     </div>

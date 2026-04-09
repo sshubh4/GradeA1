@@ -34,8 +34,9 @@ if (!is_array($data)) {
 $username = isset($data['username']) ? trim((string) $data['username']) : '';
 $email = isset($data['email']) ? trim((string) $data['email']) : '';
 $password = isset($data['password']) ? (string) $data['password'] : '';
-// Role determined by UB ID verification (future); for now all new signups are students
-$role = 'student';
+
+$requested = isset($data['role']) ? strtolower(trim((string) $data['role'])) : 'student';
+$role = ($requested === 'instructor') ? 'instructor' : 'student';
 
 if ($username === '' || $email === '' || $password === '') {
     http_response_code(400);
@@ -67,6 +68,22 @@ if (strlen($password) < 8) {
     http_response_code(422);
     echo json_encode(['ok' => false, 'error' => 'Password must be at least 8 characters']);
     exit;
+}
+
+if ($role === 'instructor') {
+    // UI label is "Faculty ID"; accept facultyId (preferred) or legacy instructorId
+    $faculty_id = '';
+    if (isset($data['facultyId'])) {
+        $faculty_id = trim((string) $data['facultyId']);
+    }
+    if ($faculty_id === '' && isset($data['instructorId'])) {
+        $faculty_id = trim((string) $data['instructorId']);
+    }
+    if ($faculty_id === '') {
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'error' => 'Faculty ID is required for instructor accounts']);
+        exit;
+    }
 }
 
 $conn = get_db_connection();

@@ -1,12 +1,10 @@
-/* Widget (uses card + clickable-tile from HomePage for shared chrome) */
-.stress-forecast h2 {
-  margin: 0 0 12px 0;
-}
-
+/* Widget: one clickable card; weekday dots are visual only */
 .week-markers {
   display: flex;
   gap: 18px;
   padding: 12px 0 18px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .marker {
@@ -20,6 +18,14 @@
   background: linear-gradient(180deg, var(--accent-start), var(--accent-end));
   border-radius: 50%;
   margin: 0 auto 8px;
+  transition: width 0.25s ease, height 0.25s ease, opacity 0.25s ease;
+}
+
+.stress-forecast-day-dot {
+  min-width: 10px;
+  min-height: 10px;
+  max-width: 28px;
+  max-height: 28px;
 }
 
 .marker .label {
@@ -61,7 +67,40 @@
   min-width: 0;
   max-width: 100%;
   background: linear-gradient(90deg, var(--accent-start), var(--accent-end));
-  transition: width 0.35s ease;
+  transition: width 0.35s ease, background 0.25s ease;
+}
+
+.load-fill--low {
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+}
+
+.load-fill--moderate {
+  background: linear-gradient(90deg, #eab308, #facc15);
+}
+
+.load-fill--high {
+  background: linear-gradient(90deg, #f97316, #fb923c);
+}
+
+.load-fill--critical {
+  background: linear-gradient(90deg, #dc2626, #ef4444);
+}
+
+.load-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.load-stress-label {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.load-fraction {
+  font-variant-numeric: tabular-nums;
 }
 
 .load-labels {
@@ -78,6 +117,48 @@
   line-height: 1.45;
   color: var(--muted);
   text-align: left;
+}
+
+.stress-forecast-modal-summary {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  background: rgba(0, 91, 187, 0.06);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+}
+
+.stress-forecast-summary-line {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: #0f172a;
+}
+
+.stress-forecast-summary-em {
+  font-weight: 700;
+}
+
+.stress-forecast-summary--low {
+  color: #15803d;
+}
+
+.stress-forecast-summary--moderate {
+  color: #a16207;
+}
+
+.stress-forecast-summary--high {
+  color: #c2410c;
+}
+
+.stress-forecast-summary--critical {
+  color: #b91c1c;
+}
+
+.stress-forecast-summary-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--muted);
 }
 
 /* Calendar modal */
@@ -242,6 +323,28 @@
   color: #0b2540;
   border-bottom: 1px solid var(--border);
   letter-spacing: 0.02em;
+}
+
+.stress-forecast-day-heading-btn {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.stress-forecast-day-heading-btn:hover {
+  background: rgba(0, 91, 187, 0.08);
+}
+
+.stress-forecast-day-heading-btn--selected {
+  background: rgba(0, 91, 187, 0.12);
+  box-shadow: inset 0 -2px 0 var(--accent-start, #005bbb);
+}
+
+.stress-forecast-day-column--selected {
+  box-shadow: 0 0 0 2px rgba(0, 91, 187, 0.25);
 }
 
 .stress-forecast-day-body {

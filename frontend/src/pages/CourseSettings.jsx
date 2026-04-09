@@ -143,7 +143,13 @@ export default function CourseSettings() {
       })
       const data = await res.json().catch(() => ({}))
       if (res.ok && data.success) {
-        setSuccessMsg('Settings updated')
+        try {
+          sessionStorage.setItem('courseSettingsSavedToast', '1')
+        } catch {
+          /* ignore */
+        }
+        navigate('/homepage')
+        return
       } else {
         setErrorMsg(data.message || 'Failed to save settings.')
       }

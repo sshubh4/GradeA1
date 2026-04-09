@@ -71,76 +71,11 @@ function compute_next_class($schedule_days_str, $schedule_start) {
 }
 
 $user_id = (int) $user['id'];
-$is_instructor = (($user['role'] ?? 'student') === 'instructor');
 
 function courses_table_has_column($conn, $name) {
     $esc = $conn->real_escape_string($name);
     $r = $conn->query("SHOW COLUMNS FROM courses LIKE '$esc'");
     return $r && $r->num_rows > 0;
-}
-
-/**
- * For students: pull grading + term dates from the instructor's canonical course row
- * (roster link if present, else same course code on an instructor account).
- */
-function course_roster_table_exists($conn) {
-    $r = $conn->query("SHOW TABLES LIKE 'course_roster'");
-    return $r && $r->num_rows > 0;
-}
-
-function users_table_has_role($conn) {
-    $r = $conn->query("SHOW COLUMNS FROM users LIKE 'role'");
-    return $r && $r->num_rows > 0;
-}
-
-function fetch_instructor_settings_overlay(mysqli $conn, int $student_user_id, string $course_code, bool $has_roster) {
-    if ($has_roster) {
-        $stmt = $conn->prepare(
-            'SELECT ic.grading_criteria, ic.course_start_date, ic.course_end_date
-             FROM course_roster cr
-             INNER JOIN courses ic ON ic.id = cr.instructor_course_id
-             WHERE cr.student_user_id = ? AND ic.code = ?
-             LIMIT 1'
-        );
-        if ($stmt) {
-            $stmt->bind_param('is', $student_user_id, $course_code);
-            $stmt->execute();
-            $res = $stmt->get_result();
-            $row = $res->fetch_assoc();
-            $stmt->close();
-            if ($row) {
-                return $row;
-            }
-        }
-    }
-    $has_role = users_table_has_role($conn);
-    if ($has_role) {
-        $stmt = $conn->prepare(
-            'SELECT c.grading_criteria, c.course_start_date, c.course_end_date
-             FROM courses c
-             INNER JOIN users u ON u.id = c.user_id
-             WHERE c.code = ? AND COALESCE(u.role, \'student\') = \'instructor\'
-             ORDER BY c.id ASC
-             LIMIT 1'
-        );
-    } else {
-        $stmt = $conn->prepare(
-            'SELECT c.grading_criteria, c.course_start_date, c.course_end_date
-             FROM courses c
-             WHERE c.code = ?
-             ORDER BY (CASE WHEN c.grading_criteria IS NOT NULL AND TRIM(c.grading_criteria) <> \'\' THEN 0 ELSE 1 END), c.id ASC
-             LIMIT 1'
-        );
-    }
-    if ($stmt === false) {
-        return null;
-    }
-    $stmt->bind_param('s', $course_code);
-    $stmt->execute();
-    $res = $stmt->get_result();
-    $row = $res->fetch_assoc();
-    $stmt->close();
-    return $row ?: null;
 }
 
 $has_next_class = courses_table_has_column($conn, 'next_class');
@@ -243,6 +178,9 @@ while ($row = $result->fetch_assoc()) {
         $course_payload['grading_criteria'] = $g;
         $course_payload['course_start_date'] = $start_d;
         $course_payload['course_end_date'] = $end_d;
+        $course_payload['grading_criteria'] = $g;
+        $course_payload['course_start_date'] = $row['course_start_date'] ?? null;
+        $course_payload['course_end_date'] = $row['course_end_date'] ?? null;
     }
     $courses[] = $course_payload;
 }

@@ -1,0 +1,98 @@
+.instructor-course-schedule-upload {
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: var(--radius, 12px);
+  padding: 18px 20px;
+  box-shadow: var(--shadow, 0 1px 3px rgba(15, 23, 42, 0.08));
+}
+
+.instructor-course-schedule-upload-title {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #0b2540;
+}
+
+.instructor-course-schedule-upload-hint {
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+  color: var(--muted, #64748b);
+  line-height: 1.45;
+}
+
+.instructor-course-schedule-upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.instructor-course-schedule-upload-label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #0b2540;
+  min-width: 52px;
+}
+
+.instructor-course-schedule-upload-select {
+  flex: 1;
+  min-width: 200px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #cbd5e1);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.instructor-course-schedule-upload-input {
+  font-size: 0.9rem;
+}
+
+.instructor-course-schedule-upload-btn {
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: none;
+  background: #0b2540;
+  color: #fff;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.instructor-course-schedule-upload-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.instructor-course-schedule-upload-file {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--muted, #64748b);
+}
+
+.instructor-course-schedule-upload-error {
+  margin: 8px 0 0;
+  color: #b91c1c;
+  font-size: 0.9rem;
+}
+
+.instructor-course-schedule-upload-success {
+  margin: 8px 0 0;
+  color: #15803d;
+  font-size: 0.9rem;
+}
+
+.instructor-course-schedule-upload-formats {
+  margin: 12px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted, #64748b);
+  line-height: 1.5;
+}
+
+.instructor-course-schedule-upload-formats code {
+  font-size: 0.78rem;
+  background: #f1f5f9;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
