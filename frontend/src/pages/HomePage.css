@@ -60,6 +60,10 @@
   grid-row: 2;
   min-width: 0;
   max-width: 100%;
+  /* Sidebar spans two rows and is often taller than the left column; without this the card
+     stretches to fill row 2 and leaves a tall empty band under the quote. */
+  align-self: start;
+  height: fit-content;
 }
 
 .page-inner .sidebar {
