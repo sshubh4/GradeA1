@@ -71,19 +71,35 @@ function compute_next_class($schedule_days_str, $schedule_start) {
 }
 
 $user_id = (int) $user['id'];
-$has_schedule = false;
-$cols = $conn->query("SHOW COLUMNS FROM courses LIKE 'schedule_days'");
-if ($cols && $cols->num_rows > 0) {
-    $has_schedule = true;
+
+function courses_table_has_column($conn, $name) {
+    $esc = $conn->real_escape_string($name);
+    $r = $conn->query("SHOW COLUMNS FROM courses LIKE '$esc'");
+    return $r && $r->num_rows > 0;
 }
-$cols_grading = $conn->query("SHOW COLUMNS FROM courses LIKE 'grading_criteria'");
-$cols_start = $conn->query("SHOW COLUMNS FROM courses LIKE 'course_start_date'");
-$cols_end = $conn->query("SHOW COLUMNS FROM courses LIKE 'course_end_date'");
-$has_settings = ($cols_grading && $cols_grading->num_rows > 0) && ($cols_start && $cols_start->num_rows > 0) && ($cols_end && $cols_end->num_rows > 0);
-$select_cols = $has_schedule
-    ? "id, code, title, next_class, progress, schedule_days, schedule_start, schedule_end"
-    : "id, code, title, next_class, progress";
-$select_cols = $has_settings ? ($select_cols . ", grading_criteria, course_start_date, course_end_date") : $select_cols;
+
+$has_next_class = courses_table_has_column($conn, 'next_class');
+$has_schedule_days = courses_table_has_column($conn, 'schedule_days');
+$has_schedule_start = courses_table_has_column($conn, 'schedule_start');
+$has_schedule_end = courses_table_has_column($conn, 'schedule_end');
+$has_schedule = $has_schedule_days && $has_schedule_start;
+
+$select_parts = ['id', 'code', 'title'];
+if ($has_next_class) {
+    $select_parts[] = 'next_class';
+}
+$select_parts[] = 'progress';
+if ($has_schedule_days) {
+    $select_parts[] = 'schedule_days';
+}
+if ($has_schedule_start) {
+    $select_parts[] = 'schedule_start';
+}
+if ($has_schedule_end) {
+    $select_parts[] = 'schedule_end';
+}
+$select_cols = implode(', ', $select_parts);
+
 $stmt = $conn->prepare("SELECT $select_cols FROM courses WHERE user_id = ? ORDER BY id ASC");
 if ($stmt === false) {
     $conn->close();
@@ -96,9 +112,16 @@ $result = $stmt->get_result();
 
 $courses = [];
 while ($row = $result->fetch_assoc()) {
-    $next = $row['next_class'];
-    if ($has_schedule && !empty($row['schedule_days']) && !empty($row['schedule_start'])) {
-        $computed = compute_next_class($row['schedule_days'], $row['schedule_start']);
+    $next = $has_next_class ? ($row['next_class'] ?? '') : '';
+    $start_raw = $row['schedule_start'] ?? null;
+    if ($start_raw !== null && $start_raw !== '') {
+        if (strpos((string) $start_raw, ':') !== false) {
+            $p = explode(':', (string) $start_raw);
+            $start_raw = sprintf('%02d:%02d', (int) $p[0], isset($p[1]) ? (int) $p[1] : 0);
+        }
+    }
+    if ($has_schedule && !empty($row['schedule_days']) && !empty($start_raw)) {
+        $computed = compute_next_class($row['schedule_days'], $start_raw);
         if ($computed !== null) {
             $next = $computed;
         }
@@ -110,15 +133,14 @@ while ($row = $result->fetch_assoc()) {
         'next' => $next,
         'progress' => (int) $row['progress']
     ];
-    if ($has_schedule) {
+    if ($has_schedule_days) {
         $course_payload['schedule_days'] = $row['schedule_days'] ?? null;
-        $course_payload['schedule_start'] = $row['schedule_start'] ?? null;
-        $course_payload['schedule_end'] = $row['schedule_end'] ?? null;
     }
-    if ($has_settings) {
-        $course_payload['grading_criteria'] = $row['grading_criteria'] ?? null;
-        $course_payload['course_start_date'] = $row['course_start_date'] ?? null;
-        $course_payload['course_end_date'] = $row['course_end_date'] ?? null;
+    if ($has_schedule_start) {
+        $course_payload['schedule_start'] = $row['schedule_start'] ?? null;
+    }
+    if ($has_schedule_end) {
+        $course_payload['schedule_end'] = $row['schedule_end'] ?? null;
     }
     $courses[] = $course_payload;
 }
