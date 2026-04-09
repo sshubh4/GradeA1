@@ -859,7 +859,7 @@
   }
 }
 
-/* ========== Mobile: small phones ========== */
+/* ========== Mobile: small phones========== */
 @media (max-width: 480px) {
   .container {
     padding-left: max(12px, env(safe-area-inset-left));
