@@ -3,14 +3,15 @@
  * Student assignment submission for a deadlines row (personal or instructor roster).
  *
  * GET  ?deadline_id=N  → { success, deadline, submission? }
- * POST multipart: deadline_id, file, replace_submission=1 (optional; upsert always allowed)
+ * POST multipart: deadline_id, file, replace_submission=1 (optional), comment (optional text)
  *
- * Creates table deadline_submissions on first use if missing (same shape as schema file).
+ * Creates table deadline_submissions on first use; adds student_comment column when missing.
  */
 
 require_once __DIR__ . '/auth_helper.php';
 
 const SUBMISSION_MAX_BYTES = 26214400; // 25 MiB
+const SUBMISSION_COMMENT_MAX_CHARS = 2000;
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     header('Access-Control-Allow-Origin: ' . get_cors_origin());
@@ -64,7 +65,7 @@ function ds_user_is_instructor($user) {
 }
 
 /**
- * Create deadline_submissions if absent (matches backend/schema/deadline_submissions.sql).
+ * Create deadline_submissions if absent.
  */
 function ds_ensure_submissions_table(mysqli $conn) {
     if (ds_table_exists($conn, 'deadline_submissions')) {
@@ -78,6 +79,7 @@ function ds_ensure_submissions_table(mysqli $conn) {
     original_filename VARCHAR(255) NOT NULL,
     mime_type VARCHAR(128) DEFAULT NULL,
     file_size INT UNSIGNED NOT NULL DEFAULT 0,
+    student_comment TEXT NULL,
     submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_user_deadline (user_id, deadline_id),
     INDEX idx_deadline_id (deadline_id),
@@ -90,11 +92,33 @@ function ds_ensure_submissions_table(mysqli $conn) {
     return ds_table_exists($conn, 'deadline_submissions');
 }
 
+/**
+ * Add student_comment on legacy tables created before comments existed.
+ */
+function ds_ensure_student_comment_column(mysqli $conn) {
+    if (!ds_table_exists($conn, 'deadline_submissions')) {
+        return false;
+    }
+    $r = $conn->query("SHOW COLUMNS FROM deadline_submissions LIKE 'student_comment'");
+    if ($r && $r->num_rows > 0) {
+        return true;
+    }
+    return (bool) $conn->query('ALTER TABLE deadline_submissions ADD COLUMN student_comment TEXT NULL AFTER file_size');
+}
+
 if (!ds_ensure_submissions_table($conn)) {
     $conn->close();
     send_json_response([
         'success' => false,
         'message' => 'Could not create deadline_submissions table. Check DB user has CREATE privilege.',
+    ], 500);
+}
+
+if (!ds_ensure_student_comment_column($conn)) {
+    $conn->close();
+    send_json_response([
+        'success' => false,
+        'message' => 'Could not add student_comment column to deadline_submissions.',
     ], 500);
 }
 
@@ -106,8 +130,6 @@ if (ds_user_is_instructor($user)) {
 }
 
 /**
- * Load deadline row by id (no ownership filter).
- *
  * @return array|null
  */
 function ds_fetch_deadline_by_id(mysqli $conn, $deadline_id, $has_event_kind) {
@@ -127,9 +149,7 @@ function ds_fetch_deadline_by_id(mysqli $conn, $deadline_id, $has_event_kind) {
 }
 
 /**
- * Student may view/submit if they own the row or are rostered on the instructor section.
- *
- * @param array $deadlineRow from ds_fetch_deadline_by_id
+ * @param array $deadlineRow
  */
 function ds_student_can_access_deadline(mysqli $conn, $student_id, array $deadlineRow) {
     if ((int) $deadlineRow['user_id'] === $student_id) {
@@ -172,6 +192,27 @@ function ds_event_kind_is_exam(array $deadlineRow, $has_event_kind) {
     return false;
 }
 
+/**
+ * Normalize optional POST comment: plain text, length cap.
+ *
+ * @return string
+ */
+function ds_normalize_comment($raw) {
+    if ($raw === null) {
+        return '';
+    }
+    $s = trim((string) $raw);
+    $s = strip_tags($s);
+    if (function_exists('mb_substr')) {
+        if (mb_strlen($s, 'UTF-8') > SUBMISSION_COMMENT_MAX_CHARS) {
+            $s = mb_substr($s, 0, SUBMISSION_COMMENT_MAX_CHARS, 'UTF-8');
+        }
+    } elseif (strlen($s) > SUBMISSION_COMMENT_MAX_CHARS) {
+        $s = substr($s, 0, SUBMISSION_COMMENT_MAX_CHARS);
+    }
+    return $s;
+}
+
 $ek = $conn->query("SHOW COLUMNS FROM deadlines LIKE 'event_kind'");
 $has_event_kind = $ek && $ek->num_rows > 0;
 
@@ -194,7 +235,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
     $submission = null;
     $s = $conn->prepare(
-        'SELECT original_filename, file_size, submitted_at FROM deadline_submissions WHERE user_id = ? AND deadline_id = ? LIMIT 1'
+        'SELECT original_filename, file_size, submitted_at, student_comment FROM deadline_submissions WHERE user_id = ? AND deadline_id = ? LIMIT 1'
     );
     if ($s) {
         $s->bind_param('ii', $student_id, $deadline_id);
@@ -202,10 +243,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $sr = $s->get_result();
         if ($sr && ($row = $sr->fetch_assoc())) {
             $submitted = $row['submitted_at'];
+            $cmt = isset($row['student_comment']) ? (string) $row['student_comment'] : '';
             $submission = [
                 'original_filename' => $row['original_filename'],
                 'file_size' => (int) $row['file_size'],
                 'submitted_at' => (new DateTime($submitted))->format('c'),
+                'comment' => $cmt,
             ];
         }
         $s->close();
@@ -294,6 +337,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    $comment = ds_normalize_comment(isset($_POST['comment']) ? $_POST['comment'] : '');
+
     $upload_dir = __DIR__ . '/../uploads/submissions';
     if (!is_dir($upload_dir) && !mkdir($upload_dir, 0755, true)) {
         $conn->close();
@@ -328,13 +373,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $fsize = (int) filesize($dest);
     $ins = $conn->prepare(
-        'INSERT INTO deadline_submissions (user_id, deadline_id, stored_filename, original_filename, mime_type, file_size, submitted_at)
-         VALUES (?, ?, ?, ?, ?, ?, NOW())
+        'INSERT INTO deadline_submissions (user_id, deadline_id, stored_filename, original_filename, mime_type, file_size, student_comment, submitted_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
          ON DUPLICATE KEY UPDATE
            stored_filename = VALUES(stored_filename),
            original_filename = VALUES(original_filename),
            mime_type = VALUES(mime_type),
            file_size = VALUES(file_size),
+           student_comment = VALUES(student_comment),
            submitted_at = NOW()'
     );
     if ($ins === false) {
@@ -343,7 +389,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         send_json_response(['success' => false, 'message' => 'Database error'], 500);
     }
 
-    $ins->bind_param('iisssi', $student_id, $deadline_id, $stored, $orig_name, $mime, $fsize);
+    $ins->bind_param('iisssis', $student_id, $deadline_id, $stored, $orig_name, $mime, $fsize, $comment);
     if (!$ins->execute()) {
         @unlink($dest);
         $ins->close();
@@ -368,6 +414,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'original_filename' => $orig_name,
             'file_size' => $fsize,
             'submitted_at' => (new DateTime())->format('c'),
+            'comment' => $comment,
         ],
     ], 200);
 }
