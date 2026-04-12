@@ -582,6 +582,31 @@
   background: #fb2c36;
 }
 
+.deadline-item.deadline-item--actionable {
+  padding: 0;
+}
+
+.deadline-item-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  box-sizing: border-box;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius);
+  outline-offset: 2px;
+}
+
+.deadline-item-link:hover {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.deadline-item-link:focus-visible {
+  outline: 2px solid var(--primary);
+}
+
 .deadlines { 
   list-style: none; 
   padding: 0; 
@@ -845,6 +870,14 @@
     align-items: center;
   }
 
+  .deadline-item.deadline-item--actionable {
+    padding: 0;
+  }
+
+  .deadline-item--actionable .deadline-item-link {
+    padding: 16px;
+  }
+
   .deadline-info .deadline-title {
     font-size: 15px;
   }
@@ -915,6 +948,14 @@
   }
 
   .deadline-item {
+    padding: 14px;
+  }
+
+  .deadline-item.deadline-item--actionable {
+    padding: 0;
+  }
+
+  .deadline-item--actionable .deadline-item-link {
     padding: 14px;
   }
 

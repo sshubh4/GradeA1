@@ -10,6 +10,10 @@
  * Students + ?course_id= also receive course_assignments (same JSON shape), when they appear
  * on course_roster for an instructor section with matching course code — instructor deadlines
  * for that section. Personal deadlines stay in deadlines (e.g. course home “Reminders”).
+ *
+ * Students without course_id: deadlines include personal rows plus instructor section rows
+ * from every course_roster enrollment (same source as course_assignments), deduped by
+ * course_code + title + due_date so the homepage “Upcoming Deadlines” matches course home.
  */
 
 require_once __DIR__ . '/auth_helper.php';
@@ -214,6 +218,42 @@ while ($row = $result->fetch_assoc()) {
 }
 
 $stmt->close();
+
+/** Student dashboard: merge instructor assignments from all roster enrollments into $rows */
+if (!$is_instructor && $course_id_param === 0 && deadlines_table_exists($conn, 'course_roster')) {
+    $sql_all = "SELECT $select_d
+        FROM course_roster cr
+        INNER JOIN courses ic ON ic.id = cr.instructor_course_id
+        INNER JOIN deadlines d ON d.user_id = ic.user_id AND d.course_code = ic.code
+        WHERE cr.student_user_id = ?
+        ORDER BY d.due_date ASC";
+    $st_all = $conn->prepare($sql_all);
+    if ($st_all) {
+        $st_all->bind_param('i', $user_id);
+        $st_all->execute();
+        $res_all = $st_all->get_result();
+        $seen_key = [];
+        foreach ($rows as $r0) {
+            $seen_key[$r0['course_code'] . "\0" . $r0['title'] . "\0" . $r0['due_date']] = true;
+        }
+        if ($res_all) {
+            while ($r = $res_all->fetch_assoc()) {
+                $key = $r['course_code'] . "\0" . $r['title'] . "\0" . $r['due_date'];
+                if (isset($seen_key[$key])) {
+                    continue;
+                }
+                $seen_key[$key] = true;
+                $rows[] = $r;
+            }
+        }
+        $st_all->close();
+        if (count($rows) > 0) {
+            usort($rows, function ($a, $b) {
+                return strcmp((string) $a['due_date'], (string) $b['due_date']);
+            });
+        }
+    }
+}
 
 /** Deduplicate: many students can share the same assignment row pattern */
 if ($is_instructor && count($rows) > 0) {

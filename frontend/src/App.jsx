@@ -11,6 +11,7 @@ import MyPerformance from './pages/MyPerformance'
 import CourseHomePage from './pages/CourseHomePage'
 import ClasslistSettingsPage from './pages/ClasslistSettingsPage'
 import CourseSettings from './pages/CourseSettings'
+import DeadlineSubmissionPage from './pages/DeadlineSubmissionPage'
 import './App.css'
 
 function App() {
@@ -21,6 +22,7 @@ function App() {
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/homepage" element={<HomePage />} />
+        <Route path="/submit-deadline/:deadlineId" element={<DeadlineSubmissionPage />} />
         <Route path="/course/:courseSlug" element={<CourseHomePage />} />
         <Route path="/course/:courseSlug/classlist" element={<ClasslistSettingsPage />} />
         <Route path="/forgot-password" element={<ForgetPassword />} />
