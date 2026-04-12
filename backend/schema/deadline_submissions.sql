@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS deadline_submissions (
     original_filename VARCHAR(255) NOT NULL,
     mime_type VARCHAR(128) DEFAULT NULL,
     file_size INT UNSIGNED NOT NULL DEFAULT 0,
+    student_comment TEXT NULL,
     submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_user_deadline (user_id, deadline_id),
     INDEX idx_deadline_id (deadline_id),
