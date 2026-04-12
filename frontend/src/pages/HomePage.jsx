@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import AppNav from '../components/AppNav'
 import WeeklyStressForecast from '../components/WeeklyStressForecast'
 import InstructorTeachingSchedule from '../components/InstructorTeachingSchedule'
@@ -315,22 +315,37 @@ export default function HomePage() {
               <p className="homepage-empty">No upcoming deadlines.</p>
             ) : (
             <ul className="deadlines">
-              {deadlines.map((d) => (
-                <li key={d.id} className="deadline-item">
-                  <span className={`dot ${d.color}`} />
-                  <div className="deadline-info">
-                    <div className="deadline-title">{d.title}</div>
-                    <div className="deadline-course">{d.course}</div>
-                    <div className="deadline-date">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.5"/>
-                        <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                      </svg>
-                      <span>{d.date}</span>
+              {deadlines.map((d) => {
+                const isExam = String(d.event_kind ?? '').toLowerCase() === 'exam'
+                const canSubmit = !isInstructor(userRole, userEmail) && !isExam
+                const inner = (
+                  <>
+                    <span className={`dot ${d.color}`} />
+                    <div className="deadline-info">
+                      <div className="deadline-title">{d.title}</div>
+                      <div className="deadline-course">{d.course}</div>
+                      <div className="deadline-date">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.5"/>
+                          <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                        </svg>
+                        <span>{d.date}</span>
+                      </div>
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </>
+                )
+                return (
+                  <li key={d.id} className={`deadline-item${canSubmit ? ' deadline-item--actionable' : ''}`}>
+                    {canSubmit ? (
+                      <Link className="deadline-item-link" to={`/submit-deadline/${d.id}`}>
+                        {inner}
+                      </Link>
+                    ) : (
+                      inner
+                    )}
+                  </li>
+                )
+              })}
             </ul>
             )
             )}
