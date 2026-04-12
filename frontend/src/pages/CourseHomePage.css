@@ -708,6 +708,19 @@
   line-height: 1.4;
 }
 
+.course-home-tr-clickable {
+  cursor: pointer;
+}
+
+.course-home-tr-clickable:hover td {
+  background: #f9fafb;
+}
+
+.course-home-tr-clickable:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: -2px;
+}
+
 .course-home-table thead th {
   text-align: left;
   font-size: 11px;
@@ -869,6 +882,20 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.course-home-assignment-card--clickable {
+  cursor: pointer;
+}
+
+.course-home-assignment-card--clickable:hover {
+  border-color: #c7d2fe;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.course-home-assignment-card--clickable:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 2px;
 }
 
 .course-home-assignment-title {
