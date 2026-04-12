@@ -27,6 +27,9 @@ dist/
 # PHP (if you add Composer later)
 vendor/
 
+# Student submission files (local / server)
+backend/uploads/
+
 # Local DB password (Aptitude/Cattle) – do not commit
 backend/config.local.php
 

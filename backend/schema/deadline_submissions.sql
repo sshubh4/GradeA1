@@ -1,4 +1,7 @@
--- Student file submissions for schedule deadlines (one row per user per deadline)
+-- Student file submissions for schedule deadlines (one row per student per deadline).
+-- The API also auto-creates this table on first use; this file is for manual / prod DBA runs.
+--
+--   mysql -u ... -p DBNAME < backend/schema/deadline_submissions.sql
 
 CREATE TABLE IF NOT EXISTS deadline_submissions (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -11,6 +14,6 @@ CREATE TABLE IF NOT EXISTS deadline_submissions (
     submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_user_deadline (user_id, deadline_id),
     INDEX idx_deadline_id (deadline_id),
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (deadline_id) REFERENCES deadlines(id) ON DELETE CASCADE
+    CONSTRAINT fk_ds_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_ds_deadline FOREIGN KEY (deadline_id) REFERENCES deadlines(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
