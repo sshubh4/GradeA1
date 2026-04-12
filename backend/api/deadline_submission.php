@@ -1,0 +1,376 @@
+<?php
+/**
+ * Student assignment submission for a deadlines row (personal or instructor roster).
+ *
+ * GET  ?deadline_id=N  → { success, deadline, submission? }
+ * POST multipart: deadline_id, file, replace_submission=1 (optional; upsert always allowed)
+ *
+ * Creates table deadline_submissions on first use if missing (same shape as schema file).
+ */
+
+require_once __DIR__ . '/auth_helper.php';
+
+const SUBMISSION_MAX_BYTES = 26214400; // 25 MiB
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    header('Access-Control-Allow-Origin: ' . get_cors_origin());
+    header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type');
+    header('Access-Control-Allow-Credentials: true');
+    header('Access-Control-Max-Age: 86400');
+    http_response_code(200);
+    exit;
+}
+
+header('Access-Control-Allow-Origin: ' . get_cors_origin());
+header('Access-Control-Allow-Credentials: true');
+header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+header('Access-Control-Allow-Headers: ' . 'Content-Type');
+
+$user = get_authenticated_user();
+if ($user === null) {
+    send_json_response(['success' => false, 'message' => 'Unauthorized'], 401);
+}
+
+$conn = get_db_connection();
+if ($conn === null) {
+    send_json_response(['success' => false, 'message' => 'Database connection failed'], 500);
+}
+
+/**
+ * @param mysqli $conn
+ * @param string $name
+ */
+function ds_table_exists($conn, $name) {
+    $name = preg_replace('/[^a-zA-Z0-9_]/', '', $name);
+    if ($name === '') {
+        return false;
+    }
+    $r = $conn->query("SHOW TABLES LIKE '" . $conn->real_escape_string($name) . "'");
+    return $r && $r->num_rows > 0;
+}
+
+/**
+ * @param array $user
+ */
+function ds_user_is_instructor($user) {
+    $role = isset($user['role']) ? (string) $user['role'] : '';
+    if ($role === 'instructor') {
+        return true;
+    }
+    $email = strtolower((string) ($user['email'] ?? ''));
+    $fallback = ['testinstructor@example.com', 'instructor@example.com', 'emptyinstructor@example.com'];
+    return in_array($email, $fallback, true);
+}
+
+/**
+ * Create deadline_submissions if absent (matches backend/schema/deadline_submissions.sql).
+ */
+function ds_ensure_submissions_table(mysqli $conn) {
+    if (ds_table_exists($conn, 'deadline_submissions')) {
+        return true;
+    }
+    $sql = 'CREATE TABLE IF NOT EXISTS deadline_submissions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    deadline_id INT NOT NULL,
+    stored_filename VARCHAR(255) NOT NULL,
+    original_filename VARCHAR(255) NOT NULL,
+    mime_type VARCHAR(128) DEFAULT NULL,
+    file_size INT UNSIGNED NOT NULL DEFAULT 0,
+    submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_user_deadline (user_id, deadline_id),
+    INDEX idx_deadline_id (deadline_id),
+    CONSTRAINT fk_ds_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_ds_deadline FOREIGN KEY (deadline_id) REFERENCES deadlines(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+    if (!$conn->query($sql)) {
+        return false;
+    }
+    return ds_table_exists($conn, 'deadline_submissions');
+}
+
+if (!ds_ensure_submissions_table($conn)) {
+    $conn->close();
+    send_json_response([
+        'success' => false,
+        'message' => 'Could not create deadline_submissions table. Check DB user has CREATE privilege.',
+    ], 500);
+}
+
+$student_id = (int) $user['id'];
+
+if (ds_user_is_instructor($user)) {
+    $conn->close();
+    send_json_response(['success' => false, 'message' => 'Only students can use the submission portal.'], 403);
+}
+
+/**
+ * Load deadline row by id (no ownership filter).
+ *
+ * @return array|null
+ */
+function ds_fetch_deadline_by_id(mysqli $conn, $deadline_id, $has_event_kind) {
+    $cols = $has_event_kind
+        ? 'id, user_id, title, course_code, due_date, event_kind'
+        : 'id, user_id, title, course_code, due_date';
+    $sql = "SELECT $cols FROM deadlines WHERE id = ? LIMIT 1";
+    $st = $conn->prepare($sql);
+    if ($st === false) {
+        return null;
+    }
+    $st->bind_param('i', $deadline_id);
+    $st->execute();
+    $row = $st->get_result()->fetch_assoc();
+    $st->close();
+    return $row ?: null;
+}
+
+/**
+ * Student may view/submit if they own the row or are rostered on the instructor section.
+ *
+ * @param array $deadlineRow from ds_fetch_deadline_by_id
+ */
+function ds_student_can_access_deadline(mysqli $conn, $student_id, array $deadlineRow) {
+    if ((int) $deadlineRow['user_id'] === $student_id) {
+        return true;
+    }
+    if (!ds_table_exists($conn, 'course_roster')) {
+        return false;
+    }
+    $sql = 'SELECT 1 FROM deadlines d
+        INNER JOIN course_roster cr ON cr.student_user_id = ?
+        INNER JOIN courses ic ON ic.id = cr.instructor_course_id AND ic.user_id = d.user_id AND ic.code = d.course_code
+        WHERE d.id = ?
+        LIMIT 1';
+    $st = $conn->prepare($sql);
+    if ($st === false) {
+        return false;
+    }
+    $did = (int) $deadlineRow['id'];
+    $st->bind_param('ii', $student_id, $did);
+    $st->execute();
+    $ok = $st->get_result()->num_rows > 0;
+    $st->close();
+    return $ok;
+}
+
+/**
+ * @param array $deadlineRow
+ * @param bool $has_event_kind
+ */
+function ds_event_kind_is_exam(array $deadlineRow, $has_event_kind) {
+    if ($has_event_kind && isset($deadlineRow['event_kind']) && (string) $deadlineRow['event_kind'] === 'exam') {
+        return true;
+    }
+    if (!$has_event_kind) {
+        $t = strtolower((string) ($deadlineRow['title'] ?? ''));
+        if (strpos($t, 'exam') !== false || strpos($t, 'midterm') !== false || strpos($t, 'final exam') !== false) {
+            return true;
+        }
+    }
+    return false;
+}
+
+$ek = $conn->query("SHOW COLUMNS FROM deadlines LIKE 'event_kind'");
+$has_event_kind = $ek && $ek->num_rows > 0;
+
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    $deadline_id = isset($_GET['deadline_id']) ? (int) $_GET['deadline_id'] : 0;
+    if ($deadline_id <= 0) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'Invalid deadline_id'], 400);
+    }
+
+    $deadline = ds_fetch_deadline_by_id($conn, $deadline_id, $has_event_kind);
+    if ($deadline === null || !ds_student_can_access_deadline($conn, $student_id, $deadline)) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'Assignment not found.'], 404);
+    }
+
+    $due_ts = strtotime($deadline['due_date']);
+    $due_passed = $due_ts !== false && $due_ts < time();
+    $is_exam = ds_event_kind_is_exam($deadline, $has_event_kind);
+
+    $submission = null;
+    $s = $conn->prepare(
+        'SELECT original_filename, file_size, submitted_at FROM deadline_submissions WHERE user_id = ? AND deadline_id = ? LIMIT 1'
+    );
+    if ($s) {
+        $s->bind_param('ii', $student_id, $deadline_id);
+        $s->execute();
+        $sr = $s->get_result();
+        if ($sr && ($row = $sr->fetch_assoc())) {
+            $submitted = $row['submitted_at'];
+            $submission = [
+                'original_filename' => $row['original_filename'],
+                'file_size' => (int) $row['file_size'],
+                'submitted_at' => (new DateTime($submitted))->format('c'),
+            ];
+        }
+        $s->close();
+    }
+
+    $dt = new DateTime($deadline['due_date']);
+
+    $conn->close();
+
+    send_json_response([
+        'success' => true,
+        'deadline' => [
+            'id' => (int) $deadline['id'],
+            'title' => $deadline['title'],
+            'course_code' => $deadline['course_code'],
+            'due_date' => $dt->format('c'),
+            'due_passed' => $due_passed,
+            'is_exam' => $is_exam,
+        ],
+        'submission' => $submission,
+    ], 200);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $deadline_id = isset($_POST['deadline_id']) ? (int) $_POST['deadline_id'] : 0;
+    if ($deadline_id <= 0) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'Invalid deadline_id'], 400);
+    }
+
+    $deadline = ds_fetch_deadline_by_id($conn, $deadline_id, $has_event_kind);
+    if ($deadline === null || !ds_student_can_access_deadline($conn, $student_id, $deadline)) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'Assignment not found.'], 404);
+    }
+
+    if (strtotime($deadline['due_date']) < time()) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'The submission deadline has passed for this assignment.'], 403);
+    }
+
+    if (ds_event_kind_is_exam($deadline, $has_event_kind)) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'This item is an exam; file submissions are not accepted here.'], 403);
+    }
+
+    if (!isset($_FILES['file']) || !is_array($_FILES['file'])) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'No file uploaded'], 400);
+    }
+
+    $file = $_FILES['file'];
+    if (!isset($file['error']) || (int) $file['error'] !== UPLOAD_ERR_OK) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'File upload failed'], 400);
+    }
+
+    if (isset($file['size']) && (int) $file['size'] > SUBMISSION_MAX_BYTES) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'File is too large (max 25 MB)'], 413);
+    }
+
+    $orig_name = isset($file['name']) ? (string) $file['name'] : '';
+    $tmp_path = isset($file['tmp_name']) ? (string) $file['tmp_name'] : '';
+    if ($orig_name === '' || $tmp_path === '' || !is_uploaded_file($tmp_path)) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'Invalid uploaded file'], 400);
+    }
+
+    $ext = strtolower(pathinfo($orig_name, PATHINFO_EXTENSION));
+    if ($ext !== 'pdf') {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'Only PDF files are accepted.'], 415);
+    }
+
+    $mime = 'application/pdf';
+    if (function_exists('finfo_open')) {
+        $fi = finfo_open(FILEINFO_MIME_TYPE);
+        if ($fi) {
+            $mt = finfo_file($fi, $tmp_path);
+            finfo_close($fi);
+            if (is_string($mt) && strpos($mt, 'pdf') === false && $mt !== 'application/octet-stream') {
+                $conn->close();
+                send_json_response(['success' => false, 'message' => 'Only PDF files are accepted.'], 415);
+            }
+        }
+    }
+
+    $upload_dir = __DIR__ . '/../uploads/submissions';
+    if (!is_dir($upload_dir) && !mkdir($upload_dir, 0755, true)) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'Could not create upload directory'], 500);
+    }
+
+    $old_stored = null;
+    $q = $conn->prepare('SELECT stored_filename FROM deadline_submissions WHERE user_id = ? AND deadline_id = ? LIMIT 1');
+    if ($q) {
+        $q->bind_param('ii', $student_id, $deadline_id);
+        $q->execute();
+        $qr = $q->get_result();
+        if ($qr && ($row = $qr->fetch_assoc())) {
+            $old_stored = $row['stored_filename'];
+        }
+        $q->close();
+    }
+
+    $replace = isset($_POST['replace_submission']) && (string) $_POST['replace_submission'] === '1';
+    if ($old_stored !== null && !$replace) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'This assignment has already been submitted.'], 409);
+    }
+
+    $stored = $student_id . '_' . $deadline_id . '_' . bin2hex(random_bytes(8)) . '.pdf';
+    $dest = $upload_dir . '/' . $stored;
+
+    if (!move_uploaded_file($tmp_path, $dest)) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'Could not save file'], 500);
+    }
+
+    $fsize = (int) filesize($dest);
+    $ins = $conn->prepare(
+        'INSERT INTO deadline_submissions (user_id, deadline_id, stored_filename, original_filename, mime_type, file_size, submitted_at)
+         VALUES (?, ?, ?, ?, ?, ?, NOW())
+         ON DUPLICATE KEY UPDATE
+           stored_filename = VALUES(stored_filename),
+           original_filename = VALUES(original_filename),
+           mime_type = VALUES(mime_type),
+           file_size = VALUES(file_size),
+           submitted_at = NOW()'
+    );
+    if ($ins === false) {
+        @unlink($dest);
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'Database error'], 500);
+    }
+
+    $ins->bind_param('iisssi', $student_id, $deadline_id, $stored, $orig_name, $mime, $fsize);
+    if (!$ins->execute()) {
+        @unlink($dest);
+        $ins->close();
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'Could not record submission'], 500);
+    }
+    $ins->close();
+
+    if ($old_stored !== null && $old_stored !== $stored) {
+        $old_path = $upload_dir . '/' . basename($old_stored);
+        if (is_file($old_path)) {
+            @unlink($old_path);
+        }
+    }
+
+    $conn->close();
+
+    send_json_response([
+        'success' => true,
+        'message' => 'Submission received.',
+        'submission' => [
+            'original_filename' => $orig_name,
+            'file_size' => $fsize,
+            'submitted_at' => (new DateTime())->format('c'),
+        ],
+    ], 200);
+}
+
+$conn->close();
+send_json_response(['success' => false, 'message' => 'Method not allowed'], 405);
