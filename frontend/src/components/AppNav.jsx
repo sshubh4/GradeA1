@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
+import { isInstructor } from '../utils/userRole'
 import './AppNav.css'
 
 const getApiBase = () => {
@@ -11,11 +12,10 @@ const getApiBase = () => {
   return 'http://localhost:8000/backend/api'
 }
 
-const NAV_ITEMS = [
+/** Shown to students only; instructors see no course nav links */
+const STUDENT_NAV_ITEMS = [
   { id: 'my-performance', label: 'My Performance', path: '/my-performance', icon: 'chart' },
-  // { id: 'settings', label: 'Settings', path: null, static: true },
-  // { id: 'piazza', label: 'Piazza', path: null, static: true },
-  { id: 'schedule_upload', label: 'Schedule Upload', path: '/schedule_upload', icon: 'calendar' },
+  { id: 'student_schedule_upload', label: 'Work Schedule', path: '/student_schedule_upload', icon: 'calendar' },
 ]
 
 const ChartIcon = () => (
@@ -65,6 +65,8 @@ const iconMap = { chart: ChartIcon, settings: SettingsIcon, piazza: PiazzaIcon, 
 export default function AppNav({ userEmail, activePage, brandMobileLabel, onBrandClick, disableNavigation }) {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [userRole, setUserRole] = useState(null)
+  const [meEmail, setMeEmail] = useState(null)
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : ''
@@ -77,6 +79,21 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
     }
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  useEffect(() => {
+    const base = getApiBase()
+    fetch(`${base}/me.php`, { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && data?.user) {
+          setUserRole(data.user.role ?? 'student')
+          setMeEmail(data.user.email ?? null)
+        }
+      })
+      .catch(() => {
+        // ignore; nav still works without role
+      })
   }, [])
 
   const handleLogout = () => {
@@ -133,6 +150,10 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
     )
   }
 
+  const emailForRole = userEmail || meEmail
+  const showStudentNav = !isInstructor(userRole, emailForRole)
+  const visibleNavItems = showStudentNav ? STUDENT_NAV_ITEMS : []
+
   return (
     <>
       <header className="appnav-topbar">
@@ -159,8 +180,8 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
               <span className="appnav-brand appnav-brand-mobile-only">{brandMobileLabel}</span>
             )}
           </div>
-          <nav className="appnav-navlinks">
-            {NAV_ITEMS.map((item) => renderNavItem(item, false))}
+          <nav className="appnav-navlinks" aria-label="Main">
+            {visibleNavItems.map((item) => renderNavItem(item, false))}
           </nav>
         </div>
         {userEmail && <span className="appnav-topbar-user-email">{userEmail}</span>}
@@ -194,8 +215,8 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
               </div>
               {userEmail && <span className="appnav-menu-user-email">{userEmail}</span>}
             </div>
-            <nav className="appnav-menu-nav">
-              {NAV_ITEMS.map((item) => renderNavItem(item, true))}
+            <nav className="appnav-menu-nav" aria-label="Main">
+              {visibleNavItems.map((item) => renderNavItem(item, true))}
             </nav>
             <div className="appnav-menu-divider" />
             <button type="button" className="appnav-menu-logout" onClick={handleLogout}>

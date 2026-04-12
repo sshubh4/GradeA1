@@ -2,8 +2,9 @@
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
   color: #0b2540;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .homepage-loading,
@@ -35,35 +36,47 @@
   border-radius: 12px;
   padding: 28px;
   display: grid;
-  grid-template-columns: 1fr 320px;
+  /* minmax(0,…) lets columns shrink below intrinsic calendar width so the grid stays viewport-wide */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
   grid-template-rows: auto auto;
   gap: 28px;
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
   position: relative;
   align-items: stretch;
   min-width: 0;
+  max-width: 100%;
 }
 
 /* Desktop: main column (stress + courses) left row1, insight below courses left row2, sidebar right spanning both rows */
 .page-inner .main-column {
   grid-column: 1;
   grid-row: 1;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .page-inner .insight-card {
   grid-column: 1;
   grid-row: 2;
+  min-width: 0;
+  max-width: 100%;
+  /* Compact height, but sit at the bottom of row 2 so the left column lines up with the tall sidebar. */
+  align-self: end;
+  height: fit-content;
 }
 
 .page-inner .sidebar {
   grid-column: 2;
   grid-row: 1 / -1;
+  min-width: 0;
 }
 
 .main-column {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card {
@@ -263,6 +276,79 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
+/* Instructor action buttons (settings + delete) */
+.course-instructor-actions {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.course-card-with-actions:hover .course-instructor-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.course-instructor-actions .course-delete-btn {
+  position: static;
+  transform: none;
+}
+.course-instructor-actions .course-delete-btn:hover {
+  transform: translateY(-1px);
+}
+.course-instructor-actions .course-settings-btn,
+.course-instructor-actions .course-delete-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+}
+.course-settings-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--border, #E5E7EB);
+  background: #fff;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.course-settings-img {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+.course-settings-btn:hover {
+  background: var(--border, #f3f4f6);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+/* Settings preview on instructor course cards */
+.course-settings-preview {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.course-settings-line {
+  font-size: 12px;
+  color: var(--muted, #6A7282);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.course-settings-label {
+  font-weight: 600;
+  color: #4b5563;
+}
+
 /* Delete course modal */
 .delete-course-overlay {
   position: fixed;
@@ -403,6 +489,23 @@
   }
 }
 
+/* Course settings saved (after redirect from settings page) */
+.settings-saved-toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #166534;
+  color: #fff;
+  padding: 20px 32px;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 500;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  z-index: 1200;
+  animation: delete-popup-fade-in 0.3s ease-out;
+}
+
 .insight-title {
   display: inline-flex;
   align-items: center;
@@ -415,7 +518,12 @@
   flex-shrink: 0;
   object-fit: contain;
 }
-.insight blockquote { margin: 8px 0 12px; color: #334155; font-style: italic; line-height: 1.6 }
+.insight blockquote {
+  margin: 8px 0 12px;
+  color: #334155;
+  font-style: italic;
+  line-height: 1.6;
+}
 .insight .insight-date { color: var(--muted); font-size: 13px }
 
 .sidebar { 
@@ -534,7 +642,7 @@
 
 @media (max-width: 900px) {
   .page-inner {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
   }
   .page-inner .main-column,
@@ -543,27 +651,40 @@
     grid-column: 1;
     grid-row: auto;
   }
-  .progress-bar { width: 220px }
+
+  /* Let the bar shrink with the row — fixed 220px caused overflow between ~768–900px */
+  .progress-bar {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
-/* ========== Mobile: tablet and below ========== */
+/* ========== Mobile: tablet and below (students + instructors) ========== */
 @media (max-width: 768px) {
   .container {
     margin: 0 auto;
-    padding: 20px 20px 48px;
+    padding: 12px 14px 48px;
     max-width: 100%;
-    /* Respect safe area for notched devices */
-    padding-left: max(20px, env(safe-area-inset-left));
-    padding-right: max(20px, env(safe-area-inset-right));
+    min-width: 0;
+    box-sizing: border-box;
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
     padding-bottom: max(48px, env(safe-area-inset-bottom));
   }
 
   .page-inner {
-    padding: 24px 20px;
-    gap: 24px;
+    padding: 18px 14px;
+    gap: 20px;
     grid-template-columns: 1fr;
     border-radius: 16px;
     box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .card.stress-forecast {
+    max-width: 100%;
+    min-width: 0;
   }
 
   .main-column {
@@ -693,27 +814,18 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Delete button on mobile: same hover visibility as desktop, center-right */
-  .course-delete-btn {
-    top: 50%;
-    transform: translateY(-50%);
+  /* Instructor action buttons on mobile */
+  .course-instructor-actions {
     right: 16px;
-    bottom: auto;
+    top: 16px;
+    transform: none;
+  }
+  .course-instructor-actions .course-settings-btn,
+  .course-instructor-actions .course-delete-btn {
     width: 40px;
     height: 40px;
     min-width: 40px;
     min-height: 40px;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .course-card-with-actions:hover .course-delete-btn {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  .course-delete-btn:hover {
-    transform: translateY(calc(-50% - 1px));
   }
 
   /* Sidebar: Upcoming Deadlines */
@@ -767,18 +879,18 @@
   }
 }
 
-/* ========== Mobile: small phones ========== */
+/* ========== Mobile: small phones========== */
 @media (max-width: 480px) {
   .container {
-    padding-left: max(16px, env(safe-area-inset-left));
-    padding-right: max(16px, env(safe-area-inset-right));
-    padding-top: 16px;
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-top: 12px;
     padding-bottom: max(40px, env(safe-area-inset-bottom));
   }
 
   .page-inner {
-    padding: 20px 16px;
-    gap: 20px;
+    padding: 16px 12px;
+    gap: 18px;
     border-radius: 12px;
   }
 
@@ -814,6 +926,15 @@
 }
 
 @media (max-width: 360px) {
+  .container {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+
+  .page-inner {
+    padding: 16px 12px;
+  }
+
   .deadline-legend {
     flex-direction: column;
     align-items: flex-start;

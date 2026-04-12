@@ -2,8 +2,12 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AppNav from '../components/AppNav'
 import WeeklyStressForecast from '../components/WeeklyStressForecast'
+import InstructorTeachingSchedule from '../components/InstructorTeachingSchedule'
+import InstructorCourseScheduleUpload from '../components/InstructorCourseScheduleUpload'
+import DailyInsight from '../components/DailyInsight'
+import { isInstructor } from '../utils/userRole'
+import gearIcon from '../assets/gear.svg'
 import './HomePage.css'
-import insightImage from '../assets/image.png'
 
 const getApiBase = () => {
   const host = window.location.hostname
@@ -14,12 +18,6 @@ const getApiBase = () => {
   // Local dev uses the PHP backend on port 8000
   return 'http://localhost:8000/backend/api'
 }
-
-// Fallback: emails that can create courses (for users without role column)
-const INSTRUCTOR_EMAILS = ['testinstructor@example.com', 'instructor@example.com']
-
-const isInstructor = (userRole, email) =>
-  userRole === 'instructor' || (email && INSTRUCTOR_EMAILS.includes(email.toLowerCase()))
 
 const toCourseSlug = (course) => {
   const codePart = (course?.code || '').replace(/[^a-zA-Z0-9]/g, '')
@@ -44,6 +42,25 @@ export default function HomePage() {
   const [deleteConfirmError, setDeleteConfirmError] = useState('')
   const [deleteSuccessMessage, setDeleteSuccessMessage] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [settingsSavedToast, setSettingsSavedToast] = useState(false)
+
+  // Read flag once on mount (do not tie dismiss timer cleanup to this effect — Strict Mode would cancel it).
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('courseSettingsSavedToast')) {
+        sessionStorage.removeItem('courseSettingsSavedToast')
+        setSettingsSavedToast(true)
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!settingsSavedToast) return
+    const id = setTimeout(() => setSettingsSavedToast(false), 2200)
+    return () => clearTimeout(id)
+  }, [settingsSavedToast])
 
   useEffect(() => {
     const base = getApiBase()
@@ -173,6 +190,19 @@ export default function HomePage() {
           {!loading && !isInstructor(userRole, userEmail) && (
             <WeeklyStressForecast deadlines={deadlines} />
           )}
+          {!loading && isInstructor(userRole, userEmail) && (
+            <>
+              <InstructorCourseScheduleUpload
+                courses={courses}
+                onScheduleUpdated={(updated) => {
+                  setCourses((prev) =>
+                    prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c))
+                  )
+                }}
+              />
+              <InstructorTeachingSchedule courses={courses} />
+            </>
+          )}
 
           <div className="section-header">
             <h3 className="section-title">Current Courses</h3>
@@ -184,7 +214,7 @@ export default function HomePage() {
           {loading ? (
             <p className="homepage-loading">Loading…</p>
           ) : courses.length === 0 ? (
-            <p className="homepage-empty">{isInstructor(userRole, userEmail) ? 'No courses yet. Use + to add.' : 'No courses yet.'}</p>
+            <p className="homepage-empty">{isInstructor(userRole, userEmail) ? 'No current courses assigned.' : 'No courses yet.'}</p>
           ) : (
           <div className="courses">
             {courses.map((c) => (
@@ -202,20 +232,31 @@ export default function HomePage() {
                 }}
               >
                 {isInstructor(userRole, userEmail) && (
-                  <button
-                    type="button"
-                    className="course-delete-btn"
-                    onClick={(e) => openDeleteModal(c, e)}
-                    aria-label="Delete course"
-                    title="Delete course"
-                  >
-                    <svg className="course-delete-icon" viewBox="0 0 24 24" fill="none" stroke="#fb2c36" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-                      <polyline points="3 6 5 6 21 6" />
-                      <path d="M19 6 v14 a 2 2 0 0 1 -2 2 H7 a 2 2 0 0 1 -2 -2 V6 M8 6 V4 a 2 2 0 0 1 2 -2 h4 a 2 2 0 0 1 2 2 v2" />
-                      <line x1="10" y1="11" x2="10" y2="17" />
-                      <line x1="14" y1="11" x2="14" y2="17" />
-                    </svg>
-                  </button>
+                  <div className="course-instructor-actions">
+                    <button
+                      type="button"
+                      className="course-settings-btn"
+                      onClick={(e) => { e.stopPropagation(); navigate(`/course_settings?course_id=${c.id}`) }}
+                      aria-label="Course settings"
+                      title="Course settings"
+                    >
+                      <img className="course-settings-img" src={gearIcon} alt="" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="course-delete-btn"
+                      onClick={(e) => openDeleteModal(c, e)}
+                      aria-label="Delete course"
+                      title="Delete course"
+                    >
+                      <svg className="course-delete-icon" viewBox="0 0 24 24" fill="none" stroke="#fb2c36" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6 v14 a 2 2 0 0 1 -2 2 H7 a 2 2 0 0 1 -2 -2 V6 M8 6 V4 a 2 2 0 0 1 2 -2 h4 a 2 2 0 0 1 2 2 v2" />
+                        <line x1="10" y1="11" x2="10" y2="17" />
+                        <line x1="14" y1="11" x2="14" y2="17" />
+                      </svg>
+                    </button>
+                  </div>
                 )}
                 <div className="course-left">
                   <div className="course-code">{c.code}</div>
@@ -230,6 +271,21 @@ export default function HomePage() {
                       <div className="progress-percent">{c.progress}%</div>
                     </div>
                   </div>
+                  {(c.grading_criteria || c.course_start_date || c.course_end_date) && (
+                    <div className="course-settings-preview">
+                      {c.grading_criteria && (
+                        <div className="course-settings-line">
+                          <span className="course-settings-label">Grading:</span> {c.grading_criteria}
+                        </div>
+                      )}
+                      {(c.course_start_date || c.course_end_date) && (
+                        <div className="course-settings-line">
+                          <span className="course-settings-label">Dates:</span>{' '}
+                          {c.course_start_date || '—'} to {c.course_end_date || '—'}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -281,16 +337,7 @@ export default function HomePage() {
           </div>
         </aside>
 
-        <div className="card insight insight-card">
-            <h4 className="insight-title">
-              <img src={insightImage} alt="Daily Insight" className="insight-icon" />
-              Daily Insight
-            </h4>
-            <blockquote>
-              "Balance is not something you find, it's something you create. Take time today to focus on what truly matters."
-            </blockquote>
-            <div className="insight-date">Thursday, February 5, 2026</div>
-          </div>
+        <DailyInsight />
         </div>
       </main>
 
@@ -336,6 +383,12 @@ export default function HomePage() {
       {deleteSuccessMessage && (
         <div className="delete-success-popup" role="status">
           {deleteSuccessMessage}
+        </div>
+      )}
+
+      {settingsSavedToast && (
+        <div className="settings-saved-toast" role="status">
+          Settings updated
         </div>
       )}
     </div>

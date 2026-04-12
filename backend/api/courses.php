@@ -1,8 +1,4 @@
 <?php
-/**
- * Courses API Endpoint
- * Returns courses for the authenticated user
- */
 
 require_once __DIR__ . '/auth_helper.php';
 
@@ -74,15 +70,112 @@ function compute_next_class($schedule_days_str, $schedule_start) {
     return $next_day_name . ", " . $schedule_start;
 }
 
-$user_id = (int) $user['id'];
-$has_schedule = false;
-$cols = $conn->query("SHOW COLUMNS FROM courses LIKE 'schedule_days'");
-if ($cols && $cols->num_rows > 0) {
-    $has_schedule = true;
+function courses_table_has_column($conn, $name) {
+    $esc = $conn->real_escape_string($name);
+    $r = $conn->query("SHOW COLUMNS FROM courses LIKE '$esc'");
+    return $r && $r->num_rows > 0;
 }
-$select_cols = $has_schedule
-    ? "id, code, title, next_class, progress, schedule_days, schedule_start, schedule_end"
-    : "id, code, title, next_class, progress";
+
+function course_roster_table_exists($conn) {
+    $r = $conn->query("SHOW TABLES LIKE 'course_roster'");
+    return $r && $r->num_rows > 0;
+}
+
+/** Match deadlines.php / course.php — instructor role + test emails */
+function courses_user_is_instructor(array $user) {
+    $role = isset($user['role']) ? (string) $user['role'] : '';
+    if ($role === 'instructor') {
+        return true;
+    }
+    $email = strtolower(trim((string) ($user['email'] ?? '')));
+    if ($email === '') {
+        return false;
+    }
+    static $fallback = ['testinstructor@example.com', 'instructor@example.com', 'emptyinstructor@example.com'];
+    return in_array($email, $fallback, true);
+}
+
+/**
+ * For roster-enrolled students: grading + term dates from the instructor's canonical course row (same code).
+ *
+ * @return array|null
+ */
+function fetch_instructor_settings_overlay(mysqli $conn, $student_user_id, $course_code, $has_roster) {
+    if (!$has_roster || $course_code === '') {
+        return null;
+    }
+    $has_grading = courses_table_has_column($conn, 'grading_criteria');
+    $has_course_start = courses_table_has_column($conn, 'course_start_date');
+    $has_course_end = courses_table_has_column($conn, 'course_end_date');
+    if (!$has_grading && !$has_course_start && !$has_course_end) {
+        return null;
+    }
+    $parts = [];
+    if ($has_grading) {
+        $parts[] = 'ic.grading_criteria';
+    }
+    if ($has_course_start) {
+        $parts[] = 'ic.course_start_date';
+    }
+    if ($has_course_end) {
+        $parts[] = 'ic.course_end_date';
+    }
+    if (empty($parts)) {
+        return null;
+    }
+    $select = implode(', ', $parts);
+    $sql = "SELECT $select FROM course_roster cr
+            INNER JOIN courses ic ON ic.id = cr.instructor_course_id
+            WHERE cr.student_user_id = ? AND ic.code = ?
+            LIMIT 1";
+    $stmt = $conn->prepare($sql);
+    if ($stmt === false) {
+        return null;
+    }
+    $uid = (int) $student_user_id;
+    $stmt->bind_param('is', $uid, $course_code);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    $row = $res ? $res->fetch_assoc() : null;
+    $stmt->close();
+    return $row ?: null;
+}
+
+$user_id = (int) $user['id'];
+$is_instructor = courses_user_is_instructor($user);
+
+$has_next_class = courses_table_has_column($conn, 'next_class');
+$has_schedule_days = courses_table_has_column($conn, 'schedule_days');
+$has_schedule_start = courses_table_has_column($conn, 'schedule_start');
+$has_schedule_end = courses_table_has_column($conn, 'schedule_end');
+$has_schedule = $has_schedule_days && $has_schedule_start;
+$has_grading = courses_table_has_column($conn, 'grading_criteria');
+$has_course_start = courses_table_has_column($conn, 'course_start_date');
+$has_course_end = courses_table_has_column($conn, 'course_end_date');
+$has_settings = $has_grading && $has_course_start && $has_course_end;
+$has_roster = course_roster_table_exists($conn);
+
+$select_parts = ['id', 'code', 'title'];
+if ($has_next_class) {
+    $select_parts[] = 'next_class';
+}
+$select_parts[] = 'progress';
+if ($has_schedule_days) {
+    $select_parts[] = 'schedule_days';
+}
+if ($has_schedule_start) {
+    $select_parts[] = 'schedule_start';
+}
+if ($has_schedule_end) {
+    $select_parts[] = 'schedule_end';
+}
+if ($has_settings) {
+    $select_parts[] = 'grading_criteria';
+    $select_parts[] = 'course_start_date';
+    $select_parts[] = 'course_end_date';
+}
+$select_cols = implode(', ', $select_parts);
+
 $stmt = $conn->prepare("SELECT $select_cols FROM courses WHERE user_id = ? ORDER BY id ASC");
 if ($stmt === false) {
     $conn->close();
@@ -95,20 +188,64 @@ $result = $stmt->get_result();
 
 $courses = [];
 while ($row = $result->fetch_assoc()) {
-    $next = $row['next_class'];
-    if ($has_schedule && !empty($row['schedule_days']) && !empty($row['schedule_start'])) {
-        $computed = compute_next_class($row['schedule_days'], $row['schedule_start']);
+    $next = $has_next_class ? ($row['next_class'] ?? '') : '';
+    $start_raw = $row['schedule_start'] ?? null;
+    if ($start_raw !== null && $start_raw !== '') {
+        if (strpos((string) $start_raw, ':') !== false) {
+            $p = explode(':', (string) $start_raw);
+            $start_raw = sprintf('%02d:%02d', (int) $p[0], isset($p[1]) ? (int) $p[1] : 0);
+        }
+    }
+    if ($has_schedule && !empty($row['schedule_days']) && !empty($start_raw)) {
+        $computed = compute_next_class($row['schedule_days'], $start_raw);
         if ($computed !== null) {
             $next = $computed;
         }
     }
-    $courses[] = [
+    $course_payload = [
         'id' => (int) $row['id'],
         'code' => $row['code'],
         'title' => $row['title'],
         'next' => $next,
         'progress' => (int) $row['progress']
     ];
+    if ($has_schedule_days) {
+        $course_payload['schedule_days'] = $row['schedule_days'] ?? null;
+    }
+    if ($has_schedule_start) {
+        $course_payload['schedule_start'] = $row['schedule_start'] ?? null;
+    }
+    if ($has_schedule_end) {
+        $course_payload['schedule_end'] = $row['schedule_end'] ?? null;
+    }
+    if ($has_settings) {
+        $g = $row['grading_criteria'] ?? null;
+        if ($g !== null && $g !== '') {
+            $g = html_entity_decode((string) $g, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
+        $start_d = $row['course_start_date'] ?? null;
+        $end_d = $row['course_end_date'] ?? null;
+
+        if (!$is_instructor) {
+            $ov = fetch_instructor_settings_overlay($conn, $user_id, (string) $row['code'], $has_roster);
+            if ($ov !== null) {
+                if (isset($ov['grading_criteria']) && $ov['grading_criteria'] !== null && trim((string) $ov['grading_criteria']) !== '') {
+                    $g = html_entity_decode((string) $ov['grading_criteria'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                }
+                if (!empty($ov['course_start_date'])) {
+                    $start_d = $ov['course_start_date'];
+                }
+                if (!empty($ov['course_end_date'])) {
+                    $end_d = $ov['course_end_date'];
+                }
+            }
+        }
+
+        $course_payload['grading_criteria'] = $g;
+        $course_payload['course_start_date'] = $start_d;
+        $course_payload['course_end_date'] = $end_d;
+    }
+    $courses[] = $course_payload;
 }
 
 $stmt->close();

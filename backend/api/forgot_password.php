@@ -85,7 +85,8 @@ $expires = date('Y-m-d H:i:s', strtotime('+1 hour'));
 
 $update = $conn->prepare("UPDATE users SET password_reset_token = ?, password_reset_expires = ? WHERE id = ?");
 if ($update && $update->bind_param("ssi", $token, $expires, $user['id']) && $update->execute()) {
-    $resetUrl = get_reset_base_url() . '/reset-password?token=' . urlencode($token);
+    // HashRouter: token must be in the hash fragment (see frontend App.jsx)
+    $resetUrl = get_reset_base_url() . '/#/reset-password?token=' . urlencode($token);
     $subject = 'Reset your Wellness Hub password';
     $body = "You requested a password reset. Click the link below to set a new password (valid for 1 hour):\n\n" . $resetUrl . "\n\nIf you did not request this, you can ignore this email.";
     $headers = "From: noreply@aptitude.cse.buffalo.edu\r\nReply-To: noreply@aptitude.cse.buffalo.edu\r\nContent-Type: text/plain; charset=UTF-8";

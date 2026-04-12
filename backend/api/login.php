@@ -42,7 +42,7 @@ if (!isset($input['email']) || !isset($input['password'])) {
     ], 400);
 }
 
-$email = trim($input['email']);
+$email = strtolower(trim($input['email']));
 $password = $input['password'];
 
 // Validate email format
