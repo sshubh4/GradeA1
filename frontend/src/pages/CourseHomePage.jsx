@@ -1,6 +1,14 @@
-import React, { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import AppNav from "../components/AppNav";
+import { isInstructor } from "../utils/userRole";
 import "./CourseHomePage.css";
 
 const getApiBase = () => {
@@ -13,42 +21,6 @@ const getApiBase = () => {
   }
   return "http://localhost:8000/backend/api";
 };
-
-const STRESS_LABEL = {
-  heavy: "Heavy",
-  moderate: "Moderate",
-  light: "Light",
-};
-
-const INSTRUCTOR_EMAILS = [
-  "testinstructor@example.com",
-  "instructor@example.com",
-];
-const isInstructor = (userRole, email) =>
-  userRole === "instructor" ||
-  (email && INSTRUCTOR_EMAILS.includes(email.toLowerCase()));
-
-/** Shown when there are no upcoming reminders so the sidebar layout is easy to review */
-const DUMMY_REMINDERS = [
-  {
-    id: "dummy-1",
-    title: "Project proposal document",
-    date_short: "Mar 8",
-    event_kind: "assignment",
-  },
-  {
-    id: "dummy-2",
-    title: "Midterm exam",
-    date_short: "Mar 15",
-    event_kind: "exam",
-  },
-  {
-    id: "dummy-3",
-    title: "Unit testing module",
-    date_short: "Mar 19",
-    event_kind: "assignment",
-  },
-];
 
 const CalendarIcon = ({ size = 14 }) => (
   <svg
@@ -114,6 +86,31 @@ const UploadIcon = ({ size = 16 }) => (
   </svg>
 );
 
+const DownloadIcon = ({ size = 22 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    aria-hidden
+    className="course-home-upload-icon"
+  >
+    <path
+      d="M12 3v12m0 0l4-4m-4 4L8 11"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
 const ChevronDownIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
     <path
@@ -152,6 +149,65 @@ function formatDueLong(iso) {
   });
 }
 
+/** For <input type="datetime-local" /> */
+function toDatetimeLocalValue(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function assignmentRowKey(item) {
+  if (item.assignment_source === "instructor") return `ins-${item.id}`;
+  return `me-${item.id}`;
+}
+
+/** Instructor roster feed first, then personal deadlines not already listed */
+function mergeStudentCourseAssignments(fromInstructor, personal) {
+  const keys = new Set();
+  const keyOf = (r) =>
+    `${String(r.title || "").trim()}\0${r.due_date_iso || ""}`;
+  const out = [];
+  for (const r of fromInstructor) {
+    const k = keyOf(r);
+    if (keys.has(k)) continue;
+    keys.add(k);
+    out.push(r);
+  }
+  for (const r of personal) {
+    const k = keyOf(r);
+    if (keys.has(k)) continue;
+    keys.add(k);
+    out.push(r);
+  }
+  return out.sort(
+    (a, b) =>
+      new Date(a.due_date_iso || 0).getTime() -
+      new Date(b.due_date_iso || 0).getTime(),
+  );
+}
+
+/**
+ * Exam vs assignment for Reminders badges (matches backend when event_kind missing).
+ */
+function reminderRowIsExam(r) {
+  const ek = String(r?.event_kind ?? "")
+    .trim()
+    .toLowerCase();
+  if (ek === "exam") return true;
+  const t = String(r?.title ?? "").toLowerCase();
+  return (
+    t.includes("exam") ||
+    t.includes("midterm") ||
+    t.includes("final exam")
+  );
+}
+
+/** Hero line count: assignments only (exams excluded). Missing event_kind counts as assignment. */
+function rowIsAssignmentKind(item) {
+  return String(item?.event_kind ?? "assignment").trim().toLowerCase() !== "exam";
+}
+
 /**
  * Map API status + due date to UI pill (matches design: Overdue, In Progress, Upcoming, Completed)
  */
@@ -168,12 +224,20 @@ function getDisplayStatus(item) {
   return { label: "Upcoming", variant: "upcoming" };
 }
 
-function AssignmentCard({ item }) {
-  const sw = item.stress_weight || "moderate";
+function AssignmentCard({ item, onEditInstructor }) {
   const st = getDisplayStatus(item);
+  const kindLabel = item.event_kind === "exam" ? "Exam" : "Assignment";
+  const showActions = Boolean(onEditInstructor);
   return (
     <article className="course-home-assignment-card">
-      <h3 className="course-home-assignment-title">{item.title}</h3>
+      <div className="course-home-assignment-card-head">
+        <h3 className="course-home-assignment-title">{item.title}</h3>
+        <span
+          className={`course-home-kind-badge course-home-kind-inline ${item.event_kind === "exam" ? "course-home-kind-exam" : "course-home-kind-assign"}`}
+        >
+          {kindLabel}
+        </span>
+      </div>
       <div className="course-home-assignment-meta">
         <div className="course-home-meta-row">
           <CalendarIcon />
@@ -187,36 +251,53 @@ function AssignmentCard({ item }) {
             {st.label}
           </span>
         </div>
-        <div className="course-home-meta-row course-home-stress-row">
-          <span className="course-home-stress-prefix">Stress Weight:</span>
-          <span className={`course-home-stress-pill course-home-stress-${sw}`}>
-            {STRESS_LABEL[sw] || sw}
-          </span>
-        </div>
       </div>
+      {showActions && (
+        <div className="course-home-assignment-actions">
+          <button
+            type="button"
+            className="course-home-text-btn course-home-text-btn-small"
+            onClick={() => onEditInstructor(item)}
+          >
+            Edit
+          </button>
+        </div>
+      )}
     </article>
   );
 }
 
-function AssignmentsTable({ rows }) {
+function AssignmentsTable({ rows, instructorMode, onEditInstructor }) {
   return (
     <div className="course-home-table-wrap">
       <table className="course-home-table">
         <thead>
           <tr>
-            <th scope="col">Assignment name</th>
+            <th scope="col">Title</th>
+            <th scope="col">Type</th>
             <th scope="col">Due date</th>
             <th scope="col">Status</th>
-            <th scope="col">Stress weight</th>
+            {instructorMode && (
+              <th scope="col" className="course-home-th-actions">
+                Actions
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
           {rows.map((item) => {
-            const sw = item.stress_weight || "moderate";
             const st = getDisplayStatus(item);
+            const kindLabel = item.event_kind === "exam" ? "Exam" : "Assignment";
             return (
-              <tr key={item.id}>
+              <tr key={assignmentRowKey(item)}>
                 <td className="course-home-td-title">{item.title}</td>
+                <td>
+                  <span
+                    className={`course-home-kind-badge ${item.event_kind === "exam" ? "course-home-kind-exam" : "course-home-kind-assign"}`}
+                  >
+                    {kindLabel}
+                  </span>
+                </td>
                 <td>
                   <span className="course-home-td-date">
                     <CalendarIcon size={14} />
@@ -230,13 +311,19 @@ function AssignmentsTable({ rows }) {
                     {st.label}
                   </span>
                 </td>
-                <td>
-                  <span
-                    className={`course-home-stress-pill course-home-stress-${sw}`}
-                  >
-                    {STRESS_LABEL[sw] || sw}
-                  </span>
-                </td>
+                {instructorMode && (
+                  <td className="course-home-td-actions">
+                    <div className="course-home-table-actions">
+                      <button
+                        type="button"
+                        className="course-home-text-btn course-home-text-btn-small"
+                        onClick={() => onEditInstructor(item)}
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  </td>
+                )}
               </tr>
             );
           })}
@@ -252,6 +339,7 @@ export default function CourseHomePage() {
   const [course, setCourse] = useState(null);
   const [deadlines, setDeadlines] = useState([]);
   const [userEmail, setUserEmail] = useState(null);
+  const [userUsername, setUserUsername] = useState(null);
   const [userRole, setUserRole] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -262,6 +350,17 @@ export default function CourseHomePage() {
   const [syllabusUploadError, setSyllabusUploadError] = useState(null);
   const [syllabusUploadSuccess, setSyllabusUploadSuccess] = useState(null);
   const syllabusFileInputRef = useRef(null);
+
+  const [assignmentModalOpen, setAssignmentModalOpen] = useState(false);
+  const [assignmentSaving, setAssignmentSaving] = useState(false);
+  const [assignmentModalMode, setAssignmentModalMode] = useState("create");
+  const [assignmentEditId, setAssignmentEditId] = useState(null);
+  const [formTitle, setFormTitle] = useState("");
+  const [formDueLocal, setFormDueLocal] = useState("");
+  const [formEventKind, setFormEventKind] = useState("assignment");
+  const [formError, setFormError] = useState(null);
+  /** Instructor section deadlines when student is on course_roster (deadlines.php) */
+  const [courseAssignmentsFromApi, setCourseAssignmentsFromApi] = useState([]);
 
   const normalizedSlug = String(courseSlug || "").trim();
   const validSlug = normalizedSlug.length > 0;
@@ -282,12 +381,17 @@ export default function CourseHomePage() {
       return;
     }
     const base = getApiBase();
-    const opts = { credentials: "include" };
+    const ac = new AbortController();
+    const { signal } = ac;
+    const opts = { credentials: "include", cache: "no-store", signal };
+
     setLoading(true);
     setError(null);
+    setCourseAssignmentsFromApi([]);
 
     fetch(`${base}/courses.php`, opts)
       .then(async (coursesRes) => {
+        if (signal.aborted) return;
         if (coursesRes.status === 401) {
           navigate("/login");
           return;
@@ -297,6 +401,7 @@ export default function CourseHomePage() {
           return;
         }
         const coursesData = await coursesRes.json();
+        if (signal.aborted) return;
         const courses = coursesData?.success ? coursesData.courses || [] : [];
         const matchedCourse = courses.find(
           (c) =>
@@ -314,6 +419,7 @@ export default function CourseHomePage() {
           fetch(`${base}/deadlines.php?course_id=${resolvedId}`, opts),
           fetch(`${base}/me.php`, opts),
         ]).then(async ([courseRes, deadlinesRes, meRes]) => {
+          if (signal.aborted) return;
           if (courseRes.status === 401 || deadlinesRes.status === 401) {
             navigate("/login");
             return;
@@ -327,6 +433,7 @@ export default function CourseHomePage() {
             return;
           }
           const courseData = await courseRes.json();
+          if (signal.aborted) return;
           if (!courseData.success || !courseData.course) {
             setError("Course not found.");
             return;
@@ -338,22 +445,162 @@ export default function CourseHomePage() {
             return;
           }
           const dd = await deadlinesRes.json();
+          if (signal.aborted) return;
           if (dd.success) {
             setDeadlines(dd.deadlines || []);
+            setCourseAssignmentsFromApi(
+              Array.isArray(dd.course_assignments)
+                ? dd.course_assignments
+                : [],
+            );
           }
 
           if (meRes.ok) {
             const meData = await meRes.json();
+            if (signal.aborted) return;
             if (meData.success && meData.user) {
               setUserEmail(meData.user.email);
+              setUserUsername(meData.user.username ?? null);
               setUserRole(meData.user.role ?? "student");
             }
           }
         });
       })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [validSlug, normalizedSlug, navigate]);
+      .catch((err) => {
+        if (err?.name === "AbortError" || signal.aborted) return;
+        setError(err.message);
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false);
+      });
+
+    return () => ac.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- navigate is stable
+  }, [validSlug, normalizedSlug]);
+
+  const reloadCourseDeadlines = useCallback(async () => {
+    if (!course?.id) return;
+    const base = getApiBase();
+    const res = await fetch(`${base}/deadlines.php?course_id=${course.id}`, {
+      credentials: "include",
+    });
+    if (res.status === 401) {
+      navigate("/login");
+      return;
+    }
+    if (!res.ok) return;
+    const dd = await res.json().catch(() => ({}));
+    if (dd.success) {
+      setDeadlines(dd.deadlines || []);
+      setCourseAssignmentsFromApi(
+        Array.isArray(dd.course_assignments) ? dd.course_assignments : [],
+      );
+    }
+  }, [course?.id, navigate]);
+
+  useEffect(() => {
+    if (!assignmentModalOpen) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") setAssignmentModalOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [assignmentModalOpen]);
+
+  const openCreateAssignmentModal = () => {
+    const d = new Date();
+    d.setDate(d.getDate() + 7);
+    d.setHours(23, 59, 0, 0);
+    setAssignmentModalMode("create");
+    setAssignmentEditId(null);
+    setFormTitle("");
+    setFormDueLocal(toDatetimeLocalValue(d.toISOString()));
+    setFormEventKind("assignment");
+    setFormError(null);
+    setAssignmentModalOpen(true);
+  };
+
+  const openEditInstructorAssignment = (item) => {
+    if (item.assignment_source === "instructor") {
+      return;
+    }
+    setAssignmentModalMode("edit");
+    setAssignmentEditId(item.id);
+    setFormTitle(item.title);
+    setFormDueLocal(toDatetimeLocalValue(item.due_date_iso));
+    setFormEventKind(item.event_kind === "exam" ? "exam" : "assignment");
+    setFormError(null);
+    setAssignmentModalOpen(true);
+  };
+
+  const handleAssignmentModalSubmit = async (e) => {
+    e.preventDefault();
+    if (!course?.id) return;
+    if (!formTitle.trim()) {
+      setFormError("Please enter a title.");
+      return;
+    }
+    const due = formDueLocal ? new Date(formDueLocal) : null;
+    if (!due || Number.isNaN(due.getTime())) {
+      setFormError("Please enter a valid due date and time.");
+      return;
+    }
+    const duePayload = due.toISOString();
+    setFormError(null);
+    setAssignmentSaving(true);
+    const base = getApiBase();
+    try {
+      if (assignmentModalMode === "edit" && assignmentEditId != null) {
+        const res = await fetch(`${base}/course_assignments.php`, {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: assignmentEditId,
+            title: formTitle.trim(),
+            due_date: duePayload,
+            event_kind: formEventKind,
+          }),
+        });
+        if (res.status === 401) {
+          navigate("/login");
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setFormError(data.message || `Could not save (${res.status})`);
+          return;
+        }
+      } else {
+        const res = await fetch(`${base}/course_assignments.php`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            course_id: course.id,
+            title: formTitle.trim(),
+            due_date: duePayload,
+            event_kind: formEventKind,
+          }),
+        });
+        if (res.status === 401) {
+          navigate("/login");
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setFormError(data.message || `Could not save (${res.status})`);
+          return;
+        }
+      }
+      await reloadCourseDeadlines();
+      setAssignmentModalOpen(false);
+    } catch (err) {
+      setFormError(err?.message || "Request failed.");
+    } finally {
+      setAssignmentSaving(false);
+    }
+  };
 
   const handleSyllabusFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -452,43 +699,69 @@ export default function CourseHomePage() {
     }
   };
 
+  const instructorView = isInstructor(userRole, userEmail);
+
+  const instructorLabelName = useMemo(() => {
+    const n =
+      course?.instructor_name != null
+        ? String(course.instructor_name).trim()
+        : "";
+    if (n) return n;
+    if (instructorView && userUsername?.trim()) return userUsername.trim();
+    return null;
+  }, [course?.instructor_name, instructorView, userUsername]);
+
+  const instructorPanelDeadlines = useMemo(() => [...deadlines], [deadlines]);
+
+  /** Students: only personal deadlines (not instructor course_assignments) */
   const reminders = useMemo(() => {
-    const upcoming = deadlines.filter((d) => d.status === "upcoming");
+    const source = instructorView ? instructorPanelDeadlines : deadlines;
+    const upcoming = source.filter((d) => d.status === "upcoming");
     return [...upcoming].sort((a, b) => {
       const ta = new Date(a.due_date_iso || 0).getTime();
       const tb = new Date(b.due_date_iso || 0).getTime();
       return ta - tb;
     });
-  }, [deadlines]);
+  }, [instructorView, instructorPanelDeadlines, deadlines]);
 
   const assignmentsSorted = useMemo(() => {
-    return [...deadlines].sort((a, b) => {
-      const ta = new Date(a.due_date_iso || 0).getTime();
-      const tb = new Date(b.due_date_iso || 0).getTime();
-      return ta - tb;
-    });
-  }, [deadlines]);
+    if (instructorView) {
+      return [...instructorPanelDeadlines].sort((a, b) => {
+        const ta = new Date(a.due_date_iso || 0).getTime();
+        const tb = new Date(b.due_date_iso || 0).getTime();
+        return ta - tb;
+      });
+    }
+    return mergeStudentCourseAssignments(courseAssignmentsFromApi, deadlines);
+  }, [
+    instructorView,
+    instructorPanelDeadlines,
+    courseAssignmentsFromApi,
+    deadlines,
+  ]);
 
   const visibleAssignments = assignmentsSorted.slice(0, visibleCount);
   const hasMore = assignmentsSorted.length > visibleCount;
 
-  const reminderRows = reminders.length > 0 ? reminders : DUMMY_REMINDERS;
-  const remindersAreSample = reminders.length === 0;
+  const assignmentOnlyCount = useMemo(
+    () => assignmentsSorted.filter(rowIsAssignmentKind).length,
+    [assignmentsSorted],
+  );
 
   const termLabel = `Spring ${new Date().getFullYear()}`;
   const creditsDisplay = course?.credits != null ? course.credits : 4;
-  const instructorDisplay = course?.instructor_name
-    ? `Instructor: ${course.instructor_name}`
+  const instructorDisplay = instructorLabelName
+    ? `Instructor: ${instructorLabelName}`
     : "Instructor: TBA";
-  const termLine = `${termLabel} • ${assignmentsSorted.length} Assignments • Credits: ${creditsDisplay}`;
-  const byLineMobile = course?.instructor_name
-    ? `By ${course.instructor_name}`
+  const assignmentCountWord =
+    assignmentOnlyCount === 1 ? "Assignment" : "Assignments";
+  const termLine = `${termLabel} • ${assignmentOnlyCount} ${assignmentCountWord} • Credits: ${creditsDisplay}`;
+  const byLineMobile = instructorLabelName
+    ? `By ${instructorLabelName}`
     : "By TBA";
   const coursesLineMobile = course
     ? `${course.enrolled_course_count} ${course.enrolled_course_count === 1 ? "course" : "courses"}`
     : "";
-
-  const showClasslistLink = isInstructor(userRole, userEmail);
 
   if (!validSlug) {
     return (
@@ -533,6 +806,15 @@ export default function CourseHomePage() {
             aria-labelledby="course-home-title"
           >
             <div className="course-home-hero-inner">
+              <input
+                ref={syllabusFileInputRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                className="course-home-sr-only"
+                onChange={handleSyllabusFileChange}
+                aria-hidden
+                tabIndex={-1}
+              />
               <button
                 type="button"
                 className="course-home-back"
@@ -580,7 +862,7 @@ export default function CourseHomePage() {
                   </p>
                 </div>
                 <div className="course-home-hero-actions">
-                  {showClasslistLink && (
+                  {instructorView && (
                     <button
                       type="button"
                       className="course-home-classlist-btn course-home-classlist-hero"
@@ -588,48 +870,41 @@ export default function CourseHomePage() {
                         navigate(`/course/${normalizedSlug}/classlist`)
                       }
                     >
-                      Classlist settings
+                      Classlist
                     </button>
                   )}
-                  {showClasslistLink && (
-                    <input
-                      ref={syllabusFileInputRef}
-                      type="file"
-                      accept=".pdf,application/pdf"
-                      className="course-home-sr-only"
-                      onChange={handleSyllabusFileChange}
-                      tabIndex={-1}
-                    />
-                  )}
-                  {showClasslistLink ? (
-                    <button
-                      type="button"
-                      className="course-home-upload course-home-upload-hero"
-                      onClick={() => {
-                        setSyllabusUploadError(null);
-                        setSyllabusUploadSuccess(null);
+                  <button
+                    type="button"
+                    className="course-home-upload course-home-upload-hero"
+                    disabled={
+                      instructorView
+                        ? syllabusUploading
+                        : syllabusDownloading
+                    }
+                    onClick={() => {
+                      if (instructorView) {
                         syllabusFileInputRef.current?.click();
-                      }}
-                      disabled={syllabusUploading}
-                    >
-                      <UploadIcon size={22} />
-                      {syllabusUploading
-                        ? "Uploading..."
-                        : "Upload Syllabus"}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="course-home-upload course-home-upload-hero"
-                      onClick={handleDownloadSyllabus}
-                      disabled={syllabusDownloading}
-                    >
-                      <UploadIcon size={22} />
-                      {syllabusDownloading
-                        ? "Downloading..."
-                        : "Download Syllabus"}
-                    </button>
-                  )}
+                      } else {
+                        void handleDownloadSyllabus();
+                      }
+                    }}
+                  >
+                    {instructorView ? (
+                      <>
+                        <UploadIcon size={22} />
+                        {syllabusUploading
+                          ? "Uploading…"
+                          : "Upload Syllabus"}
+                      </>
+                    ) : (
+                      <>
+                        <DownloadIcon size={22} />
+                        {syllabusDownloading
+                          ? "Downloading…"
+                          : "Download Syllabus"}
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
               {(syllabusDownloadError || syllabusUploadError) && (
@@ -653,25 +928,55 @@ export default function CourseHomePage() {
                     className="course-home-section course-home-assignments-panel"
                     aria-labelledby="assignments-heading"
                   >
-                    <h2 id="assignments-heading" className="course-home-h2">
-                      Course Assignments
-                    </h2>
-                    <p className="course-home-section-desc">
-                      Track your progress on course and term objectives.
-                    </p>
+                    <div className="course-home-assignments-head">
+                      <div>
+                        <h2 id="assignments-heading" className="course-home-h2">
+                          {instructorView
+                            ? "Assignments and Exams"
+                            : "Course Assignments"}
+                        </h2>
+                        <p className="course-home-section-desc">
+                          {instructorView
+                            ? "Create and edit assignments and exams for this section. Roster students see them in Course Assignments."
+                            : "Track your progress on course and term objectives."}
+                        </p>
+                      </div>
+                      {instructorView && (
+                        <button
+                          type="button"
+                          className="course-home-add-assignment-btn"
+                          onClick={openCreateAssignmentModal}
+                        >
+                          Add assignment or exam
+                        </button>
+                      )}
+                    </div>
                     {assignmentsSorted.length === 0 ? (
-                      <p className="course-home-empty">
-                        No assignments or exams listed yet.
-                      </p>
+                      <div className="course-home-empty-block">
+                        <p className="course-home-empty">
+                          No assignments or exams listed yet.
+                        </p>
+                      </div>
                     ) : (
                       <>
                         <div className="course-home-table-desktop">
-                          <AssignmentsTable rows={assignmentsSorted} />
+                          <AssignmentsTable
+                            rows={assignmentsSorted}
+                            instructorMode={instructorView}
+                            onEditInstructor={openEditInstructorAssignment}
+                          />
                         </div>
                         <div className="course-home-assignments course-home-cards-mobile">
                           {visibleAssignments.map((item, index) => (
-                            <Fragment key={item.id}>
-                              <AssignmentCard item={item} />
+                            <Fragment key={assignmentRowKey(item)}>
+                              <AssignmentCard
+                                item={item}
+                                onEditInstructor={
+                                  instructorView
+                                    ? openEditInstructorAssignment
+                                    : undefined
+                                }
+                              />
                               {index === 2 && visibleAssignments.length > 3 && (
                                 <div
                                   className="course-home-mobile-section-divider"
@@ -689,7 +994,7 @@ export default function CourseHomePage() {
                           >
                             {(() => {
                               const n = assignmentsSorted.length - visibleCount;
-                              return `${n} more assignment${n === 1 ? "" : "s"}`;
+                              return `${n} more item${n === 1 ? "" : "s"}`;
                             })()}
                             <ChevronDownIcon />
                           </button>
@@ -700,7 +1005,7 @@ export default function CourseHomePage() {
                 </div>
 
                 <aside
-                  className="course-home-col-reminders course-home-reminders-desktop-only"
+                  className="course-home-col-reminders"
                   aria-label="Reminders"
                 >
                   <section
@@ -710,34 +1015,145 @@ export default function CourseHomePage() {
                     <h2 id="reminders-heading" className="course-home-h2">
                       Reminders
                     </h2>
-                    <p className="course-home-section-desc">
-                      Upcoming deadlines and exams for this course.
-                    </p>
-                    <ul className="course-home-reminders">
-                      {reminderRows.map((r) => (
-                        <li key={r.id} className="course-home-reminder-row">
-                          <span
-                            className={`course-home-kind-badge ${r.event_kind === "exam" ? "course-home-kind-exam" : "course-home-kind-assign"}`}
-                          >
-                            {r.event_kind === "exam" ? "Exam" : "Due"}
-                          </span>
-                          <div className="course-home-reminder-body">
-                            <span className="course-home-reminder-title">
-                              {r.title}
-                            </span>
-                            <span className="course-home-reminder-date">
-                              <CalendarIcon size={12} />
-                              {r.date_short || r.date}
-                            </span>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
+                    {reminders.length > 0 && (
+                      <p className="course-home-section-desc">
+                        Upcoming deadlines and exams for this course.
+                      </p>
+                    )}
+                    {reminders.length > 0 ? (
+                      <ul className="course-home-reminders">
+                        {reminders.map((r) => {
+                          const isExam = reminderRowIsExam(r);
+                          return (
+                            <li
+                              key={r.id}
+                              className="course-home-reminder-row"
+                            >
+                              <span
+                                className={`course-home-kind-badge ${isExam ? "course-home-kind-exam" : "course-home-kind-assign"}`}
+                              >
+                                {isExam ? "Exam" : "Due"}
+                              </span>
+                              <div className="course-home-reminder-body">
+                                <span className="course-home-reminder-title">
+                                  {r.title}
+                                </span>
+                                <span className="course-home-reminder-date">
+                                  <CalendarIcon size={12} />
+                                  {r.date_short || r.date}
+                                </span>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : (
+                      <p
+                        className="course-home-empty course-home-reminders-empty"
+                        role="status"
+                      >
+                        No upcoming deadlines or exams for this course in your list yet.
+                      </p>
+                    )}
                   </section>
                 </aside>
               </div>
             </div>
           </div>
+
+          {assignmentModalOpen && (
+            <div
+              className="course-home-modal-backdrop"
+              role="presentation"
+              onClick={() => setAssignmentModalOpen(false)}
+            >
+              <div
+                className="course-home-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="assignment-modal-title"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h3
+                  id="assignment-modal-title"
+                  className="course-home-modal-title"
+                >
+                  {assignmentModalMode === "edit"
+                    ? "Edit assignment or exam"
+                    : "Add assignment or exam"}
+                </h3>
+                <p className="course-home-modal-sub">
+                  Saved to the course so enrolled students see updates in their
+                  assignment list.
+                </p>
+                <form
+                  className="course-home-modal-form"
+                  onSubmit={handleAssignmentModalSubmit}
+                >
+                  <label className="course-home-form-field">
+                    <span className="course-home-form-label">Title</span>
+                    <input
+                      type="text"
+                      className="course-home-form-input"
+                      value={formTitle}
+                      onChange={(e) => setFormTitle(e.target.value)}
+                      placeholder="e.g. Homework 3 — ER diagram"
+                      autoComplete="off"
+                      required
+                    />
+                  </label>
+                  <label className="course-home-form-field">
+                    <span className="course-home-form-label">
+                      {formEventKind === "exam" ? "Exam date" : "Due"}
+                    </span>
+                    <input
+                      type="datetime-local"
+                      className="course-home-form-input"
+                      value={formDueLocal}
+                      onChange={(e) => setFormDueLocal(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <label className="course-home-form-field">
+                    <span className="course-home-form-label">Type</span>
+                    <select
+                      className="course-home-form-input"
+                      value={formEventKind}
+                      onChange={(e) => setFormEventKind(e.target.value)}
+                    >
+                      <option value="assignment">Assignment</option>
+                      <option value="exam">Exam</option>
+                    </select>
+                  </label>
+                  {formError && (
+                    <p className="course-home-form-error" role="alert">
+                      {formError}
+                    </p>
+                  )}
+                  <div className="course-home-modal-actions">
+                    <button
+                      type="button"
+                      className="course-home-modal-btn course-home-modal-btn-ghost"
+                      onClick={() => setAssignmentModalOpen(false)}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="course-home-modal-btn course-home-modal-btn-primary"
+                      disabled={assignmentSaving}
+                    >
+                      {assignmentSaving
+                        ? "Saving…"
+                        : assignmentModalMode === "edit"
+                          ? "Save changes"
+                          : "Add"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>

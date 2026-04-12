@@ -3,10 +3,12 @@
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
   color: #0b2540;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--page-bg, #F3F6FB);
   width: 100%;
+  max-width: 100%;
   min-width: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Page header */
@@ -516,6 +518,9 @@
   .create-course-topbar .create-course-brand {
     font-size: 18px;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
   }
 
   .create-course-page-header {

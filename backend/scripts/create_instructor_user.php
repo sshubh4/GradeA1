@@ -55,9 +55,26 @@ $result = $stmt->get_result();
 
 if ($result->num_rows > 0) {
     $user = $result->fetch_assoc();
-    echo "Instructor user with email '$email' already exists (ID: {$user['id']})\n";
-    echo "To update the password, delete the user first.\n";
     $stmt->close();
+    $roleCol = $conn->query("SHOW COLUMNS FROM users LIKE 'role'");
+    $hasRole = $roleCol && $roleCol->num_rows > 0;
+    if ($hasRole) {
+        $up = $conn->prepare("UPDATE users SET role = 'instructor' WHERE id = ? AND (role IS NULL OR role <> 'instructor')");
+        if ($up) {
+            $uid = (int) $user['id'];
+            $up->bind_param('i', $uid);
+            $up->execute();
+            if ($up->affected_rows > 0) {
+                echo "Updated existing user ID $uid: role set to instructor.\n";
+            } else {
+                echo "Instructor user with email '$email' already exists (ID: {$user['id']}) with role instructor.\n";
+            }
+            $up->close();
+        }
+    } else {
+        echo "Instructor user with email '$email' already exists (ID: {$user['id']}). No role column — run migrate_add_role.sql.\n";
+    }
+    echo "To change the password, delete the user first or reset via forgot-password.\n";
     $conn->close();
     exit(0);
 }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AppNav from '../components/AppNav'
+import { isInstructor } from '../utils/userRole'
 import './MyPerformance.css'
 
 const getApiBase = () => {
@@ -13,10 +14,6 @@ const getApiBase = () => {
 
 // Fallback when API returns no weekly_load
 const WEEK_LOAD = { Mon: 1, Tue: 1, Wed: 1, Thu: 0.5, Fri: 0.15, Sat: 1, Sun: 1 }
-
-const INSTRUCTOR_EMAILS = ['testinstructor@example.com', 'instructor@example.com']
-const isInstructor = (role, email) =>
-  role === 'instructor' || (email && INSTRUCTOR_EMAILS.includes(email.toLowerCase()))
 
 // Map workload_level to bar width (0-100)
 const workloadBarWidth = (level) => {
@@ -163,8 +160,7 @@ export default function MyPerformance() {
                 <strong>{selectedDay}:</strong>{' '}
                 {isInstructor(userRole, userEmail)
                   ? <>Aggregated stress level for your students is <strong>{stressByDay[selectedDay] ?? 'Low'}</strong></>
-                  : <>Aggregated stress level across enrolled students is <strong>{stressByDay[selectedDay] ?? 'Low'}</strong></>
-                }
+                  : <>Aggregated stress level across your courses is <strong>{stressByDay[selectedDay] ?? 'Low'}</strong></>}
               </div>
             )}
             <div className="myperf-load-row">

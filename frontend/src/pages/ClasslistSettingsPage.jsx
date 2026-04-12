@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import AppNav from "../components/AppNav";
+import { isInstructor } from "../utils/userRole";
 import "./ClasslistSettingsPage.css";
 
 const getApiBase = () => {
@@ -13,11 +14,6 @@ const getApiBase = () => {
   }
   return "http://localhost:8000/backend/api";
 };
-
-const INSTRUCTOR_EMAILS = ["testinstructor@example.com", "instructor@example.com"];
-const isInstructor = (userRole, email) =>
-  userRole === "instructor" ||
-  (email && INSTRUCTOR_EMAILS.includes(email.toLowerCase()));
 
 const toCourseSlug = (courseCode, courseTitle) => {
   const codePart = String(courseCode || "").replace(/[^a-zA-Z0-9]/g, "");

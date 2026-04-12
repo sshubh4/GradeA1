@@ -18,6 +18,7 @@
   --accent-start: #0B9BB0; /* progress gradient start */
   --accent-end: #005BBB; /* progress gradient end */
   --radius: 12px;
+  --btn-radius: 8px;
   --shadow: 0 10px 30px rgba(2, 6, 23, 0.08);
   --container-width: 1100px;
 
@@ -33,6 +34,7 @@
 
 html {
   width: 100%;
+  max-width: 100%;
   overflow-x: clip;
   padding: 0;
   margin: 0;
@@ -46,10 +48,12 @@ html::-webkit-scrollbar {
 
 body {
   width: 100%;
+  max-width: 100%;
   margin: 0;
   padding: 0;
-  min-width: 320px;
+  min-width: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
   overflow-x: clip;
   scrollbar-width: none;
@@ -62,8 +66,9 @@ body::-webkit-scrollbar {
 
 #root {
   width: 100%;
+  max-width: 100%;
   min-width: 0;
   margin: 0;
   padding: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
