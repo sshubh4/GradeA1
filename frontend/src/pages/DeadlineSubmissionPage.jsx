@@ -4,6 +4,8 @@ import { useNavigate, useParams, Link } from 'react-router-dom'
 import AppNav from '../components/AppNav'
 import './DeadlineSubmissionPage.css'
 
+const COMMENT_MAX = 2000
+
 const getApiBase = () => {
   const host = window.location.hostname
   if (host.includes('aptitude.cse.buffalo.edu') || host.includes('cattle.cse.buffalo.edu')) {
@@ -49,16 +51,37 @@ function parseSubmissionError(res, data) {
   return `Something went wrong (${res.status}). Please try again.`
 }
 
+const CalendarGlyph = () => (
+  <svg className="deadline-submit-icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.5" />
+    <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+)
+
+const FileGlyph = () => (
+  <svg className="deadline-submit-icon-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <path
+      d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinejoin="round"
+    />
+    <path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)
+
 export default function DeadlineSubmissionPage() {
   const { deadlineId } = useParams()
   const navigate = useNavigate()
   const fileInputRef = useRef(null)
+  const [userEmail, setUserEmail] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [deadline, setDeadline] = useState(null)
   const [submission, setSubmission] = useState(null)
   const [selectedFile, setSelectedFile] = useState(null)
+  const [comment, setComment] = useState('')
   const [uploading, setUploading] = useState(false)
   const [successModalOpen, setSuccessModalOpen] = useState(false)
 
@@ -73,8 +96,10 @@ export default function DeadlineSubmissionPage() {
         }
         return res.json()
       })
-      .then(() => {
-        if (!cancelled) setAuthChecked(true)
+      .then((data) => {
+        if (cancelled || data === null) return
+        if (data?.success && data?.user?.email) setUserEmail(data.user.email)
+        setAuthChecked(true)
       })
       .catch(() => navigate('/login'))
     return () => {
@@ -87,6 +112,8 @@ export default function DeadlineSubmissionPage() {
     const base = getApiBase()
     setLoading(true)
     setError(null)
+    setComment('')
+    setSelectedFile(null)
     fetch(`${base}/deadline_submission.php?deadline_id=${encodeURIComponent(deadlineId)}`, {
       credentials: 'include',
     })
@@ -105,7 +132,9 @@ export default function DeadlineSubmissionPage() {
         }
         if (data.success && data.deadline) {
           setDeadline(data.deadline)
-          setSubmission(data.submission || null)
+          const sub = data.submission || null
+          setSubmission(sub)
+          setComment(typeof sub?.comment === 'string' ? sub.comment : '')
         } else {
           setError(data.message || 'Could not load assignment.')
         }
@@ -149,6 +178,7 @@ export default function DeadlineSubmissionPage() {
     const fd = new FormData()
     fd.append('deadline_id', String(deadline.id))
     fd.append('file', selectedFile)
+    fd.append('comment', comment.slice(0, COMMENT_MAX))
     if (submission) {
       fd.append('replace_submission', '1')
     }
@@ -173,8 +203,10 @@ export default function DeadlineSubmissionPage() {
           original_filename: sub?.original_filename || selectedFile.name,
           file_size: sub?.file_size ?? selectedFile.size,
           submitted_at: sub?.submitted_at || new Date().toISOString(),
+          comment: typeof sub?.comment === 'string' ? sub.comment : comment.slice(0, COMMENT_MAX),
         })
         setSelectedFile(null)
+        setComment(typeof sub?.comment === 'string' ? sub.comment : comment.slice(0, COMMENT_MAX))
         setSuccessModalOpen(true)
       }
     } catch (err) {
@@ -184,102 +216,179 @@ export default function DeadlineSubmissionPage() {
     }
   }
 
-  const showUploadForm =
-    deadline && !deadline.due_passed && !deadline.is_exam
+  const showUploadForm = deadline && !deadline.due_passed && !deadline.is_exam
+  const commentRemaining = COMMENT_MAX - comment.length
 
   if (!authChecked) {
     return (
       <div className="deadline-submit-root">
-        <AppNav />
-        <div className="deadline-submit-main">
-          <p className="deadline-submit-muted">Loading…</p>
-        </div>
+        <AppNav userEmail={userEmail} activePage="homepage" />
+        <main className="container deadline-submit-outer">
+          <p className="deadline-submit-muted deadline-submit-center">Loading…</p>
+        </main>
       </div>
     )
   }
 
   return (
     <div className="deadline-submit-root">
-      <AppNav />
-      <div className="deadline-submit-main">
-        <Link className="deadline-submit-back" to="/homepage">
-          ← Back to home
-        </Link>
+      <AppNav userEmail={userEmail} activePage="homepage" />
+      <main className="container deadline-submit-outer">
+        <div className="deadline-submit-inner">
+          <Link className="deadline-submit-back" to="/homepage">
+            <span className="deadline-submit-back-arrow" aria-hidden>
+              ←
+            </span>
+            Back to home
+          </Link>
 
-        <h1 className="deadline-submit-title">Submit assignment</h1>
+          <header className="deadline-submit-header">
+            <p className="deadline-submit-eyebrow">Assignment submission</p>
+            <h1 className="deadline-submit-title">Turn in your work</h1>
+            <p className="deadline-submit-lead">
+              Upload a single PDF (max 25 MB). Optional notes are sent to your instructor with the file.
+            </p>
+          </header>
 
-        {loading && <p className="deadline-submit-muted">Loading assignment…</p>}
-
-        {!loading && error && (
-          <div className="deadline-submit-banner deadline-submit-banner-error" role="alert">
-            {error}
-          </div>
-        )}
-
-        {!loading && deadline && (
-          <>
-            <div className="deadline-submit-card">
-              <div className="deadline-submit-assignment-title">{deadline.title}</div>
-              <div className="deadline-submit-meta">
-                <span className="deadline-submit-course">{deadline.course_code}</span>
-                <span className="deadline-submit-due">Due {formatDueDate(deadline.due_date)}</span>
+          {loading && (
+            <div className="deadline-submit-skeleton" aria-busy="true" aria-label="Loading assignment">
+              <div className="deadline-submit-skeleton-block deadline-submit-skeleton-block--lg" />
+              <div className="deadline-submit-skeleton-row">
+                <div className="deadline-submit-skeleton-block" />
+                <div className="deadline-submit-skeleton-block" />
               </div>
-              {deadline.due_passed && (
-                <p className="deadline-submit-closed">The due date has passed; new submissions are closed.</p>
-              )}
-              {deadline.is_exam && !deadline.due_passed && (
-                <p className="deadline-submit-closed">
-                  This item is an exam; file submissions are not accepted here.
-                </p>
+            </div>
+          )}
+
+          {!loading && error && (
+            <div className="deadline-submit-banner deadline-submit-banner-error" role="alert">
+              {error}
+            </div>
+          )}
+
+          {!loading && deadline && (
+            <div className="deadline-submit-grid">
+              <section className="deadline-submit-panel deadline-submit-panel--summary" aria-labelledby="deadline-summary-heading">
+                <h2 id="deadline-summary-heading" className="deadline-submit-panel-title">
+                  Assignment
+                </h2>
+                <div className="deadline-submit-card deadline-submit-card--hero">
+                  <h3 className="deadline-submit-assignment-title">{deadline.title}</h3>
+                  <div className="deadline-submit-meta">
+                    <span className="deadline-submit-pill">{deadline.course_code}</span>
+                    <span className="deadline-submit-due-line">
+                      <CalendarGlyph />
+                      Due {formatDueDate(deadline.due_date)}
+                    </span>
+                  </div>
+                  {deadline.due_passed && (
+                    <p className="deadline-submit-closed">The due date has passed; new submissions are closed.</p>
+                  )}
+                  {deadline.is_exam && !deadline.due_passed && (
+                    <p className="deadline-submit-closed">
+                      This item is an exam; file submissions are not accepted here.
+                    </p>
+                  )}
+                </div>
+
+                {submission && (
+                  <div className="deadline-submit-status" role="region" aria-label="Current submission">
+                    <div className="deadline-submit-status-head">
+                      <FileGlyph />
+                      <strong>Current submission</strong>
+                    </div>
+                    <p className="deadline-submit-status-file">
+                      {submission.original_filename}{' '}
+                      <span className="deadline-submit-muted">({formatBytes(submission.file_size)})</span>
+                    </p>
+                    {submission.submitted_at && (
+                      <p className="deadline-submit-status-time deadline-submit-muted">
+                        Submitted {formatDueDate(submission.submitted_at)}
+                      </p>
+                    )}
+                    {submission.comment ? (
+                      <div className="deadline-submit-status-comment">
+                        <span className="deadline-submit-status-comment-label">Your note</span>
+                        <p className="deadline-submit-status-comment-text">{submission.comment}</p>
+                      </div>
+                    ) : null}
+                  </div>
+                )}
+              </section>
+
+              {showUploadForm && (
+                <section className="deadline-submit-panel deadline-submit-panel--form" aria-labelledby="deadline-form-heading">
+                  <h2 id="deadline-form-heading" className="deadline-submit-panel-title">
+                    Upload &amp; notes
+                  </h2>
+                  <form className="deadline-submit-form" onSubmit={handleSubmit}>
+                    <div className="deadline-submit-field">
+                      <span className="deadline-submit-label" id="file-label">
+                        PDF file <span className="deadline-submit-required">*</span>
+                      </span>
+                      <input
+                        id="submission-file"
+                        ref={fileInputRef}
+                        type="file"
+                        className="deadline-submit-file-input"
+                        accept=".pdf"
+                        onChange={handleFileChange}
+                        aria-labelledby="file-label"
+                      />
+                      <button
+                        type="button"
+                        className="deadline-submit-file-trigger"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        <span className="deadline-submit-file-trigger-icon" aria-hidden>
+                          <FileGlyph />
+                        </span>
+                        <span className="deadline-submit-file-trigger-text">
+                          {selectedFile ? 'Change PDF' : 'Choose PDF'}
+                        </span>
+                        <span className="deadline-submit-file-trigger-hint">Max 25 MB · .pdf only</span>
+                      </button>
+                      {selectedFile && (
+                        <p className="deadline-submit-selected" role="status">
+                          Selected <strong>{selectedFile.name}</strong> · {formatBytes(selectedFile.size)}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="deadline-submit-field">
+                      <label className="deadline-submit-label" htmlFor="submission-comment">
+                        Comments for instructor <span className="deadline-submit-optional">(optional)</span>
+                      </label>
+                      <textarea
+                        id="submission-comment"
+                        className="deadline-submit-textarea"
+                        rows={4}
+                        maxLength={COMMENT_MAX}
+                        value={comment}
+                        onChange={(ev) => setComment(ev.target.value)}
+                        placeholder="Add context, questions, or anything your instructor should know alongside this PDF."
+                        spellCheck="true"
+                      />
+                      <div className="deadline-submit-char-count" aria-live="polite">
+                        {commentRemaining} characters left
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="deadline-submit-button"
+                      disabled={!selectedFile || uploading}
+                      aria-busy={uploading}
+                    >
+                      {uploading ? 'Submitting…' : submission ? 'Replace submission' : 'Submit assignment'}
+                    </button>
+                  </form>
+                </section>
               )}
             </div>
-
-            {submission && (
-              <div className="deadline-submit-status">
-                <strong>Current submission</strong>
-                <span>
-                  {submission.original_filename} · {formatBytes(submission.file_size)}
-                </span>
-                {submission.submitted_at && (
-                  <span className="deadline-submit-muted">
-                    Submitted {formatDueDate(submission.submitted_at)}
-                  </span>
-                )}
-              </div>
-            )}
-
-            {showUploadForm && (
-              <form className="deadline-submit-form" onSubmit={handleSubmit}>
-                <label className="deadline-submit-label" htmlFor="submission-file">
-                  Upload (PDF only, max 25 MB)
-                </label>
-                <input
-                  id="submission-file"
-                  ref={fileInputRef}
-                  type="file"
-                  className="deadline-submit-file"
-                  accept=".pdf"
-                  onChange={handleFileChange}
-                  aria-label="Upload PDF assignment"
-                />
-                {selectedFile && (
-                  <p className="deadline-submit-selected">
-                    Selected: <strong>{selectedFile.name}</strong> ({formatBytes(selectedFile.size)})
-                  </p>
-                )}
-                <button
-                  type="submit"
-                  className="deadline-submit-button"
-                  disabled={!selectedFile || uploading}
-                  aria-busy={uploading}
-                >
-                  {uploading ? 'Submitting…' : submission ? 'Replace submission' : 'Submit'}
-                </button>
-              </form>
-            )}
-          </>
-        )}
-      </div>
+          )}
+        </div>
+      </main>
 
       {successModalOpen && deadline && (
         <div
@@ -312,11 +421,7 @@ export default function DeadlineSubmissionPage() {
             <p className="deadline-submit-modal-body">
               Your PDF for <strong>{deadline.title}</strong> was uploaded successfully.
             </p>
-            <button
-              type="button"
-              className="deadline-submit-modal-btn"
-              onClick={() => setSuccessModalOpen(false)}
-            >
+            <button type="button" className="deadline-submit-modal-btn" onClick={() => setSuccessModalOpen(false)}>
               Close
             </button>
           </div>

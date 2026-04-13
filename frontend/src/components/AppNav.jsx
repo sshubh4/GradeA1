@@ -62,7 +62,17 @@ const CloseIcon = () => (
 
 const iconMap = { chart: ChartIcon, settings: SettingsIcon, piazza: PiazzaIcon, calendar: CalendarIcon }
 
-export default function AppNav({ userEmail, activePage, brandMobileLabel, onBrandClick, disableNavigation }) {
+export default function AppNav({
+  userEmail,
+  activePage,
+  brandMobileLabel,
+  onBrandClick,
+  disableNavigation,
+  /** When set, shows centered page title (e.g. My Performance dashboard) */
+  pageBreadcrumb,
+  /** My Performance reference layout: full-width bar, no centered breadcrumb */
+  perfLayout,
+}) {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [userRole, setUserRole] = useState(null)
@@ -156,7 +166,9 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
 
   return (
     <>
-      <header className="appnav-topbar">
+      <header
+        className={`appnav-topbar ${pageBreadcrumb && !perfLayout ? 'appnav-topbar--crumb' : ''} ${perfLayout ? 'appnav-topbar--perf' : ''}`}
+      >
         <button
           type="button"
           className="appnav-hamburger-btn"
@@ -184,14 +196,21 @@ export default function AppNav({ userEmail, activePage, brandMobileLabel, onBran
             {visibleNavItems.map((item) => renderNavItem(item, false))}
           </nav>
         </div>
-        {userEmail && <span className="appnav-topbar-user-email">{userEmail}</span>}
-        <button type="button" className="appnav-logout-btn appnav-desktop-logout" onClick={handleLogout}>
-          <LogoutIcon />
-          Logout
-        </button>
-        <button type="button" className="appnav-mobile-logout-btn" onClick={handleLogout} aria-label="Logout">
-          <LogoutIcon size={24} />
-        </button>
+        {pageBreadcrumb && !perfLayout && (
+          <div className="appnav-topbar-center" aria-hidden={false}>
+            <span className="appnav-breadcrumb">{pageBreadcrumb}</span>
+          </div>
+        )}
+        <div className="appnav-topbar-right">
+          {userEmail && <span className="appnav-topbar-user-email">{userEmail}</span>}
+          <button type="button" className="appnav-logout-btn appnav-desktop-logout" onClick={handleLogout}>
+            <LogoutIcon />
+            Logout
+          </button>
+          <button type="button" className="appnav-mobile-logout-btn" onClick={handleLogout} aria-label="Logout">
+            <LogoutIcon size={24} />
+          </button>
+        </div>
       </header>
 
       {createPortal(
