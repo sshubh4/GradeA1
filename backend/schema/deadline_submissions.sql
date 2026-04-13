@@ -2,6 +2,8 @@
 -- The API also auto-creates this table on first use; this file is for manual / prod DBA runs.
 --
 --   mysql -u ... -p DBNAME < backend/schema/deadline_submissions.sql
+--
+-- Prefer migrate_deadline_submissions.sql for existing DBs (adds missing columns / index).
 
 CREATE TABLE IF NOT EXISTS deadline_submissions (
     id INT AUTO_INCREMENT PRIMARY KEY,
