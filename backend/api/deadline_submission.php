@@ -78,6 +78,7 @@ function ds_ensure_submissions_table(mysqli $conn) {
     original_filename VARCHAR(255) NOT NULL,
     mime_type VARCHAR(128) DEFAULT NULL,
     file_size INT UNSIGNED NOT NULL DEFAULT 0,
+    student_comment TEXT NULL,
     submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_user_deadline (user_id, deadline_id),
     INDEX idx_deadline_id (deadline_id),
@@ -90,11 +91,42 @@ function ds_ensure_submissions_table(mysqli $conn) {
     return ds_table_exists($conn, 'deadline_submissions');
 }
 
+/**
+ * Add columns introduced after first deploy (same as migrate_deadline_submissions.sql ALTER blocks).
+ * Skips index creation here — run migrate SQL for idx_deadline_id if needed.
+ */
+function ds_ensure_submissions_columns(mysqli $conn) {
+    if (!ds_table_exists($conn, 'deadline_submissions')) {
+        return false;
+    }
+    $r = $conn->query("SHOW COLUMNS FROM deadline_submissions LIKE 'mime_type'");
+    if ($r && $r->num_rows === 0) {
+        if (!$conn->query('ALTER TABLE deadline_submissions ADD COLUMN mime_type VARCHAR(128) DEFAULT NULL AFTER original_filename')) {
+            return false;
+        }
+    }
+    $r2 = $conn->query("SHOW COLUMNS FROM deadline_submissions LIKE 'student_comment'");
+    if ($r2 && $r2->num_rows === 0) {
+        if (!$conn->query('ALTER TABLE deadline_submissions ADD COLUMN student_comment TEXT NULL AFTER file_size')) {
+            return false;
+        }
+    }
+    return true;
+}
+
 if (!ds_ensure_submissions_table($conn)) {
     $conn->close();
     send_json_response([
         'success' => false,
         'message' => 'Could not create deadline_submissions table. Check DB user has CREATE privilege.',
+    ], 500);
+}
+
+if (!ds_ensure_submissions_columns($conn)) {
+    $conn->close();
+    send_json_response([
+        'success' => false,
+        'message' => 'Could not upgrade deadline_submissions (missing columns). Run backend/schema/migrate_deadline_submissions.sql or grant ALTER on this table.',
     ], 500);
 }
 

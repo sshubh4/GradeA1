@@ -2,6 +2,8 @@
 -- The API also auto-creates this table on first use; this file is for manual / prod DBA runs.
 --
 --   mysql -u ... -p DBNAME < backend/schema/deadline_submissions.sql
+--
+-- Prefer migrate_deadline_submissions.sql for existing DBs (adds missing columns / index).
 
 CREATE TABLE IF NOT EXISTS deadline_submissions (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -11,6 +13,7 @@ CREATE TABLE IF NOT EXISTS deadline_submissions (
     original_filename VARCHAR(255) NOT NULL,
     mime_type VARCHAR(128) DEFAULT NULL,
     file_size INT UNSIGNED NOT NULL DEFAULT 0,
+    student_comment TEXT NULL,
     submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_user_deadline (user_id, deadline_id),
     INDEX idx_deadline_id (deadline_id),
