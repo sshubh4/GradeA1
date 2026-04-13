@@ -36,7 +36,10 @@ function formatBytes(n) {
 function parseSubmissionError(res, data) {
   const raw = data?.message ?? data?.error ?? ''
   const msg = typeof raw === 'string' && raw.trim() ? raw.trim() : ''
-  if (msg) return msg
+  if (msg) {
+    const hint = typeof data?.hint === 'string' && data.hint.trim() ? ` ${data.hint.trim()}` : ''
+    return msg + hint
+  }
   if (res.status === 403) {
     return 'You cannot submit to this assignment right now. The deadline may have passed, or this item may not accept uploads.'
   }
@@ -74,6 +77,7 @@ export default function DeadlineSubmissionPage() {
   const { deadlineId } = useParams()
   const navigate = useNavigate()
   const fileInputRef = useRef(null)
+  const submitLockRef = useRef(false)
   const [userEmail, setUserEmail] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -101,7 +105,9 @@ export default function DeadlineSubmissionPage() {
         if (data?.success && data?.user?.email) setUserEmail(data.user.email)
         setAuthChecked(true)
       })
-      .catch(() => navigate('/login'))
+      .catch(() => {
+        if (!cancelled) setAuthChecked(true)
+      })
     return () => {
       cancelled = true
     }
@@ -168,7 +174,8 @@ export default function DeadlineSubmissionPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!selectedFile || !deadline) return
+    if (submitLockRef.current || !selectedFile || !deadline) return
+    submitLockRef.current = true
     flushSync(() => {
       setUploading(true)
       setError(null)
@@ -212,6 +219,7 @@ export default function DeadlineSubmissionPage() {
     } catch (err) {
       setError(err.message || 'Upload failed')
     } finally {
+      submitLockRef.current = false
       setUploading(false)
     }
   }
