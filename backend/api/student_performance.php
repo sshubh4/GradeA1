@@ -36,17 +36,13 @@ if ($conn === null) {
     send_json_response(['success' => false, 'message' => 'Database connection failed'], 500);
 }
 
-function weekly_load_payload() {
-    // Fallback static payload (Mon..Sun).
-    $week = [
-        ['day' => 'Mon', 'load' => 1.0, 'stress_level' => 'High'],
-        ['day' => 'Tue', 'load' => 1.0, 'stress_level' => 'High'],
-        ['day' => 'Wed', 'load' => 1.0, 'stress_level' => 'High'],
-        ['day' => 'Thu', 'load' => 0.5, 'stress_level' => 'Medium'],
-        ['day' => 'Fri', 'load' => 0.15, 'stress_level' => 'Low'],
-        ['day' => 'Sat', 'load' => 1.0, 'stress_level' => 'High'],
-        ['day' => 'Sun', 'load' => 1.0, 'stress_level' => 'High'],
-    ];
+/** Baseline week chart (Mon–Sun) — zeros until computed from real deadline counts. */
+function weekly_load_empty_week() {
+    $days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    $week = [];
+    foreach ($days as $d) {
+        $week[] = ['day' => $d, 'load' => 0.0, 'stress_level' => 'Low'];
+    }
     return $week;
 }
 
@@ -57,8 +53,10 @@ function stress_level_from_count($count) {
 }
 
 function load_from_count($count, $max_count) {
-    if ($max_count <= 0) return 0.5;
-    return min(1.0, max(0.15, (float) $count / max(1, $max_count)));
+    if ($max_count <= 0) {
+        return 0.0;
+    }
+    return min(1.0, max(0.0, (float) $count / max(1, $max_count)));
 }
 
 function workload_level_from_deadlines($count_upcoming) {
@@ -100,7 +98,6 @@ function has_table($conn, $table_name) {
 
 $role = $user['role'] ?? 'student';
 
-// If schema isn't available yet, still return a valid dummy payload.
 $has_courses = has_table($conn, 'courses');
 $has_deadlines = has_table($conn, 'deadlines');
 
@@ -186,8 +183,7 @@ if ($role === 'instructor') {
         }
     }
 
-    // Compose instructor-facing dummy-but-consistent summary.
-    $completion_rate = $avg_progress > 0 ? min(1.0, max(0.0, $avg_progress / 100.0)) : 0.76;
+    $completion_rate = $avg_progress > 0 ? min(1.0, max(0.0, $avg_progress / 100.0)) : 0.0;
     $summary = [
         'workload_level' => workload_level_from_deadlines($upcoming_deadlines_total),
         'stress_trend' => stress_trend_from_soon_deadlines($soon_deadlines_total),
@@ -209,8 +205,8 @@ if ($role === 'instructor') {
         ];
     }
 
-    // Per-day aggregated stress for instructor (deadlines in instructor's courses only = their students)
-    $instructor_weekly_load = weekly_load_payload();
+    // Per-day load from upcoming deadlines by day-of-week (instructor course codes)
+    $instructor_weekly_load = weekly_load_empty_week();
     $instructor_course_codes = array_column($course_rows, 'code');
     if ($has_deadlines && count($instructor_course_codes) > 0) {
         $placeholders = implode(',', array_fill(0, count($instructor_course_codes), '?'));
@@ -321,7 +317,7 @@ if ($course_count > 0) {
     $avg_progress = $avg_progress / $course_count;
 }
 
-$completion_rate = $course_count > 0 ? min(1.0, max(0.0, $avg_progress / 100.0)) : 0.82;
+$completion_rate = $course_count > 0 ? min(1.0, max(0.0, $avg_progress / 100.0)) : 0.0;
 
 $summary = [
     'workload_level' => workload_level_from_deadlines($upcoming_deadlines_total),
@@ -329,8 +325,8 @@ $summary = [
     'completion_rate' => $completion_rate
 ];
 
-// Per-day aggregated stress across enrolled students (same course codes)
-$weekly_load = weekly_load_payload();
+// Per-day load from upcoming deadlines by day-of-week (student course codes)
+$weekly_load = weekly_load_empty_week();
 $student_course_codes = array_unique(array_column($courses_payload, 'code'));
 if (empty($student_course_codes) && $has_deadlines && $user_id > 0) {
     $stmt = $conn->prepare("SELECT DISTINCT course_code FROM deadlines WHERE user_id = ?");
@@ -344,6 +340,26 @@ if (empty($student_course_codes) && $has_deadlines && $user_id > 0) {
         $stmt->close();
     }
 }
+
+// Course codes from instructor rosters (aligns weekly chart with Home / merged deadlines by code)
+if (has_table($conn, 'course_roster')) {
+    $stmt = $conn->prepare(
+        'SELECT DISTINCT ic.code AS code FROM course_roster cr
+         INNER JOIN courses ic ON ic.id = cr.instructor_course_id
+         WHERE cr.student_user_id = ? AND ic.code IS NOT NULL AND ic.code <> \'\''
+    );
+    if ($stmt) {
+        $stmt->bind_param('i', $user_id);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        while ($row = $res->fetch_assoc()) {
+            $student_course_codes[] = $row['code'];
+        }
+        $stmt->close();
+    }
+    $student_course_codes = array_values(array_unique(array_filter($student_course_codes)));
+}
+
 if ($has_deadlines && count($student_course_codes) > 0) {
     $placeholders = implode(',', array_fill(0, count($student_course_codes), '?'));
     $day_order = ['Mon' => 2, 'Tue' => 3, 'Wed' => 4, 'Thu' => 5, 'Fri' => 6, 'Sat' => 7, 'Sun' => 1];

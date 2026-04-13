@@ -9,16 +9,14 @@
  * @return bool
  */
 function tracking_table_exists($conn, $name) {
-    $stmt = $conn->prepare('SHOW TABLES LIKE ?');
-    if ($stmt === false) {
+    // Do not use prepared statements for SHOW TABLES LIKE — mysqli/MySQL often
+    // fails prepare() or returns no rows, so APIs incorrectly return 503 after migrations.
+    if (!is_string($name) || !preg_match('/^[a-zA-Z0-9_]{1,64}$/', $name)) {
         return false;
     }
-    $stmt->bind_param('s', $name);
-    $stmt->execute();
-    $res = $stmt->get_result();
-    $ok = $res && $res->num_rows > 0;
-    $stmt->close();
-    return $ok;
+    $esc = $conn->real_escape_string($name);
+    $r = $conn->query("SHOW TABLES LIKE '" . $esc . "'");
+    return $r && $r->num_rows > 0;
 }
 
 /**

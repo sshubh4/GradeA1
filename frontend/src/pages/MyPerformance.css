@@ -21,8 +21,9 @@
   min-height: 100vh;
   background: var(--myperf-surface);
   width: 100%;
+  max-width: 100%;
   min-width: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
   color-scheme: light;
 }
 
@@ -45,8 +46,11 @@
 .myperf-main {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 28px 20px 80px;
+  padding: 28px clamp(12px, 4vw, 20px) 80px;
+  padding-bottom: max(80px, env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
 }
 
 .myperf-page-header {
@@ -259,6 +263,9 @@
 
 .myperf-card--activity {
   background: linear-gradient(180deg, #ffffff 0%, #fafbfc 100%);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .myperf-card--guide {
@@ -557,6 +564,15 @@
   border-radius: 8px;
   margin-bottom: 20px;
   font-size: 14px;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.myperf-tracking-note--warn {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
 }
 
 .myperf-shell-grid {
@@ -1905,8 +1921,10 @@
 .myperf-migration-banner {
   background: #e8eef5;
   border-bottom: 1px solid #d1d5dc;
-  padding: 12px 32px;
+  padding: 12px clamp(12px, 4vw, 32px);
   box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .myperf-migration-inner {
@@ -1916,11 +1934,14 @@
   align-items: flex-start;
   gap: 12px;
   justify-content: space-between;
+  min-width: 0;
 }
 
 .myperf-migration-inner p {
   margin: 0;
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 14px;
   line-height: 1.45;
   color: #364153;
@@ -1948,9 +1969,12 @@
 
 .myperf-app-shell {
   max-width: 1280px;
+  width: 100%;
   margin: 0 auto;
-  padding: 32px;
+  padding: clamp(12px, 3.5vw, 32px);
   box-sizing: border-box;
+  min-width: 0;
+  overflow-x: clip;
 }
 
 .myperf-page-header--ref {
@@ -1961,10 +1985,14 @@
 
 .myperf-page-title-ref {
   margin: 0 0 8px;
-  font-size: 32px;
+  font-family: 'Caveat', 'Segoe Print', 'Segoe Script', cursive, serif;
+  font-size: clamp(2rem, 7vw, 2.75rem);
   font-weight: 700;
-  letter-spacing: 0.07px;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
   color: #0f2c59;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .myperf-page-subtitle-ref {
@@ -2281,7 +2309,11 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   padding-bottom: 4px;
+  max-width: 100%;
+  min-width: 0;
+  overscroll-behavior-x: contain;
 }
 
 .myperf-cal-cell-ref {
@@ -2481,6 +2513,29 @@
   width: auto;
 }
 
+.myperf-stress-recorded-banner {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 14px;
+}
+
+.myperf-stress-actions-ref {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.myperf-root--ref .myperf-score-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .myperf-task-card-ref {
   padding: 24px;
   border-radius: 16px;
@@ -2596,6 +2651,9 @@
   background: #fff;
   border: none;
   margin-bottom: 32px;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .myperf-insights-merge-head {
@@ -2609,6 +2667,11 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 24px;
+  min-width: 0;
+}
+
+.myperf-insights-two-col > * {
+  min-width: 0;
 }
 
 @media (max-width: 900px) {
@@ -2670,6 +2733,13 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
+  min-width: 0;
+}
+
+.myperf-tip-row-ref > div:last-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .myperf-tip-h4 {
@@ -2700,5 +2770,34 @@
   .myperf-migration-banner {
     padding-left: 16px;
     padding-right: 16px;
+  }
+
+  .myperf-root--ref .myperf-hero-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .myperf-score-row-ref {
+    flex-wrap: wrap;
+  }
+
+  .myperf-score-pill {
+    flex: 1 1 calc(33.333% - 8px);
+    min-width: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .myperf-cal-cell-ref {
+    min-height: 96px;
+    padding: 6px;
+  }
+
+  .myperf-cal-pill {
+    font-size: 9px;
+  }
+
+  .myperf-due-row-ref,
+  .myperf-task-item-ref {
+    flex-wrap: wrap;
   }
 }
