@@ -12,9 +12,14 @@ const getApiBase = () => {
   return 'http://localhost:8000/backend/api'
 }
 
-const WEEK_LOAD = { Mon: 1, Tue: 1, Wed: 1, Thu: 0.5, Fri: 0.15, Sat: 1, Sun: 1 }
-
 const DAILY_GOAL_MINUTES = 180
+
+const EMPTY_WEEK_LOAD = () =>
+  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => ({
+    day,
+    load: 0,
+    stress_level: 'Low',
+  }))
 
 function priorityForDeadline(d) {
   if (!d?.due_date_iso) return 'low'
@@ -121,6 +126,18 @@ function formatLogRowDate(ymd) {
   return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
+function formatYmdReadable(ymd) {
+  if (!ymd || typeof ymd !== 'string') return ''
+  const [y, mo, d] = ymd.split('-').map(Number)
+  if (!y || !mo || !d) return ymd
+  return new Date(y, mo - 1, d).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}
+
 export default function MyPerformance() {
   const navigate = useNavigate()
   const [userEmail, setUserEmail] = useState(null)
@@ -153,10 +170,10 @@ export default function MyPerformance() {
   })
   const [editingLogId, setEditingLogId] = useState(null)
   const [logSaving, setLogSaving] = useState(false)
-  const [bannerDismissed, setBannerDismissed] = useState(
-    () => typeof sessionStorage !== 'undefined' && sessionStorage.getItem('myperf_feat_banner') === '1',
-  )
   const [dailyMoodText, setDailyMoodText] = useState('')
+  const [stressCheckinEditing, setStressCheckinEditing] = useState(false)
+  const [coursesDropdown, setCoursesDropdown] = useState([])
+  const [activityApiError, setActivityApiError] = useState(null)
   const logSectionRef = useRef(null)
 
   const instructor = isInstructor(userRole, userEmail)
@@ -217,18 +234,22 @@ export default function MyPerformance() {
     Promise.all([
       fetch(`${base}/deadlines.php`, opts),
       fetch(`${base}/student_performance.php`, opts),
+      fetch(`${base}/courses.php`, opts),
     ])
-      .then(async ([dRes, pRes]) => {
-        if (dRes.status === 401 || pRes.status === 401) {
+      .then(async ([dRes, pRes, cRes]) => {
+        if (dRes.status === 401 || pRes.status === 401 || cRes.status === 401) {
           navigate('/login')
           return
         }
         const dJson = dRes.ok ? await dRes.json().catch(() => ({})) : {}
         const pJson = pRes.ok ? await pRes.json().catch(() => null) : null
+        const cJson = cRes.ok ? await cRes.json().catch(() => ({})) : {}
         if (dJson?.success) setDeadlines(dJson.deadlines || [])
         else setDeadlines([])
         if (pJson?.success) setPerformanceData(pJson)
         else setPerformanceData(null)
+        if (cJson?.success && Array.isArray(cJson.courses)) setCoursesDropdown(cJson.courses)
+        else setCoursesDropdown([])
       })
       .catch((err) => {
         if (err.name !== 'AbortError') setPerfError(err.message || 'Failed to load')
@@ -244,13 +265,38 @@ export default function MyPerformance() {
     const sun = addDaysToYmd(weekStart, 6)
     const opts = { credentials: 'include' }
     setActivityLoading(true)
+    setActivityApiError(null)
     fetch(`${base}/activity_log.php?start=${encodeURIComponent(weekStart)}&end=${encodeURIComponent(sun)}`, opts)
-      .then((r) => r.json())
-      .then((data) => {
-        if (data?.success) setActivityEntries(data.entries || [])
-        else setActivityEntries([])
+      .then(async (r) => {
+        if (r.status === 401) {
+          navigate('/login')
+          return null
+        }
+        if (r.status === 503) {
+          setActivityApiError(
+            'Activity log is not enabled on this server yet. Your course team can turn this on when the database is ready.',
+          )
+          setActivityEntries([])
+          return null
+        }
+        const data = await r.json().catch(() => ({}))
+        if (!r.ok) {
+          setActivityApiError(data?.message || `Could not load activities (${r.status}).`)
+          setActivityEntries([])
+          return null
+        }
+        if (data?.success) {
+          setActivityEntries(data.entries || [])
+        } else {
+          setActivityApiError(data?.message || 'Could not load activities.')
+          setActivityEntries([])
+        }
+        return data
       })
-      .catch(() => setActivityEntries([]))
+      .catch(() => {
+        setActivityEntries([])
+        setActivityApiError('Network error loading activities.')
+      })
       .finally(() => setActivityLoading(false))
 
     fetch(`${base}/activity_insights.php?week_start=${encodeURIComponent(weekStart)}`, opts)
@@ -259,17 +305,21 @@ export default function MyPerformance() {
         if (data?.success) setInsights(data)
       })
       .catch(() => setInsights(null))
-  }, [authChecked, instructor, weekStart])
+  }, [authChecked, instructor, weekStart, navigate])
+
+  const todayYmd = todayYmdLocal()
 
   useEffect(() => {
     if (!authChecked || instructor) return
     const base = getApiBase()
     const opts = { credentials: 'include' }
     setTrackingNote(null)
-    fetch(`${base}/daily_stress.php`, opts)
+    fetch(`${base}/daily_stress.php?date=${encodeURIComponent(todayYmd)}`, opts)
       .then((r) => {
         if (r.status === 503) {
-          setTrackingNote('Daily check-in requires DB migration: migrate_student_performance_tracking.sql')
+          setTrackingNote(
+            'Personal check-in and activity logging are not enabled on this server yet. Your course team can turn this on when the database is updated.',
+          )
           return null
         }
         return r.json()
@@ -279,14 +329,16 @@ export default function MyPerformance() {
           setDailyCheckin(data.checkin)
           setDailyDraftScore(data.checkin.score_1_5)
           setDailyMoodText(data.checkin.mood ? String(data.checkin.mood) : '')
+          setStressCheckinEditing(false)
         } else {
           setDailyCheckin(null)
           setDailyDraftScore(null)
           setDailyMoodText('')
+          setStressCheckinEditing(false)
         }
       })
       .catch(() => {})
-  }, [authChecked, instructor])
+  }, [authChecked, instructor, todayYmd])
 
   useEffect(() => {
     refreshInsightsAndActivity()
@@ -319,7 +371,18 @@ export default function MyPerformance() {
     return 'Keep logging activity so insights stay accurate for your week.'
   }, [insights, performanceData, deadlines])
 
-  const todayYmd = todayYmdLocal()
+  const logCoursesOptions = useMemo(() => {
+    const fromApi = coursesDropdown.length > 0 ? coursesDropdown : []
+    const fromPerf = performanceData?.courses ?? []
+    const raw = fromApi.length > 0 ? fromApi : fromPerf
+    const seen = new Set()
+    return raw.filter((c) => {
+      const code = c?.code
+      if (!code || seen.has(code)) return false
+      seen.add(code)
+      return true
+    })
+  }, [coursesDropdown, performanceData])
 
   const todayMinutes = useMemo(
     () =>
@@ -377,6 +440,7 @@ export default function MyPerformance() {
     if (dailyDraftScore == null || dailyDraftScore < 1 || dailyDraftScore > 5) return
     const base = getApiBase()
     setDailySaving(true)
+    setTrackingNote(null)
     fetch(`${base}/daily_stress.php`, {
       method: 'POST',
       credentials: 'include',
@@ -384,12 +448,22 @@ export default function MyPerformance() {
       body: JSON.stringify({
         score_1_5: dailyDraftScore,
         mood: dailyMoodText.trim().slice(0, 32) || undefined,
+        date: todayYmd,
       }),
     })
-      .then((r) => r.json())
+      .then(async (r) => {
+        if (r.status === 503) {
+          setTrackingNote(
+            'Personal check-in and activity logging are not enabled on this server yet. Your course team can turn this on when the database is updated.',
+          )
+          return null
+        }
+        return r.json()
+      })
       .then((data) => {
         if (data?.success && data.checkin) {
           setDailyCheckin(data.checkin)
+          setStressCheckinEditing(false)
         }
       })
       .finally(() => setDailySaving(false))
@@ -418,15 +492,27 @@ export default function MyPerformance() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     })
-      .then((r) => {
-        if (r.status === 503) {
-          setTrackingNote('Activity log requires DB migration: migrate_student_performance_tracking.sql')
+      .then(async (r) => {
+        if (r.status === 401) {
+          navigate('/login')
           return null
         }
-        return r.json()
+        if (r.status === 503) {
+          setTrackingNote(
+            'Personal check-in and activity logging are not enabled on this server yet. Your course team can turn this on when the database is updated.',
+          )
+          return null
+        }
+        const data = await r.json().catch(() => ({}))
+        if (!r.ok) {
+          setActivityApiError(data?.message || `Could not save activity (${r.status}).`)
+          return null
+        }
+        return data
       })
       .then((data) => {
         if (data?.success) {
+          setActivityApiError(null)
           setEditingLogId(null)
           setLogForm({
             occurred_date: weekStart,
@@ -437,6 +523,8 @@ export default function MyPerformance() {
             notes: '',
           })
           refreshInsightsAndActivity()
+        } else if (data?.message) {
+          setActivityApiError(data.message)
         }
       })
       .finally(() => setLogSaving(false))
@@ -481,27 +569,20 @@ export default function MyPerformance() {
   }
 
   const summary = performanceData?.summary ?? {}
-  const weeklyLoad = performanceData?.weekly_load ?? []
-  const loadByDay =
-    weeklyLoad.length > 0
-      ? Object.fromEntries(weeklyLoad.map((d) => [d.day, d.load ?? 0]))
-      : WEEK_LOAD
-  const stressByDay =
-    weeklyLoad.length > 0
-      ? Object.fromEntries(weeklyLoad.map((d) => [d.day, d.stress_level ?? 'Low']))
-      : Object.fromEntries(
-          ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => {
-            const load = loadByDay[day] ?? 0
-            const level = load >= 0.8 ? 'High' : load >= 0.3 ? 'Medium' : 'Low'
-            return [day, level]
-          }),
-        )
-  const completionRate = summary.completion_rate ?? 0.82
-  const workloadLevel = summary.workload_level ?? 'Moderate'
+  const weeklyLoad =
+    Array.isArray(performanceData?.weekly_load) && performanceData.weekly_load.length > 0
+      ? performanceData.weekly_load
+      : EMPTY_WEEK_LOAD()
+  const loadByDay = Object.fromEntries(weeklyLoad.map((d) => [d.day, d.load ?? 0]))
+  const stressByDay = Object.fromEntries(weeklyLoad.map((d) => [d.day, d.stress_level ?? 'Low']))
+  const completionRate =
+    typeof summary.completion_rate === 'number' ? summary.completion_rate : 0
+  const workloadLevel = summary.workload_level ?? 'Low'
   const stressTrend = summary.stress_trend ?? 'Stable'
 
-  const coursesList = performanceData?.courses ?? []
   const weekEnd = addDaysToYmd(weekStart, 6)
+  const stressRecorded = !!dailyCheckin && String(dailyCheckin.checkin_date) === String(todayYmd)
+  const stressUiLocked = stressRecorded && !stressCheckinEditing
 
   return (
     <div className="myperf-root myperf-root--ref">
@@ -536,33 +617,10 @@ export default function MyPerformance() {
                 {trackingNote}
               </p>
             )}
-
-            {!bannerDismissed && (
-              <div className="myperf-migration-banner" role="status">
-                <div className="myperf-migration-inner">
-                  <span className="myperf-migration-info" aria-hidden>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="12" cy="12" r="10" />
-                      <path d="M12 16v-4M12 8h.01" strokeLinecap="round" />
-                    </svg>
-                  </span>
-                  <p>
-                    <strong>New feature:</strong> Track your daily activities and get personalized insights. Complete your
-                    profile setup to unlock all features.
-                  </p>
-                  <button
-                    type="button"
-                    className="myperf-migration-dismiss"
-                    aria-label="Dismiss notification"
-                    onClick={() => {
-                      sessionStorage.setItem('myperf_feat_banner', '1')
-                      setBannerDismissed(true)
-                    }}
-                  >
-                    ×
-                  </button>
-                </div>
-              </div>
+            {activityApiError && (
+              <p className="myperf-tracking-note myperf-tracking-note--warn" role="alert">
+                {activityApiError}
+              </p>
             )}
 
             <div className="myperf-app-shell">
@@ -894,7 +952,7 @@ export default function MyPerformance() {
                     onChange={(ev) => setLogForm((f) => ({ ...f, course_code: ev.target.value }))}
                   >
                     <option value="">—</option>
-                    {coursesList.map((c) => (
+                    {logCoursesOptions.map((c) => (
                       <option key={c.code} value={c.code}>
                         {c.code}
                       </option>
@@ -1009,12 +1067,18 @@ export default function MyPerformance() {
             <div className="myperf-card myperf-stress-ref">
               <h2 className="myperf-h2-ref myperf-card-title-spacing">Daily Stress Check-in</h2>
               <p className="myperf-stress-lead">How are you feeling today?</p>
+              {stressRecorded && !stressCheckinEditing && (
+                <p className="myperf-stress-recorded-banner" role="status">
+                  <strong>Recorded</strong> for {formatYmdReadable(dailyCheckin.checkin_date)}.
+                </p>
+              )}
               <div className="myperf-score-row-ref">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
                     key={n}
                     type="button"
                     className={`myperf-score-pill ${dailyDraftScore === n ? 'myperf-score-pill--on' : ''}`}
+                    disabled={stressUiLocked || dailySaving}
                     onClick={() => setDailyDraftScore(n)}
                   >
                     {n}
@@ -1030,19 +1094,34 @@ export default function MyPerformance() {
                 className="myperf-mood-input-ref"
                 placeholder="Optional: How are you feeling? (e.g., anxious, confident, tired)"
                 value={dailyMoodText}
+                disabled={stressUiLocked || dailySaving}
                 onChange={(ev) => setDailyMoodText(ev.target.value.slice(0, 32))}
               />
-              <button
-                type="button"
-                className="myperf-btn-ref-primary myperf-btn-save-checkin-ref"
-                disabled={dailySaving || dailyDraftScore == null || !dailyDraftScore}
-                onClick={saveDailyStress}
-              >
-                {dailySaving ? 'Saving…' : dailyCheckin ? 'Update check-in' : 'Save Check-in'}
-              </button>
-              {dailyCheckin && (
-                <p className="myperf-muted-sm myperf-saved-note">Saved for {dailyCheckin.checkin_date}.</p>
-              )}
+              <div className="myperf-stress-actions-ref">
+                {stressUiLocked ? (
+                  <>
+                    <button type="button" className="myperf-btn-ref-primary myperf-btn-save-checkin-ref" disabled>
+                      Saved
+                    </button>
+                    <button
+                      type="button"
+                      className="myperf-btn-ref-secondary"
+                      onClick={() => setStressCheckinEditing(true)}
+                    >
+                      Change answer
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="myperf-btn-ref-primary myperf-btn-save-checkin-ref"
+                    disabled={dailySaving || dailyDraftScore == null || !dailyDraftScore}
+                    onClick={saveDailyStress}
+                  >
+                    {dailySaving ? 'Saving…' : 'Save check-in'}
+                  </button>
+                )}
+              </div>
             </div>
             </div>
             </div>
@@ -1102,11 +1181,6 @@ export default function MyPerformance() {
                   </div>
                 </div>
               </div>
-              {trackingNote && (
-                <p className="myperf-guide-note-ref">
-                  <em>Note:</em> Run <code>migrate_student_performance_tracking.sql</code> for full check-in and activity features.
-                </p>
-              )}
             </div>
             </div>
           </>
@@ -1119,7 +1193,7 @@ export default function MyPerformance() {
               <p className="myperf-chart-hint">Click a day to view aggregated stress level</p>
               <div className="myperf-week-markers">
                 {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => {
-                  const load = loadByDay[day] ?? WEEK_LOAD[day] ?? 0
+                  const load = loadByDay[day] ?? 0
                   const isSelected = selectedDay === day
                   return (
                     <button
