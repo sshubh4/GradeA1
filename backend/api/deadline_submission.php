@@ -6,6 +6,9 @@
  * POST multipart: deadline_id, file, replace_submission=1 (optional), comment (optional text)
  *
  * Creates table deadline_submissions on first use; adds student_comment column when missing.
+ *
+ * Optional env DEADLINE_SUBMISSION_UPLOAD_DIR: absolute path to a writable directory for PDFs
+ * (use when the repo/deploy tree is not writable by the web server user).
  */
 
 require_once __DIR__ . '/auth_helper.php';
@@ -339,10 +342,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $comment = ds_normalize_comment(isset($_POST['comment']) ? $_POST['comment'] : '');
 
-    $upload_dir = __DIR__ . '/../uploads/submissions';
+    $env_upload = getenv('DEADLINE_SUBMISSION_UPLOAD_DIR');
+    $upload_dir = (is_string($env_upload) && $env_upload !== '')
+        ? rtrim($env_upload, "/\\")
+        : (__DIR__ . '/../uploads/submissions');
     if (!is_dir($upload_dir) && !mkdir($upload_dir, 0755, true)) {
         $conn->close();
         send_json_response(['success' => false, 'message' => 'Could not create upload directory'], 500);
+    }
+    if (!is_writable($upload_dir)) {
+        error_log('deadline_submission: upload directory not writable: ' . $upload_dir);
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'Upload directory is not writable on the server.'], 500);
     }
 
     $old_stored = null;
@@ -367,6 +378,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $dest = $upload_dir . '/' . $stored;
 
     if (!move_uploaded_file($tmp_path, $dest)) {
+        error_log('deadline_submission: move_uploaded_file failed tmp=' . $tmp_path . ' dest=' . $dest);
         $conn->close();
         send_json_response(['success' => false, 'message' => 'Could not save file'], 500);
     }
