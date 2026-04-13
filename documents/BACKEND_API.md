@@ -173,6 +173,22 @@ curl -c cookies.txt -X POST http://localhost:8000/backend/api/login.php \
 curl -b cookies.txt http://localhost:8000/backend/api/student_performance.php
 ```
 
+### C.7 Student tracking (My Performance habit log)
+
+Requires migration `backend/schema/migrate_student_performance_tracking.sql`. **Students only** (instructors get **403**).
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `daily_stress.php` | GET | Today’s check-in (`?date=` optional `Y-m-d`) → `{ success, checkin \| null }` |
+| `daily_stress.php` | POST | Body `{ score_1_5, mood?, date? }` — upsert |
+| `activity_log.php` | GET | `?start=&end=` (`Y-m-d`) → `{ success, entries: [...] }` |
+| `activity_log.php` | POST | Create log: `occurred_date`, `duration_minutes`, optional `course_code`, `deadline_id`, `label`, `notes` |
+| `activity_log.php` | PUT | Body includes `id` + fields to update |
+| `activity_log.php` | DELETE | `?id=` |
+| `activity_insights.php` | GET | `?week_start=` (Monday `Y-m-d`) → aggregates + `insights[]` strings |
+
+**503** if tracking tables are missing.
+
 ---
 
 ## Non-breaking rules (performance endpoint)
