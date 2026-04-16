@@ -969,6 +969,13 @@ export default function CourseHomePage() {
                   </p>
                 </div>
                 <div className="course-home-hero-actions">
+                  <button
+                    type="button"
+                    className="course-home-classlist-btn course-home-classlist-hero"
+                    onClick={() => navigate(`/course/${normalizedSlug}/forum`)}
+                  >
+                    Open Forum
+                  </button>
                   {instructorView && (
                     <button
                       type="button"

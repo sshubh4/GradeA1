@@ -15,9 +15,9 @@ This document is a **conventions + lecture reference**. You can **paste it into 
 | **Backend task** format in **section 4**: `curl`, cookies, verify status/JSON, **Aptitude** API base | **Endpoints**, payloads, file paths, accounts, expected messages, and **number** of task tests |
 | **Frontend task** format in **section 5b**: **Test N — Title (Role)**, “Click this link…”, login steps, **Verify** lines, **Logout** | **Routes**, copy on screen, seed-dependent lines, **DevTools** tests, and **count** of tests |
 
-**Sample blocks** in this file (for example My Performance, `upload_student_schedule.php`, instructor home) show **style and exhaustiveness ideas** only—**replace** steps, bullets, and headings when writing tests for **another** topic.
+**Sample blocks** in this file (for example My Performance Tests 1–4 in **section 2b**, `upload_student_schedule.php` in **section 4**, instructor home in **section 5b**) are **fixed teaching examples**. They stay in the document as **reference patterns** for humans and for AI. **Do not edit or replace those example tests** when working on a different user story—new acceptance tests for new stories belong in **your card, doc, or chat**, written by applying the **rules** and learning **from** the examples, not by overwriting the guide.
 
-When you ask for tests in a chat, name the **feature or endpoint**, **environment** if non-default, and any **must-have scenarios**; the assistant should apply this guide’s **formats** and produce **new** titles and steps that match **your** topic—not copy example wording blindly.
+When you ask for tests in a chat, name the **feature or endpoint**, **environment** if non-default, and any **must-have scenarios**; the assistant should apply this guide’s **formats** and produce **new** titles and steps that match **your** topic—without changing the guide’s embedded examples.
 
 ---
 
@@ -157,6 +157,7 @@ This subsection is **only** for **acceptance tests** tied to **user stories** in
 | **Step 2** | Step **2** is always: open the **webpage under test**—usually “open your browser and in the address bar go to” the **full Cattle link**. If the test needs a **private/incognito** window first, combine that with pasting the link in **one** step so step 2 is still “open this page.” Be explicit—assume the reader has never used the site. |
 | **Voice** | Short sentences. Name buttons and page titles exactly as they appear. Say “click,” “type,” “verify,” “you should see.” No jargon (no “endpoint,” “API,” “JSON”). |
 | **Headings** | Number tests **Test 1**, **Test 2**, **Test 3**, … only—no extra words in the heading. |
+| **Granular navigation** | For browser tests, spell out **where the tester is after each action**: e.g. after login you **land on the Home page** (address bar shows `…/homepage`); then **in the dark blue top bar** click **My Performance**—do not skip straight to the deep link unless you also give the long path. Name the bar (“top navigation,” “dark blue bar”), the **exact link label**, and what should appear next (page title, URL fragment). Assume the reader has never used the app. |
 
 **VPN / network line (use as step 1 in every test)**
 
@@ -166,7 +167,7 @@ Ensure you are connected to eduroam or using the UB VPN (https://www.buffalo.edu
 
 ### Example: My Performance (sample acceptance tests on Cattle)
 
-These examples match the format above. Replace URLs or copy only if your story is different; keep the same structure.
+These examples match the format above. They are **reference material**—keep them as-is in this file; write **new** tests for other stories elsewhere (see **How to use this guide** at the top).
 
 ### Test 1
 
