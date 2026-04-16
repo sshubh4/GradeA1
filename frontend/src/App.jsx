@@ -12,6 +12,8 @@ import CourseHomePage from './pages/CourseHomePage'
 import ClasslistSettingsPage from './pages/ClasslistSettingsPage'
 import CourseSettings from './pages/CourseSettings'
 import DeadlineSubmissionPage from './pages/DeadlineSubmissionPage'
+import InstructorAssignmentSubmissionsPage from './pages/InstructorAssignmentSubmissionsPage'
+import InstructorGradeSubmissionPage from './pages/InstructorGradeSubmissionPage'
 import './App.css'
 
 function App() {
@@ -24,6 +26,14 @@ function App() {
         <Route path="/homepage" element={<HomePage />} />
         <Route path="/submit-deadline/:deadlineId" element={<DeadlineSubmissionPage />} />
         <Route path="/course/:courseSlug" element={<CourseHomePage />} />
+        <Route
+          path="/course/:courseSlug/assignment/:deadlineId"
+          element={<InstructorAssignmentSubmissionsPage />}
+        />
+        <Route
+          path="/course/:courseSlug/assignment/:deadlineId/submission/:studentUserId"
+          element={<InstructorGradeSubmissionPage />}
+        />
         <Route path="/course/:courseSlug/classlist" element={<ClasslistSettingsPage />} />
         <Route path="/forgot-password" element={<ForgetPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
