@@ -157,6 +157,18 @@
   flex-wrap: wrap;
 }
 
+.igr-grade-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.igr-grade-max {
+  color: #6a7282;
+  font-weight: 500;
+  font-size: 15px;
+}
+
 .igr-grade-input {
   width: 110px;
   min-height: 42px;
@@ -247,8 +259,12 @@
   .igr-grade-row {
     align-items: stretch;
   }
-  .igr-grade-input {
+  .igr-grade-input-wrapper {
     width: 100%;
+  }
+  .igr-grade-input {
+    flex: 1;
+    width: auto;
   }
   .igr-save {
     width: 100%;
