@@ -673,6 +673,141 @@
   }
 }
 
+.course-home-grade-modal {
+  max-width: min(980px, 96vw);
+}
+
+.course-home-grade-muted {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: #6a7282;
+}
+
+.course-home-grade-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+.course-home-grade-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.4;
+  background: #fff;
+}
+
+.course-home-grade-table thead th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6a7282;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+.course-home-grade-table tbody td {
+  padding: 12px;
+  border-bottom: 1px solid #f3f4f6;
+  vertical-align: middle;
+  color: #101828;
+}
+
+.course-home-grade-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.course-home-grade-th-actions {
+  text-align: right;
+  width: 1%;
+  white-space: nowrap;
+}
+
+.course-home-grade-td-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.course-home-grade-td-student {
+  min-width: 220px;
+}
+
+.course-home-grade-student-name {
+  font-weight: 600;
+}
+
+.course-home-grade-student-email {
+  margin-top: 2px;
+  color: #6a7282;
+  font-size: 12px;
+}
+
+.course-home-grade-td-submission {
+  min-width: 220px;
+}
+
+.course-home-grade-submitted {
+  color: #374151;
+  font-size: 13px;
+}
+
+.course-home-grade-file {
+  margin-top: 2px;
+  color: #6a7282;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.course-home-grade-td-grade {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.course-home-grade-input {
+  width: 92px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 14px;
+  font-family: inherit;
+  background: #fff;
+  color: #101828;
+}
+
+/* Hide number input spinners (Chrome/Safari/Edge + Firefox) */
+.course-home-grade-input::-webkit-outer-spin-button,
+.course-home-grade-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.course-home-grade-input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.course-home-grade-input:focus {
+  outline: none;
+  border-color: #0f2c59;
+  box-shadow: 0 0 0 3px rgba(15, 44, 89, 0.15);
+}
+
+.course-home-grade-input:disabled {
+  background: #f3f4f6;
+  color: #6a7282;
+}
+
+.course-home-grade-save {
+  min-height: 40px;
+  padding: 8px 14px;
+}
+
 /* White card around assignments (desktop table + mobile cards) */
 .course-home-assignments-panel {
   background: #fff;

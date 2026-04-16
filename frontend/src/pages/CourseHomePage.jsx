@@ -224,33 +224,42 @@ function getDisplayStatus(item) {
   return { label: "Upcoming", variant: "upcoming" };
 }
 
-function AssignmentCard({ item, onEditInstructor, onStudentOpenSubmission }) {
+function AssignmentCard({
+  item,
+  onEditInstructor,
+  onStudentOpenSubmission,
+  onInstructorOpenGrading,
+}) {
   const st = getDisplayStatus(item);
   const kindLabel = item.event_kind === "exam" ? "Exam" : "Assignment";
   const showActions = Boolean(onEditInstructor);
   const studentClickable = Boolean(onStudentOpenSubmission) && rowIsAssignmentKind(item);
+  const instructorClickable = Boolean(onInstructorOpenGrading);
+  const clickable = studentClickable || instructorClickable;
   return (
     <article
-      className={`course-home-assignment-card${studentClickable ? " course-home-assignment-card--clickable" : ""}`}
+      className={`course-home-assignment-card${clickable ? " course-home-assignment-card--clickable" : ""}`}
       onClick={
-        studentClickable
+        clickable
           ? () => {
-              onStudentOpenSubmission(item);
+              if (studentClickable) onStudentOpenSubmission(item);
+              else onInstructorOpenGrading?.(item);
             }
           : undefined
       }
       onKeyDown={
-        studentClickable
+        clickable
           ? (e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                onStudentOpenSubmission(item);
+                if (studentClickable) onStudentOpenSubmission(item);
+                else onInstructorOpenGrading?.(item);
               }
             }
           : undefined
       }
-      role={studentClickable ? "button" : undefined}
-      tabIndex={studentClickable ? 0 : undefined}
+      role={clickable ? "button" : undefined}
+      tabIndex={clickable ? 0 : undefined}
     >
       <div className="course-home-assignment-card-head">
         <h3 className="course-home-assignment-title">{item.title}</h3>
@@ -279,7 +288,20 @@ function AssignmentCard({ item, onEditInstructor, onStudentOpenSubmission }) {
           <button
             type="button"
             className="course-home-text-btn course-home-text-btn-small"
-            onClick={() => onEditInstructor(item)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onInstructorOpenGrading?.(item);
+            }}
+          >
+            Grade
+          </button>
+          <button
+            type="button"
+            className="course-home-text-btn course-home-text-btn-small"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEditInstructor(item);
+            }}
           >
             Edit
           </button>
@@ -294,6 +316,7 @@ function AssignmentsTable({
   instructorMode,
   onEditInstructor,
   onStudentOpenSubmission,
+  onInstructorOpenGrading,
 }) {
   return (
     <div className="course-home-table-wrap">
@@ -321,23 +344,28 @@ function AssignmentsTable({
               rowIsAssignmentKind(item)
                 ? () => onStudentOpenSubmission(item)
                 : undefined;
+            const instructorRowClick =
+              instructorMode && onInstructorOpenGrading
+                ? () => onInstructorOpenGrading(item)
+                : undefined;
+            const rowClick = instructorRowClick || studentRowClick;
             return (
               <tr
                 key={assignmentRowKey(item)}
-                className={studentRowClick ? "course-home-tr-clickable" : undefined}
-                onClick={studentRowClick}
+                className={rowClick ? "course-home-tr-clickable" : undefined}
+                onClick={rowClick}
                 onKeyDown={
-                  studentRowClick
+                  rowClick
                     ? (e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
-                          studentRowClick();
+                          rowClick();
                         }
                       }
                     : undefined
                 }
-                tabIndex={studentRowClick ? 0 : undefined}
-                role={studentRowClick ? "button" : undefined}
+                tabIndex={rowClick ? 0 : undefined}
+                role={rowClick ? "button" : undefined}
               >
                 <td className="course-home-td-title">{item.title}</td>
                 <td>
@@ -366,7 +394,20 @@ function AssignmentsTable({
                       <button
                         type="button"
                         className="course-home-text-btn course-home-text-btn-small"
-                        onClick={() => onEditInstructor(item)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onInstructorOpenGrading?.(item);
+                        }}
+                      >
+                        Grade
+                      </button>
+                      <button
+                        type="button"
+                        className="course-home-text-btn course-home-text-btn-small"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEditInstructor(item);
+                        }}
                       >
                         Edit
                       </button>
@@ -555,6 +596,7 @@ export default function CourseHomePage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [assignmentModalOpen]);
+
 
   const openCreateAssignmentModal = () => {
     const d = new Date();
@@ -749,6 +791,14 @@ export default function CourseHomePage() {
   };
 
   const instructorView = isInstructor(userRole, userEmail);
+
+  const openInstructorAssignmentSubmissions = useCallback(
+    (item) => {
+      if (!instructorView || !item?.id) return;
+      navigate(`/course/${normalizedSlug}/assignment/${item.id}`);
+    },
+    [instructorView, navigate, normalizedSlug],
+  );
 
   const openStudentSubmissionPortal = useCallback(
     (item) => {
@@ -1028,6 +1078,11 @@ export default function CourseHomePage() {
                             rows={assignmentsSorted}
                             instructorMode={instructorView}
                             onEditInstructor={openEditInstructorAssignment}
+                            onInstructorOpenGrading={
+                              instructorView
+                                ? openInstructorAssignmentSubmissions
+                                : undefined
+                            }
                             onStudentOpenSubmission={
                               instructorView
                                 ? undefined
@@ -1043,6 +1098,11 @@ export default function CourseHomePage() {
                                 onEditInstructor={
                                   instructorView
                                     ? openEditInstructorAssignment
+                                    : undefined
+                                }
+                                onInstructorOpenGrading={
+                                  instructorView
+                                    ? openInstructorAssignmentSubmissions
                                     : undefined
                                 }
                                 onStudentOpenSubmission={
@@ -1228,6 +1288,7 @@ export default function CourseHomePage() {
               </div>
             </div>
           )}
+
         </>
       )}
     </div>
