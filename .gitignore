@@ -36,3 +36,7 @@ backend/config.local.php
 
 # Local MySQL setup (credentials)
 documents/MYSQL_SETUP.md
+
+# Cookie exports
+cookies.txt
+student_cookies.txt
