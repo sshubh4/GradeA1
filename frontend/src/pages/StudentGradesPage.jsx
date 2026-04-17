@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import AppNav from '../components/AppNav'
 import { isInstructor } from '../utils/userRole'
@@ -31,6 +31,10 @@ function formatPercent(item) {
   if (typeof item?.grade !== 'number') return '—'
   const maxGrade = typeof item?.max_grade === 'number' && item.max_grade > 0 ? item.max_grade : 100
   return `${Math.round((item.grade / maxGrade) * 100)}%`
+}
+
+function itemTypeLabel(item) {
+  return String(item?.event_kind || '').toLowerCase() === 'exam' ? 'Exam' : 'Assignment'
 }
 
 export default function StudentGradesPage() {
@@ -126,18 +130,6 @@ export default function StudentGradesPage() {
     return () => ac.abort()
   }, [courseSlug, navigate])
 
-  const examSummary = useMemo(() => {
-    const exams = rows.filter((r) => String(r?.event_kind || '').toLowerCase() === 'exam')
-    const gradedExams = exams.filter((r) => typeof r?.grade === 'number')
-    if (gradedExams.length === 0) return 'Not graded yet'
-    const pct =
-      gradedExams.reduce((acc, item) => {
-        const max = typeof item?.max_grade === 'number' && item.max_grade > 0 ? item.max_grade : 100
-        return acc + item.grade / max
-      }, 0) / gradedExams.length
-    return `${Math.round(pct * 100)}%`
-  }, [rows])
-
   return (
     <div className="student-grades-root">
       <AppNav userEmail={userEmail} activePage="homepage" brandMobileLabel={course?.code || 'Grades'} />
@@ -157,38 +149,64 @@ export default function StudentGradesPage() {
 
         {!loading && !error && (
           <>
-            <section className="student-grades-summary">
-              <span className="student-grades-summary-label">Exam Grade</span>
-              <span className="student-grades-summary-value">{examSummary}</span>
-            </section>
-
             {rows.length === 0 ? (
               <p className="student-grades-status">No assignments or exams found for this course.</p>
             ) : (
-              <div className="student-grades-table-wrap">
-                <table className="student-grades-table">
-                  <thead>
-                    <tr>
-                      <th>Title</th>
-                      <th>Type</th>
-                      <th>Due Date</th>
-                      <th>Score</th>
-                      <th>Percent</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((item) => (
-                      <tr key={`${item.id}-${item.due_date_iso || ''}-${item.title || ''}`}>
-                        <td>{item.title || 'Untitled'}</td>
-                        <td>{String(item?.event_kind || '').toLowerCase() === 'exam' ? 'Exam' : 'Assignment'}</td>
-                        <td>{item.date || '—'}</td>
-                        <td>{formatScore(item)}</td>
-                        <td>{formatPercent(item)}</td>
+              <>
+                <div className="student-grades-table-wrap">
+                  <table className="student-grades-table">
+                    <thead>
+                      <tr>
+                        <th>Title</th>
+                        <th>Type</th>
+                        <th>Due Date</th>
+                        <th>Score</th>
+                        <th>Percent</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {rows.map((item) => (
+                        <tr key={`${item.id}-${item.due_date_iso || ''}-${item.title || ''}`}>
+                          <td>{item.title || 'Untitled'}</td>
+                          <td>{itemTypeLabel(item)}</td>
+                          <td>{item.date || '—'}</td>
+                          <td>{formatScore(item)}</td>
+                          <td>{formatPercent(item)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="student-grades-mobile-list">
+                  {rows.map((item) => (
+                    <article
+                      key={`mobile-${item.id}-${item.due_date_iso || ''}-${item.title || ''}`}
+                      className="student-grades-mobile-card"
+                    >
+                      <h3 className="student-grades-mobile-title">{item.title || 'Untitled'}</h3>
+                      <div className="student-grades-mobile-grid">
+                        <p>
+                          <span>Type</span>
+                          <strong>{itemTypeLabel(item)}</strong>
+                        </p>
+                        <p>
+                          <span>Due Date</span>
+                          <strong>{item.date || '—'}</strong>
+                        </p>
+                        <p>
+                          <span>Score</span>
+                          <strong>{formatScore(item)}</strong>
+                        </p>
+                        <p>
+                          <span>Percent</span>
+                          <strong>{formatPercent(item)}</strong>
+                        </p>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </>
             )}
           </>
         )}
