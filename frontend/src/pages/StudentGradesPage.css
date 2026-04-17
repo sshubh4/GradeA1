@@ -1,0 +1,92 @@
+.student-grades-root {
+  min-height: 100vh;
+  background: #f6f8fb;
+  color: #13213c;
+}
+
+.student-grades-main {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+
+.student-grades-back {
+  border: 0;
+  background: transparent;
+  color: #1d4ed8;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.student-grades-title {
+  margin: 10px 0 4px;
+  font-size: 1.9rem;
+}
+
+.student-grades-subtitle {
+  margin: 0 0 20px;
+  color: #4b5563;
+}
+
+.student-grades-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background: #ffffff;
+  border: 1px solid #dbe3f0;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+}
+
+.student-grades-summary-label {
+  font-size: 0.95rem;
+  color: #4b5563;
+}
+
+.student-grades-summary-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #0f2c59;
+}
+
+.student-grades-table-wrap {
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #dbe3f0;
+  border-radius: 12px;
+}
+
+.student-grades-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 680px;
+}
+
+.student-grades-table th,
+.student-grades-table td {
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid #ecf1f7;
+}
+
+.student-grades-table thead th {
+  font-size: 0.88rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #667085;
+  background: #f8fbff;
+}
+
+.student-grades-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.student-grades-status {
+  color: #334155;
+}
+
+.student-grades-error {
+  color: #b42318;
+}

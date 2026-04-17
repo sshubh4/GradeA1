@@ -973,6 +973,15 @@ export default function CourseHomePage() {
                   >
                     Open Forum
                   </button>
+                  {!instructorView && (
+                    <button
+                      type="button"
+                      className="course-home-classlist-btn course-home-classlist-hero"
+                      onClick={() => navigate(`/course/${normalizedSlug}/grades`)}
+                    >
+                      View Grades
+                    </button>
+                  )}
                   {instructorView && (
                     <button
                       type="button"
