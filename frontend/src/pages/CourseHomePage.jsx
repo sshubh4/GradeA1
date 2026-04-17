@@ -599,13 +599,10 @@ export default function CourseHomePage() {
 
 
   const openCreateAssignmentModal = () => {
-    const d = new Date();
-    d.setDate(d.getDate() + 7);
-    d.setHours(23, 59, 0, 0);
     setAssignmentModalMode("create");
     setAssignmentEditId(null);
     setFormTitle("");
-    setFormDueLocal(toDatetimeLocalValue(d.toISOString()));
+    setFormDueLocal("");
     setFormEventKind("assignment");
     setFormError(null);
     setAssignmentModalOpen(true);
