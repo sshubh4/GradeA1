@@ -71,25 +71,24 @@ function table_exists(mysqli $conn, $name) {
 }
 
 function ensure_grades_table(mysqli $conn) {
-    if (table_exists($conn, 'deadline_grades')) {
-        return true;
-    }
-    $sql = 'CREATE TABLE IF NOT EXISTS deadline_grades (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        instructor_user_id INT NOT NULL,
-        student_user_id INT NOT NULL,
-        deadline_id INT NOT NULL,
-        grade INT NULL,
-        max_grade INT NULL DEFAULT 100,
-        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        UNIQUE KEY uq_student_deadline (student_user_id, deadline_id),
-        INDEX idx_deadline_id (deadline_id),
-        CONSTRAINT fk_dg_instructor FOREIGN KEY (instructor_user_id) REFERENCES users(id) ON DELETE CASCADE,
-        CONSTRAINT fk_dg_student FOREIGN KEY (student_user_id) REFERENCES users(id) ON DELETE CASCADE,
-        CONSTRAINT fk_dg_deadline FOREIGN KEY (deadline_id) REFERENCES deadlines(id) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
-    if (!$conn->query($sql)) {
-        return false;
+    if (!table_exists($conn, 'deadline_grades')) {
+        $sql = 'CREATE TABLE IF NOT EXISTS deadline_grades (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            instructor_user_id INT NOT NULL,
+            student_user_id INT NOT NULL,
+            deadline_id INT NOT NULL,
+            grade INT NULL,
+            max_grade INT NULL DEFAULT 100,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            UNIQUE KEY uq_student_deadline (student_user_id, deadline_id),
+            INDEX idx_deadline_id (deadline_id),
+            CONSTRAINT fk_dg_instructor FOREIGN KEY (instructor_user_id) REFERENCES users(id) ON DELETE CASCADE,
+            CONSTRAINT fk_dg_student FOREIGN KEY (student_user_id) REFERENCES users(id) ON DELETE CASCADE,
+            CONSTRAINT fk_dg_deadline FOREIGN KEY (deadline_id) REFERENCES deadlines(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+        if (!$conn->query($sql)) {
+            return false;
+        }
     }
     // Idempotent migration to add max_grade if it doesn't exist
     $alter = $conn->query("SHOW COLUMNS FROM deadline_grades LIKE 'max_grade'");
