@@ -12,8 +12,6 @@ import CourseLayout from './pages/CourseLayout'
 import { CourseAssignmentsOutlet } from './pages/CourseHomePage'
 import ForumPage from './pages/ForumPage'
 import StudentGradesPage from './pages/StudentGradesPage'
-import CourseHomePage from './pages/CourseHomePage'
-import ForumPage from './pages/ForumPage'
 import ClasslistSettingsPage from './pages/ClasslistSettingsPage'
 import CourseSettings from './pages/CourseSettings'
 import DeadlineSubmissionPage from './pages/DeadlineSubmissionPage'
@@ -37,8 +35,6 @@ function App() {
           <Route index element={<CourseAssignmentsOutlet />} />
           <Route path="grades" element={<StudentGradesPage />} />
         </Route>
-        <Route path="/course/:courseSlug" element={<CourseHomePage />} />
-        <Route path="/course/:courseSlug/forum" element={<ForumPage />} />
         <Route
           path="/course/:courseSlug/assignment/:deadlineId"
           element={<InstructorAssignmentSubmissionsPage />}
