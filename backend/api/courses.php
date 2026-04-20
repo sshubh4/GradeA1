@@ -144,6 +144,11 @@ function fetch_instructor_settings_overlay(mysqli $conn, $student_user_id, $cour
 $user_id = (int) $user['id'];
 $is_instructor = courses_user_is_instructor($user);
 
+function courses_normalize_course_code_key($code)
+{
+    return strtolower(preg_replace('/\s+/', '', trim((string) $code)));
+}
+
 $has_next_class = courses_table_has_column($conn, 'next_class');
 $has_schedule_days = courses_table_has_column($conn, 'schedule_days');
 $has_schedule_start = courses_table_has_column($conn, 'schedule_start');
@@ -191,9 +196,13 @@ while ($row = $result->fetch_assoc()) {
     $next = $has_next_class ? ($row['next_class'] ?? '') : '';
     $start_raw = $row['schedule_start'] ?? null;
     if ($start_raw !== null && $start_raw !== '') {
-        if (strpos((string) $start_raw, ':') !== false) {
-            $p = explode(':', (string) $start_raw);
+        $s = trim((string) $start_raw);
+        // Only normalize bare 24h "H:MM" or "HH:MM"; keep "9:30 AM" style intact for display.
+        if (preg_match('/^\d{1,2}:\d{2}$/', $s)) {
+            $p = explode(':', $s);
             $start_raw = sprintf('%02d:%02d', (int) $p[0], isset($p[1]) ? (int) $p[1] : 0);
+        } else {
+            $start_raw = $s;
         }
     }
     if ($has_schedule && !empty($row['schedule_days']) && !empty($start_raw)) {
@@ -250,5 +259,23 @@ while ($row = $result->fetch_assoc()) {
 
 $stmt->close();
 $conn->close();
+
+if (!$is_instructor && count($courses) > 0) {
+    $seen = [];
+    $deduped = [];
+    foreach ($courses as $c) {
+        $key = courses_normalize_course_code_key($c['code'] ?? '');
+        if ($key === '') {
+            $deduped[] = $c;
+            continue;
+        }
+        if (isset($seen[$key])) {
+            continue;
+        }
+        $seen[$key] = true;
+        $deduped[] = $c;
+    }
+    $courses = $deduped;
+}
 
 send_json_response(['success' => true, 'courses' => $courses], 200);

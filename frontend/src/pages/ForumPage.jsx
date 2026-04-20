@@ -34,6 +34,7 @@ const formatDate = (iso) => {
 }
 
 const localStorageKey = (courseId) => `forum_posts_course_${courseId}`
+const containsBlockedMarkup = (text) => /[<>]/.test(text) || /<\s*script/i.test(text)
 
 export default function ForumPage() {
   const { courseSlug } = useParams()
@@ -165,6 +166,10 @@ export default function ForumPage() {
     }
     if (body.length > 5000) {
       setFormError('Post content must be 5000 characters or fewer.')
+      return
+    }
+    if (containsBlockedMarkup(title) || containsBlockedMarkup(body)) {
+      setFormError('HTML tags and script content are not allowed in forum posts.')
       return
     }
 

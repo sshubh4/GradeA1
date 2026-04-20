@@ -136,6 +136,10 @@ if ($method === 'POST') {
         $conn->close();
         send_json_response(['success' => false, 'message' => 'Post content must be 5000 characters or fewer'], 422);
     }
+    if (preg_match('/[<>]/', $title) || preg_match('/<\s*script/i', $title) || preg_match('/[<>]/', $body) || preg_match('/<\s*script/i', $body)) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'HTML tags and script content are not allowed in forum posts'], 422);
+    }
 
     $row = forum_fetch_user_course_row($conn, $userId, $courseId);
     if ($row === null) {

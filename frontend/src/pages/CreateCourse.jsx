@@ -25,6 +25,14 @@ const MINUTES = ['00', '15', '30', '45']
 const PERIODS = ['AM', 'PM']
 
 const formatTime12 = (hour, minute, period) => `${hour}:${minute} ${period}`
+const toMinutes12 = (hour, minute, period) => {
+  let h = Number(hour)
+  const m = Number(minute)
+  const p = String(period).toUpperCase()
+  if (h === 12) h = 0
+  if (p === 'PM') h += 12
+  return (h * 60) + m
+}
 
 // Validation: Course Code - alphanumeric and spaces
 const isValidCourseCode = (val) => /^[A-Za-z0-9 ]*$/.test(val)
@@ -66,6 +74,8 @@ export default function CreateCourse() {
   const [scheduleEndHour, setScheduleEndHour] = useState(11)
   const [scheduleEndMinute, setScheduleEndMinute] = useState('00')
   const [scheduleEndPeriod, setScheduleEndPeriod] = useState('AM')
+  const [courseStartDate, setCourseStartDate] = useState('')
+  const [courseEndDate, setCourseEndDate] = useState('')
   const [submitError, setSubmitError] = useState(null)
   const [courseNameError, setCourseNameError] = useState(null)
   const [courseCodeError, setCourseCodeError] = useState(null)
@@ -120,6 +130,8 @@ export default function CreateCourse() {
         if (draft.scheduleEndHour !== undefined) setScheduleEndHour(draft.scheduleEndHour)
         if (draft.scheduleEndMinute !== undefined) setScheduleEndMinute(draft.scheduleEndMinute)
         if (draft.scheduleEndPeriod !== undefined) setScheduleEndPeriod(draft.scheduleEndPeriod)
+        if (draft.courseStartDate !== undefined) setCourseStartDate(draft.courseStartDate)
+        if (draft.courseEndDate !== undefined) setCourseEndDate(draft.courseEndDate)
       }
     } catch (_) {}
   }, [])
@@ -180,6 +192,18 @@ export default function CreateCourse() {
       setSubmitError('Please select at least one day for the weekly class schedule.')
       return
     }
+    if (toMinutes12(scheduleEndHour, scheduleEndMinute, scheduleEndPeriod) <= toMinutes12(scheduleStartHour, scheduleStartMinute, scheduleStartPeriod)) {
+      setSubmitError('Class end time must be after start time.')
+      return
+    }
+    if (!courseStartDate || !courseEndDate) {
+      setSubmitError('Course start date and end date are required.')
+      return
+    }
+    if (courseEndDate < courseStartDate) {
+      setSubmitError('Course end date cannot be before the start date.')
+      return
+    }
     setSubmitError(null)
     setIsSubmitting(true)
     const base = getApiBase()
@@ -197,7 +221,9 @@ export default function CreateCourse() {
           course_description: description,
           schedule_days: scheduleDays,
           schedule_start: scheduleStart,
-          schedule_end: scheduleEnd
+          schedule_end: scheduleEnd,
+          course_start_date: courseStartDate,
+          course_end_date: courseEndDate
         })
       })
       const data = await res.json().catch(() => ({}))
@@ -234,7 +260,9 @@ export default function CreateCourse() {
         scheduleStartPeriod,
         scheduleEndHour,
         scheduleEndMinute,
-        scheduleEndPeriod
+        scheduleEndPeriod,
+        courseStartDate,
+        courseEndDate
       }))
     } catch (_) {}
   }
@@ -387,6 +415,37 @@ export default function CreateCourse() {
                   <p className="create-course-char-count" aria-live="polite">
                     {descLength} / 1000 characters
                   </p>
+                </div>
+
+                <div className="create-course-field-row">
+                  <div className="create-course-field">
+                    <label htmlFor="course-start-date" className="create-course-label">
+                      Course start date <span className="create-course-required">*</span>
+                    </label>
+                    <input
+                      id="course-start-date"
+                      type="date"
+                      className="create-course-input"
+                      value={courseStartDate}
+                      onChange={(e) => setCourseStartDate(e.target.value)}
+                      required
+                    />
+                    <p className="create-course-field-subtext">First day of the term (used on the dashboard)</p>
+                  </div>
+                  <div className="create-course-field">
+                    <label htmlFor="course-end-date" className="create-course-label">
+                      Course end date <span className="create-course-required">*</span>
+                    </label>
+                    <input
+                      id="course-end-date"
+                      type="date"
+                      className="create-course-input"
+                      value={courseEndDate}
+                      onChange={(e) => setCourseEndDate(e.target.value)}
+                      required
+                    />
+                    <p className="create-course-field-subtext">Last day of the term</p>
+                  </div>
                 </div>
 
                 <div className="create-course-field create-course-schedule-section">
