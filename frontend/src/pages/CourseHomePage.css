@@ -36,6 +36,13 @@
   color: #0d9488;
 }
 
+.course-home-info {
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #bedbff;
+}
+
 .course-home-text-btn {
   background: none;
   border: none;
