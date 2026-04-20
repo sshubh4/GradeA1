@@ -9,7 +9,7 @@ import OnboardingSetup from './pages/OnboardingSetup'
 import StudentScheduleUpload from './pages/StudentScheduleUpload'
 import MyPerformance from './pages/MyPerformance'
 import CourseHomePage from './pages/CourseHomePage'
-import StudentGradesPage from './pages/StudentGradesPage'
+import ForumPage from './pages/ForumPage'
 import ClasslistSettingsPage from './pages/ClasslistSettingsPage'
 import CourseSettings from './pages/CourseSettings'
 import DeadlineSubmissionPage from './pages/DeadlineSubmissionPage'
@@ -27,7 +27,7 @@ function App() {
         <Route path="/homepage" element={<HomePage />} />
         <Route path="/submit-deadline/:deadlineId" element={<DeadlineSubmissionPage />} />
         <Route path="/course/:courseSlug" element={<CourseHomePage />} />
-        <Route path="/course/:courseSlug/grades" element={<StudentGradesPage />} />
+        <Route path="/course/:courseSlug/forum" element={<ForumPage />} />
         <Route
           path="/course/:courseSlug/assignment/:deadlineId"
           element={<InstructorAssignmentSubmissionsPage />}
