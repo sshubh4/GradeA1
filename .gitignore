@@ -31,6 +31,10 @@ vendor/
 backend/uploads/submissions/*
 !backend/uploads/submissions/.gitkeep
 
+# Instructor assignment attachments (keep directory via .gitkeep)
+backend/uploads/assignment_attachments/*
+!backend/uploads/assignment_attachments/.gitkeep
+
 # Local DB password (Aptitude/Cattle) – do not commit
 backend/config.local.php
 

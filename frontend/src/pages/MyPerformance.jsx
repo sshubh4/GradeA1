@@ -197,7 +197,7 @@ export default function MyPerformance() {
         }
       })
       .catch(() => {
-        if (!navigated) navigate('/login')
+        /* Do not send to login on network failure — only 401 above means session ended */
       })
       .finally(() => {
         if (!navigated) setAuthChecked(true)

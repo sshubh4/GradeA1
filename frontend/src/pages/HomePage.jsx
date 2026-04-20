@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom'
 import AppNav from '../components/AppNav'
 import WeeklyStressForecast from '../components/WeeklyStressForecast'
 import InstructorTeachingSchedule from '../components/InstructorTeachingSchedule'
-import InstructorCourseScheduleUpload from '../components/InstructorCourseScheduleUpload'
 import DailyInsight from '../components/DailyInsight'
 import { isInstructor } from '../utils/userRole'
 import gearIcon from '../assets/gear.svg'
@@ -191,17 +190,7 @@ export default function HomePage() {
             <WeeklyStressForecast deadlines={deadlines} />
           )}
           {!loading && isInstructor(userRole, userEmail) && (
-            <>
-              <InstructorCourseScheduleUpload
-                courses={courses}
-                onScheduleUpdated={(updated) => {
-                  setCourses((prev) =>
-                    prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c))
-                  )
-                }}
-              />
-              <InstructorTeachingSchedule courses={courses} />
-            </>
+            <InstructorTeachingSchedule courses={courses} />
           )}
 
           <div className="section-header">

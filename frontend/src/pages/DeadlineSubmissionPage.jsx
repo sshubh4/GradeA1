@@ -84,6 +84,7 @@ export default function DeadlineSubmissionPage() {
   const [error, setError] = useState(null)
   const [deadline, setDeadline] = useState(null)
   const [submission, setSubmission] = useState(null)
+  const [attachments, setAttachments] = useState([])
   const [selectedFile, setSelectedFile] = useState(null)
   const [comment, setComment] = useState('')
   const [uploading, setUploading] = useState(false)
@@ -141,6 +142,7 @@ export default function DeadlineSubmissionPage() {
           const sub = data.submission || null
           setSubmission(sub)
           setComment(typeof sub?.comment === 'string' ? sub.comment : '')
+          setAttachments(Array.isArray(data.attachments) ? data.attachments : [])
         } else {
           setError(data.message || 'Could not load assignment.')
         }
@@ -288,6 +290,11 @@ export default function DeadlineSubmissionPage() {
                       <CalendarGlyph />
                       Due {formatDueDate(deadline.due_date)}
                     </span>
+                    {typeof deadline.points === 'number' && (
+                      <span className="deadline-submit-pill deadline-submit-pill--points">
+                        {deadline.points} pts
+                      </span>
+                    )}
                   </div>
                   {deadline.due_passed && (
                     <p className="deadline-submit-closed">The due date has passed; new submissions are closed.</p>
@@ -298,6 +305,62 @@ export default function DeadlineSubmissionPage() {
                     </p>
                   )}
                 </div>
+
+                {(deadline.description ||
+                  deadline.submission_params ||
+                  deadline.grading_criteria ||
+                  attachments.length > 0) && (
+                  <div className="deadline-submit-details">
+                    {deadline.description && (
+                      <section className="deadline-submit-details-section">
+                        <h4 className="deadline-submit-details-title">Description</h4>
+                        <p className="deadline-submit-details-body">{deadline.description}</p>
+                      </section>
+                    )}
+                    {deadline.submission_params && (
+                      <section className="deadline-submit-details-section">
+                        <h4 className="deadline-submit-details-title">Submission parameters</h4>
+                        <p className="deadline-submit-details-body">{deadline.submission_params}</p>
+                      </section>
+                    )}
+                    {deadline.grading_criteria && (
+                      <section className="deadline-submit-details-section">
+                        <h4 className="deadline-submit-details-title">Grading criteria</h4>
+                        <p className="deadline-submit-details-body">{deadline.grading_criteria}</p>
+                      </section>
+                    )}
+                    {attachments.length > 0 && (
+                      <section className="deadline-submit-details-section">
+                        <h4 className="deadline-submit-details-title">
+                          Attachments from your instructor
+                        </h4>
+                        <ul className="deadline-submit-attachments">
+                          {attachments.map((a) => (
+                            <li key={a.id} className="deadline-submit-attachment">
+                              <div className="deadline-submit-attachment-main">
+                                <span className="deadline-submit-attachment-name">
+                                  {a.original_filename}
+                                </span>
+                                <span className="deadline-submit-attachment-meta">
+                                  {formatBytes(a.file_size)}
+                                  {a.mime_type ? ` · ${a.mime_type}` : ''}
+                                </span>
+                              </div>
+                              <a
+                                className="deadline-submit-attachment-link"
+                                href={`${getApiBase()}/assignment_attachments.php?download=${encodeURIComponent(a.id)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                Download
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    )}
+                  </div>
+                )}
 
                 {submission && (
                   <div className="deadline-submit-status" role="region" aria-label="Current submission">

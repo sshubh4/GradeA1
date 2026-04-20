@@ -132,11 +132,23 @@ if (ds_user_is_instructor($user)) {
 /**
  * @return array|null
  */
+function ds_column_exists(mysqli $conn, $col) {
+    $safe = $conn->real_escape_string($col);
+    $r = $conn->query("SHOW COLUMNS FROM deadlines LIKE '$safe'");
+    return $r && $r->num_rows > 0;
+}
+
 function ds_fetch_deadline_by_id(mysqli $conn, $deadline_id, $has_event_kind) {
-    $cols = $has_event_kind
-        ? 'id, user_id, title, course_code, due_date, event_kind'
-        : 'id, user_id, title, course_code, due_date';
-    $sql = "SELECT $cols FROM deadlines WHERE id = ? LIMIT 1";
+    $cols = ['id', 'user_id', 'title', 'course_code', 'due_date'];
+    if ($has_event_kind) {
+        $cols[] = 'event_kind';
+    }
+    foreach (['description', 'points', 'submission_params', 'grading_criteria'] as $c) {
+        if (ds_column_exists($conn, $c)) {
+            $cols[] = $c;
+        }
+    }
+    $sql = 'SELECT ' . implode(', ', $cols) . ' FROM deadlines WHERE id = ? LIMIT 1';
     $st = $conn->prepare($sql);
     if ($st === false) {
         return null;
@@ -288,19 +300,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
     $dt = new DateTime($deadline['due_date']);
 
+    $attachments = [];
+    if (ds_table_exists($conn, 'deadline_attachments')) {
+        $a = $conn->prepare(
+            'SELECT id, original_filename, mime_type, file_size, created_at
+             FROM deadline_attachments WHERE deadline_id = ? ORDER BY id ASC'
+        );
+        if ($a) {
+            $a->bind_param('i', $deadline_id);
+            $a->execute();
+            $ar = $a->get_result();
+            while ($arow = $ar->fetch_assoc()) {
+                $attachments[] = [
+                    'id' => (int) $arow['id'],
+                    'original_filename' => $arow['original_filename'],
+                    'mime_type' => $arow['mime_type'],
+                    'file_size' => (int) $arow['file_size'],
+                    'created_at' => $arow['created_at'],
+                ];
+            }
+            $a->close();
+        }
+    }
+
     $conn->close();
+
+    $deadline_payload = [
+        'id' => (int) $deadline['id'],
+        'title' => $deadline['title'],
+        'course_code' => $deadline['course_code'],
+        'due_date' => $dt->format('c'),
+        'due_passed' => $due_passed,
+        'is_exam' => $is_exam,
+    ];
+    foreach (['description', 'submission_params', 'grading_criteria'] as $c) {
+        if (array_key_exists($c, $deadline)) {
+            $deadline_payload[$c] = $deadline[$c] !== null ? (string) $deadline[$c] : '';
+        }
+    }
+    if (array_key_exists('points', $deadline)) {
+        $deadline_payload['points'] = $deadline['points'] !== null ? (int) $deadline['points'] : null;
+    }
 
     send_json_response([
         'success' => true,
-        'deadline' => [
-            'id' => (int) $deadline['id'],
-            'title' => $deadline['title'],
-            'course_code' => $deadline['course_code'],
-            'due_date' => $dt->format('c'),
-            'due_passed' => $due_passed,
-            'is_exam' => $is_exam,
-        ],
+        'deadline' => $deadline_payload,
         'submission' => $submission,
+        'attachments' => $attachments,
     ], 200);
 }
 

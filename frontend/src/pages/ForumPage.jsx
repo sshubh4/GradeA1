@@ -3,6 +3,18 @@ import { useNavigate, useParams } from 'react-router-dom'
 import AppNav from '../components/AppNav'
 import './ForumPage.css'
 
+const BackArrow = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <path
+      d="M15 18l-6-6 6-6"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
 const getApiBase = () => {
   const host = window.location.hostname
   if (host.includes('aptitude.cse.buffalo.edu') || host.includes('cattle.cse.buffalo.edu')) {
@@ -120,7 +132,7 @@ export default function ForumPage() {
         return
       }
 
-      if ([404, 405].includes(postsRes.status)) {
+      if ([404, 405, 503].includes(postsRes.status)) {
         setFallbackLocalMode(true)
         const localRaw = window.localStorage.getItem(localStorageKey(matched.id))
         const localPosts = localRaw ? JSON.parse(localRaw) : []
@@ -133,7 +145,12 @@ export default function ForumPage() {
 
     load()
       .catch((err) => {
-        if (err?.name !== 'AbortError') setError(err?.message || 'Failed to load forum data.')
+        if (err?.name === 'AbortError') return
+        const msg =
+          err?.message === 'Failed to fetch'
+            ? 'Cannot reach the PHP API (e.g. start the backend on port 8000). Check the browser Network tab.'
+            : err?.message || 'Failed to load forum data.'
+        setError(msg)
       })
       .finally(() => {
         if (!ac.signal.aborted) setLoading(false)
@@ -251,111 +268,123 @@ export default function ForumPage() {
     }
   }
 
+  const backToCourse = () => {
+    navigate(`/course/${encodeURIComponent(normalizedSlug)}`)
+  }
+
   if (!validSlug) {
     return (
-      <div className='forum-page-root'>
-        <AppNav userEmail={userEmail} activePage='homepage' />
-        <div className='forum-page-container'>
-          <p className='forum-page-error'>Invalid course link.</p>
+      <div className="forum-page-root">
+        <AppNav />
+        <div className="forum-page-surface">
+          <div className="forum-page-container">
+            <p className="forum-page-error">Invalid course link.</p>
+          </div>
         </div>
       </div>
     )
   }
 
   return (
-    <div className='forum-page-root'>
-      <AppNav
-        userEmail={userEmail}
-        activePage='homepage'
-        brandMobileLabel={course?.code || 'Forum'}
-      />
-      <main className='forum-page-container'>
-        <button
-          type='button'
-          className='forum-page-back'
-          onClick={() => navigate(`/course/${normalizedSlug}`)}
-        >
-          Back to Course
-        </button>
-        {loading && <p className='forum-page-loading'>Loading forum…</p>}
-        {!loading && error && <p className='forum-page-error'>{error}</p>}
-        {!loading && !error && course && (
-          <>
-            <section className='forum-page-header'>
-              <h1>{course.code}: Discussion Forum</h1>
-              <p>Ask questions, share updates, and collaborate with your class.</p>
+    <div className="forum-page-root">
+      <AppNav userEmail={userEmail || undefined} />
+      <section className="forum-hero" aria-labelledby="forum-title">
+        <div className="forum-hero-inner">
+          <button type="button" className="forum-hero-back" onClick={backToCourse}>
+            <BackArrow />
+            Back to course
+          </button>
+          <h1 id="forum-title" className="forum-hero-title">
+            Discussion Forum
+          </h1>
+          {course && (
+            <p className="forum-hero-sub">
+              {course.code}: {course.title}
+            </p>
+          )}
+          <p className="forum-hero-desc">
+            Ask questions, share updates, and collaborate with your class.
+          </p>
+        </div>
+      </section>
+      <div className="forum-page-surface">
+        <main className="forum-page-container">
+          {loading && <p className="forum-page-loading">Loading forum…</p>}
+          {!loading && error && <p className="forum-page-error">{error}</p>}
+          {!loading && !error && course && (
+            <>
               {fallbackLocalMode && (
-                <p className='forum-page-local-note'>
+                <p className="forum-page-local-note forum-page-local-banner">
                   Running in local mode: posts are saved in this browser until the forum API is available.
                 </p>
               )}
-            </section>
 
-            <section className='forum-page-create'>
-              <h2>Create Post</h2>
-              <form onSubmit={handleCreatePost} className='forum-page-form'>
-                <label className='forum-page-field'>
-                  <span>Title</span>
-                  <input
-                    type='text'
-                    value={postTitle}
-                    onChange={(e) => setPostTitle(e.target.value)}
-                    placeholder='Enter a clear discussion title'
-                    maxLength={120}
-                    required
-                  />
-                </label>
-                <label className='forum-page-field'>
-                  <span>Post</span>
-                  <textarea
-                    value={postBody}
-                    onChange={(e) => setPostBody(e.target.value)}
-                    placeholder='Describe your question or update...'
-                    rows={6}
-                    maxLength={5000}
-                    required
-                  />
-                </label>
-                {formError && (
-                  <p className='forum-page-form-error' role='alert'>
-                    {formError}
-                  </p>
-                )}
-                {formSuccess && (
-                  <p className='forum-page-form-success' role='status'>
-                    {formSuccess}
-                  </p>
-                )}
-                <button type='submit' className='forum-page-submit' disabled={saving}>
-                  {saving ? 'Posting…' : 'Create Post'}
-                </button>
-              </form>
-            </section>
+              <section className="forum-page-create">
+                <h2>Create Post</h2>
+                <form onSubmit={handleCreatePost} className="forum-page-form">
+                  <label className="forum-page-field">
+                    <span>Title</span>
+                    <input
+                      type="text"
+                      value={postTitle}
+                      onChange={(e) => setPostTitle(e.target.value)}
+                      placeholder="Enter a clear discussion title"
+                      maxLength={120}
+                      required
+                    />
+                  </label>
+                  <label className="forum-page-field">
+                    <span>Post</span>
+                    <textarea
+                      value={postBody}
+                      onChange={(e) => setPostBody(e.target.value)}
+                      placeholder="Describe your question or update..."
+                      rows={6}
+                      maxLength={5000}
+                      required
+                    />
+                  </label>
+                  {formError && (
+                    <p className="forum-page-form-error" role="alert">
+                      {formError}
+                    </p>
+                  )}
+                  {formSuccess && (
+                    <p className="forum-page-form-success" role="status">
+                      {formSuccess}
+                    </p>
+                  )}
+                  <button type="submit" className="forum-page-submit" disabled={saving}>
+                    {saving ? 'Posting…' : 'Create Post'}
+                  </button>
+                </form>
+              </section>
 
-            <section className='forum-page-list'>
-              <h2>Posts</h2>
-              {posts.length === 0 ? (
-                <p className='forum-page-empty'>No posts yet. Be the first to start a discussion.</p>
-              ) : (
-                <ul>
-                  {posts.map((post) => (
-                    <li key={post.id} className='forum-page-post-card'>
-                      <div className='forum-page-post-head'>
-                        <h3>{post.title}</h3>
-                        {post.local_only && <span className='forum-page-local-badge'>Local only</span>}
-                      </div>
-                      <p className='forum-page-post-body'>{post.body}</p>
-                      <p className='forum-page-post-meta'>
-                        By {post.author_name || 'Unknown'} • {formatDate(post.created_at)}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </>
-        )}
-      </main>
+              <section className="forum-page-list">
+                <h2>Posts</h2>
+                {posts.length === 0 ? (
+                  <p className="forum-page-empty">No posts yet. Be the first to start a discussion.</p>
+                ) : (
+                  <ul>
+                    {posts.map((post) => (
+                      <li key={post.id} className="forum-page-post-card">
+                        <div className="forum-page-post-head">
+                          <h3>{post.title}</h3>
+                          {post.local_only && <span className="forum-page-local-badge">Local only</span>}
+                        </div>
+                        <p className="forum-page-post-body">{post.body}</p>
+                        <p className="forum-page-post-meta">
+                          By {post.author_name || 'Unknown'} • {formatDate(post.created_at)}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </>
+          )}
+        </main>
+      </div>
     </div>
   )
 }
