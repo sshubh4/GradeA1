@@ -273,3 +273,67 @@
   border-radius: 4px;
   font-weight: 600;
 }
+
+.forum-page-replies {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.forum-page-replies-title {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f2c59;
+}
+
+.forum-page-reply-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.forum-page-reply-item {
+  border: 1px solid #e8ecf1;
+  border-radius: 8px;
+  background: #fff;
+  padding: 10px 12px;
+}
+
+.forum-page-reply-body {
+  margin: 0 0 6px;
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #101828;
+}
+
+.forum-page-reply-meta {
+  margin: 0;
+  color: #6a7282;
+  font-size: 12px;
+}
+
+.forum-page-reply-empty {
+  margin: 0 0 12px;
+  color: #6a7282;
+  font-size: 14px;
+}
+
+.forum-page-reply-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.forum-page-reply-form .forum-page-field textarea {
+  min-height: 90px;
+}
+
+.forum-page-reply-submit {
+  padding: 8px 14px;
+  font-size: 14px;
+}

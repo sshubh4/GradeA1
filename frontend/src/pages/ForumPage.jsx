@@ -46,6 +46,20 @@ const formatDate = (iso) => {
 }
 
 const localStorageKey = (courseId) => `forum_posts_course_${courseId}`
+const localRepliesStorageKey = (courseId) => `forum_replies_course_${courseId}`
+
+const normalizeReply = (reply) => ({
+  id: reply?.id ?? `reply-${Date.now()}-${Math.random()}`,
+  body: String(reply?.body || ''),
+  author_name: String(reply?.author_name || 'Unknown'),
+  created_at: reply?.created_at || new Date().toISOString(),
+  local_only: Boolean(reply?.local_only)
+})
+
+const normalizePost = (post) => ({
+  ...post,
+  replies: Array.isArray(post?.replies) ? post.replies.map(normalizeReply) : []
+})
 
 export default function ForumPage() {
   const { courseSlug } = useParams()
@@ -61,6 +75,10 @@ export default function ForumPage() {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState(null)
   const [formSuccess, setFormSuccess] = useState(null)
+  const [replyDrafts, setReplyDrafts] = useState({})
+  const [replyErrors, setReplyErrors] = useState({})
+  const [replySuccess, setReplySuccess] = useState({})
+  const [localRepliesByPost, setLocalRepliesByPost] = useState({})
   const [fallbackLocalMode, setFallbackLocalMode] = useState(false)
 
   const normalizedSlug = String(courseSlug || '').trim()
@@ -128,7 +146,10 @@ export default function ForumPage() {
 
       if (postsRes.ok) {
         const data = await postsRes.json().catch(() => ({}))
-        setPosts(Array.isArray(data.posts) ? data.posts : [])
+        setPosts(Array.isArray(data.posts) ? data.posts.map(normalizePost) : [])
+        const localRepliesRaw = window.localStorage.getItem(localRepliesStorageKey(matched.id))
+        const localReplies = localRepliesRaw ? JSON.parse(localRepliesRaw) : {}
+        setLocalRepliesByPost(localReplies && typeof localReplies === 'object' ? localReplies : {})
         return
       }
 
@@ -136,7 +157,8 @@ export default function ForumPage() {
         setFallbackLocalMode(true)
         const localRaw = window.localStorage.getItem(localStorageKey(matched.id))
         const localPosts = localRaw ? JSON.parse(localRaw) : []
-        setPosts(Array.isArray(localPosts) ? localPosts : [])
+        setPosts(Array.isArray(localPosts) ? localPosts.map(normalizePost) : [])
+        setLocalRepliesByPost({})
         return
       }
 
@@ -161,6 +183,72 @@ export default function ForumPage() {
 
   const persistLocalPosts = (courseId, nextPosts) => {
     window.localStorage.setItem(localStorageKey(courseId), JSON.stringify(nextPosts))
+  }
+
+  const persistLocalReplies = (courseId, nextRepliesByPost) => {
+    window.localStorage.setItem(localRepliesStorageKey(courseId), JSON.stringify(nextRepliesByPost))
+  }
+
+  const getRepliesForPost = (post) => {
+    if (post.local_only || fallbackLocalMode) return Array.isArray(post.replies) ? post.replies : []
+    const localReplies = localRepliesByPost[String(post.id)] || []
+    return localReplies
+  }
+
+  const handleReplyChange = (postId, value) => {
+    setReplyDrafts((prev) => ({ ...prev, [postId]: value }))
+    setReplyErrors((prev) => ({ ...prev, [postId]: null }))
+    setReplySuccess((prev) => ({ ...prev, [postId]: null }))
+  }
+
+  const handleCreateReply = (post, e) => {
+    e.preventDefault()
+    if (!course?.id) return
+
+    const draft = String(replyDrafts[post.id] || '').trim()
+    if (draft.length < 2) {
+      setReplyErrors((prev) => ({ ...prev, [post.id]: 'Reply must be at least 2 characters.' }))
+      return
+    }
+    if (draft.length > 2000) {
+      setReplyErrors((prev) => ({ ...prev, [post.id]: 'Reply must be 2000 characters or fewer.' }))
+      return
+    }
+
+    const newReply = {
+      id: `local-reply-${Date.now()}`,
+      body: draft,
+      author_name: authorLabel,
+      created_at: new Date().toISOString(),
+      local_only: true
+    }
+
+    if (post.local_only || fallbackLocalMode) {
+      setPosts((prev) => {
+        const nextPosts = prev.map((p) =>
+          p.id === post.id ? { ...p, replies: [newReply, ...(Array.isArray(p.replies) ? p.replies : [])] } : p
+        )
+        persistLocalPosts(course.id, nextPosts)
+        return nextPosts
+      })
+    } else {
+      setLocalRepliesByPost((prev) => {
+        const key = String(post.id)
+        const nextReplies = {
+          ...prev,
+          [key]: [newReply, ...(Array.isArray(prev[key]) ? prev[key] : [])]
+        }
+        persistLocalReplies(course.id, nextReplies)
+        return nextReplies
+      })
+    }
+
+    setReplyDrafts((prev) => ({ ...prev, [post.id]: '' }))
+    setReplyErrors((prev) => ({ ...prev, [post.id]: null }))
+    setReplySuccess((prev) => ({
+      ...prev,
+      [post.id]: 'Reply saved locally.'
+    }))
   }
 
   const handleCreatePost = async (e) => {
@@ -214,9 +302,10 @@ export default function ForumPage() {
           title,
           body,
           author_name: authorLabel,
-          created_at: new Date().toISOString()
+          created_at: new Date().toISOString(),
+          replies: []
         }
-        setPosts((prev) => [newPost, ...prev])
+        setPosts((prev) => [normalizePost(newPost), ...prev])
         setPostTitle('')
         setPostBody('')
         setFormSuccess('Post created successfully.')
@@ -231,6 +320,7 @@ export default function ForumPage() {
           body,
           author_name: authorLabel,
           created_at: new Date().toISOString(),
+          replies: [],
           local_only: true
         }
         setPosts((prev) => {
@@ -252,6 +342,7 @@ export default function ForumPage() {
         body,
         author_name: authorLabel,
         created_at: new Date().toISOString(),
+        replies: [],
         local_only: true
       }
       setPosts((prev) => {
@@ -376,6 +467,54 @@ export default function ForumPage() {
                         <p className="forum-page-post-meta">
                           By {post.author_name || 'Unknown'} • {formatDate(post.created_at)}
                         </p>
+                        <div className="forum-page-replies">
+                          <p className="forum-page-replies-title">
+                            Replies ({getRepliesForPost(post).length})
+                          </p>
+                          {getRepliesForPost(post).length > 0 ? (
+                            <ul className="forum-page-reply-list">
+                              {getRepliesForPost(post).map((reply) => (
+                                <li key={reply.id} className="forum-page-reply-item">
+                                  <p className="forum-page-reply-body">{reply.body}</p>
+                                  <p className="forum-page-reply-meta">
+                                    By {reply.author_name || 'Unknown'} • {formatDate(reply.created_at)}
+                                  </p>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="forum-page-reply-empty">No replies yet.</p>
+                          )}
+                          <form
+                            className="forum-page-reply-form"
+                            onSubmit={(e) => handleCreateReply(post, e)}
+                          >
+                            <label className="forum-page-field">
+                              <span>Write a reply</span>
+                              <textarea
+                                value={replyDrafts[post.id] || ''}
+                                onChange={(e) => handleReplyChange(post.id, e.target.value)}
+                                placeholder="Add a helpful response..."
+                                rows={3}
+                                maxLength={2000}
+                                required
+                              />
+                            </label>
+                            {replyErrors[post.id] && (
+                              <p className="forum-page-form-error" role="alert">
+                                {replyErrors[post.id]}
+                              </p>
+                            )}
+                            {replySuccess[post.id] && (
+                              <p className="forum-page-form-success" role="status">
+                                {replySuccess[post.id]}
+                              </p>
+                            )}
+                            <button type="submit" className="forum-page-submit forum-page-reply-submit">
+                              Reply
+                            </button>
+                          </form>
+                        </div>
                       </li>
                     ))}
                   </ul>
