@@ -109,6 +109,8 @@ export default function CourseLayout() {
   const [error, setError] = useState(null);
   const [syllabusDownloading, setSyllabusDownloading] = useState(false);
   const [syllabusDownloadError, setSyllabusDownloadError] = useState(null);
+  const [syllabusAvailable, setSyllabusAvailable] = useState(null);
+  const [syllabusStatusLoading, setSyllabusStatusLoading] = useState(false);
   const [syllabusUploading, setSyllabusUploading] = useState(false);
   const [syllabusUploadError, setSyllabusUploadError] = useState(null);
   const [syllabusUploadSuccess, setSyllabusUploadSuccess] = useState(null);
@@ -358,12 +360,61 @@ export default function CourseLayout() {
       setSyllabusUploadSuccess(
         data.message || "Syllabus uploaded successfully.",
       );
+      setSyllabusAvailable(true);
     } catch (err) {
       setSyllabusUploadError(err?.message || "Upload failed.");
     } finally {
       setSyllabusUploading(false);
     }
   };
+
+  const refreshSyllabusAvailability = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!course?.id || instructorView) return;
+      if (!silent) {
+        setSyllabusStatusLoading(true);
+      }
+      try {
+        const base = getApiBase();
+        const res = await fetch(`${base}/syllabus_status.php?course_id=${course.id}`, {
+          credentials: "include",
+          cache: "no-store",
+        });
+
+        if (res.status === 401) {
+          navigate("/login");
+          return;
+        }
+        if (!res.ok) {
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (typeof data?.available === "boolean") {
+          setSyllabusAvailable(data.available);
+        }
+      } finally {
+        if (!silent) {
+          setSyllabusStatusLoading(false);
+        }
+      }
+    },
+    [course?.id, instructorView, navigate],
+  );
+
+  useEffect(() => {
+    if (!course?.id || instructorView) {
+      setSyllabusAvailable(null);
+      setSyllabusStatusLoading(false);
+      return;
+    }
+    void refreshSyllabusAvailability();
+
+    const pollId = window.setInterval(() => {
+      void refreshSyllabusAvailability({ silent: true });
+    }, 30000);
+
+    return () => window.clearInterval(pollId);
+  }, [course?.id, instructorView, refreshSyllabusAvailability]);
 
   const handleDownloadSyllabus = async () => {
     setSyllabusDownloadError(null);
@@ -384,7 +435,20 @@ export default function CourseLayout() {
       }
 
       if (!res.ok) {
-        setSyllabusDownloadError(`Syllabus download failed (${res.status}).`);
+        let message = "";
+        const contentType = (res.headers.get("content-type") || "").toLowerCase();
+        if (contentType.includes("application/json")) {
+          const payload = await res.json().catch(() => ({}));
+          if (payload?.message && typeof payload.message === "string") {
+            message = payload.message;
+          } else if (payload?.error && typeof payload.error === "string") {
+            message = payload.error;
+          }
+        }
+        if (!message && res.status === 404) {
+          message = "Syllabus has not been uploaded by the instructor yet.";
+        }
+        setSyllabusDownloadError(message || `Syllabus download failed (${res.status}).`);
         return;
       }
 
@@ -594,7 +658,11 @@ export default function CourseLayout() {
                     type="button"
                     className="course-home-upload course-home-upload-hero"
                     disabled={
-                      instructorView ? syllabusUploading : syllabusDownloading
+                      instructorView
+                        ? syllabusUploading
+                        : syllabusDownloading ||
+                          syllabusStatusLoading ||
+                          syllabusAvailable === false
                     }
                     onClick={() => {
                       if (instructorView) {
@@ -616,12 +684,22 @@ export default function CourseLayout() {
                         <DownloadIcon size={22} />
                         {syllabusDownloading
                           ? "Downloading…"
-                          : "Download Syllabus"}
+                          : syllabusStatusLoading
+                            ? "Checking…"
+                            : syllabusAvailable === false
+                              ? "Syllabus Not Available"
+                              : "Download Syllabus"}
                       </>
                     )}
                   </button>
                 </div>
               </div>
+              {!instructorView && syllabusAvailable === false && (
+                <p className="course-home-info" role="status">
+                  Syllabus isn&apos;t available yet. Your instructor hasn&apos;t uploaded it.
+                  Please check back later.
+                </p>
+              )}
               {(syllabusDownloadError || syllabusUploadError) && (
                 <p className="course-home-error" role="alert">
                   {syllabusUploadError || syllabusDownloadError}
