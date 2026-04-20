@@ -1,98 +1,282 @@
+/* Meeting schedule upload — card + dropzone (course page emphasis) */
+
 .instructor-course-schedule-upload {
-  background: var(--card-bg, #fff);
-  border: 1px solid var(--border, #e2e8f0);
-  border-radius: var(--radius, 12px);
-  padding: 18px 20px;
-  box-shadow: var(--shadow, 0 1px 3px rgba(15, 23, 42, 0.08));
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  font-family: Inter, system-ui, sans-serif;
 }
 
-.instructor-course-schedule-upload-title {
-  margin: 0 0 8px;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #0b2540;
+.instructor-course-schedule-upload--course {
+  max-width: 640px;
 }
 
-.instructor-course-schedule-upload-hint {
-  margin: 0 0 14px;
-  font-size: 0.9rem;
-  color: var(--muted, #64748b);
-  line-height: 1.45;
+.instructor-schedule-upload-header {
+  text-align: center;
+  margin-bottom: 28px;
 }
 
-.instructor-course-schedule-upload-row {
+.instructor-schedule-page-title {
+  margin: 0 0 10px;
+  font-size: clamp(1.5rem, 2.5vw + 1rem, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #1a2b4b;
+  line-height: 1.2;
+}
+
+.instructor-schedule-page-subtitle {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #6b7280;
+  font-weight: 400;
+}
+
+.instructor-schedule-course-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 24px;
+  max-width: 100%;
 }
 
-.instructor-course-schedule-upload-label {
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: #0b2540;
-  min-width: 52px;
+.instructor-schedule-course-label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #374151;
 }
 
-.instructor-course-schedule-upload-select {
+.instructor-schedule-course-select {
   flex: 1;
   min-width: 200px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border, #cbd5e1);
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
+  background: #fff;
+  color: #111827;
 }
 
-.instructor-course-schedule-upload-input {
-  font-size: 0.9rem;
+/* Outer white card */
+.instructor-schedule-card {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.07),
+    0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  padding: 28px 24px 32px;
+  box-sizing: border-box;
 }
 
-.instructor-course-schedule-upload-btn {
-  padding: 8px 18px;
-  border-radius: 8px;
-  border: none;
-  background: #0b2540;
-  color: #fff;
-  font-weight: 600;
-  font-family: inherit;
+.instructor-schedule-dropzone {
+  border-radius: 12px;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.instructor-schedule-dropzone--active {
+  background: rgba(26, 43, 75, 0.04);
+}
+
+.instructor-schedule-dropzone-inner {
+  display: block;
+  border: 2px dashed #d1d5db;
+  border-radius: 12px;
+  padding: 40px 24px 36px;
+  text-align: center;
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+  outline: none;
 }
 
-.instructor-course-schedule-upload-btn:disabled {
+.instructor-schedule-dropzone-inner:hover {
+  border-color: #9ca3af;
+  background: #fafafa;
+}
+
+.instructor-schedule-dropzone-inner:focus-visible {
+  border-color: #1a2b4b;
+  box-shadow: 0 0 0 3px rgba(26, 43, 75, 0.15);
+}
+
+.instructor-schedule-dropzone--active .instructor-schedule-dropzone-inner {
+  border-color: #1a2b4b;
+  background: rgba(26, 43, 75, 0.03);
+}
+
+.instructor-schedule-upload-icon-lg {
+  color: #9ca3af;
+  margin: 0 auto 16px;
+  display: block;
+}
+
+.instructor-schedule-dropzone-heading {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1a2b4b;
+  letter-spacing: -0.02em;
+}
+
+.instructor-schedule-dropzone-line {
+  display: block;
+  margin: 0 0 22px;
+  font-size: 0.9375rem;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
+.instructor-schedule-choose-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 auto;
+  padding: 12px 28px;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #fff;
+  background: #1a2b4b;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.instructor-schedule-choose-btn:hover:not(:disabled) {
+  background: #152238;
+}
+
+.instructor-schedule-choose-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
-.instructor-course-schedule-upload-file {
-  margin: 0 0 8px;
-  font-size: 0.85rem;
-  color: var(--muted, #64748b);
+.instructor-schedule-btn-doc-icon {
+  flex-shrink: 0;
+  color: #fff;
 }
 
-.instructor-course-schedule-upload-error {
-  margin: 8px 0 0;
+.instructor-schedule-supported-line {
+  display: block;
+  margin: 20px 0 0;
+  font-size: 0.8125rem;
+  color: #6b7280;
+}
+
+.instructor-schedule-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.instructor-schedule-selected-row {
+  margin-top: 24px;
+  text-align: center;
+}
+
+.instructor-schedule-selected-name {
+  margin: 0 0 14px;
+  font-size: 0.9375rem;
+  color: #4b5563;
+  word-break: break-word;
+}
+
+.instructor-schedule-selected-label {
+  font-weight: 600;
+  color: #374151;
+}
+
+.instructor-schedule-submit-btn {
+  padding: 12px 32px;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #fff;
+  background: #1a2b4b;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.instructor-schedule-submit-btn:hover:not(:disabled) {
+  background: #152238;
+}
+
+.instructor-schedule-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.instructor-schedule-alert {
+  margin: 16px 0 0;
+  text-align: center;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.instructor-schedule-alert--error {
   color: #b91c1c;
-  font-size: 0.9rem;
 }
 
-.instructor-course-schedule-upload-success {
-  margin: 8px 0 0;
+.instructor-schedule-alert--success {
   color: #15803d;
-  font-size: 0.9rem;
+  font-weight: 500;
 }
 
-.instructor-course-schedule-upload-formats {
-  margin: 12px 0 0;
-  font-size: 0.8rem;
-  color: var(--muted, #64748b);
-  line-height: 1.5;
+.instructor-schedule-format-details {
+  margin-top: 28px;
+  padding: 16px 18px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  color: #4b5563;
 }
 
-.instructor-course-schedule-upload-formats code {
-  font-size: 0.78rem;
-  background: #f1f5f9;
-  padding: 1px 5px;
+.instructor-schedule-format-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #374151;
+  user-select: none;
+}
+
+.instructor-schedule-format-body {
+  margin-top: 12px;
+  line-height: 1.55;
+}
+
+.instructor-schedule-format-intro {
+  margin: 0 0 12px;
+}
+
+.instructor-schedule-format-body p {
+  margin: 0 0 10px;
+}
+
+.instructor-schedule-format-body p:last-child {
+  margin-bottom: 0;
+}
+
+.instructor-schedule-format-body code {
+  font-size: 0.8125rem;
+  background: #fff;
+  padding: 2px 6px;
   border-radius: 4px;
+  border: 1px solid #e5e7eb;
+  color: #1f2937;
 }

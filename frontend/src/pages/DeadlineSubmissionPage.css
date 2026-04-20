@@ -541,3 +541,93 @@
     grid-template-columns: 1fr;
   }
 }
+
+.deadline-submit-pill--points {
+  background: #eef2ff;
+  color: #312e81;
+}
+
+.deadline-submit-details {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.deadline-submit-details-section {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.deadline-submit-details-title {
+  margin: 0 0 8px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #6b7280;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.deadline-submit-details-body {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: #1f2937;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.deadline-submit-attachments {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.deadline-submit-attachment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f9fafb;
+}
+
+.deadline-submit-attachment-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.deadline-submit-attachment-name {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #101828;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.deadline-submit-attachment-meta {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.deadline-submit-attachment-link {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.deadline-submit-attachment-link:hover {
+  text-decoration: underline;
+}

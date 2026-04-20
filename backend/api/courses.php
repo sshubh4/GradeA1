@@ -154,6 +154,7 @@ $has_course_start = courses_table_has_column($conn, 'course_start_date');
 $has_course_end = courses_table_has_column($conn, 'course_end_date');
 $has_settings = $has_grading && $has_course_start && $has_course_end;
 $has_roster = course_roster_table_exists($conn);
+$has_meeting_schedule_uploaded = courses_table_has_column($conn, 'meeting_schedule_file_uploaded');
 
 $select_parts = ['id', 'code', 'title'];
 if ($has_next_class) {
@@ -173,6 +174,9 @@ if ($has_settings) {
     $select_parts[] = 'grading_criteria';
     $select_parts[] = 'course_start_date';
     $select_parts[] = 'course_end_date';
+}
+if ($has_meeting_schedule_uploaded) {
+    $select_parts[] = 'meeting_schedule_file_uploaded';
 }
 $select_cols = implode(', ', $select_parts);
 
@@ -244,6 +248,9 @@ while ($row = $result->fetch_assoc()) {
         $course_payload['grading_criteria'] = $g;
         $course_payload['course_start_date'] = $start_d;
         $course_payload['course_end_date'] = $end_d;
+    }
+    if ($has_meeting_schedule_uploaded) {
+        $course_payload['meeting_schedule_file_uploaded'] = !empty($row['meeting_schedule_file_uploaded']);
     }
     $courses[] = $course_payload;
 }

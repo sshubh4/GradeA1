@@ -93,8 +93,7 @@ export default function CreateCourse() {
         if (data?.success && data?.user?.email) setUserEmail(data.user.email)
       })
       .catch(() => {
-        navigated = true
-        navigate('/login')
+        /* Network errors are not logout; only 401 above redirects to login */
       })
       .finally(() => {
         if (!navigated) setAuthChecked(true)
