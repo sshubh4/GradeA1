@@ -17,6 +17,7 @@
  */
 
 require_once __DIR__ . '/auth_helper.php';
+require_once __DIR__ . '/course_roster_lib.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     header('Access-Control-Allow-Origin: ' . get_cors_origin());
@@ -254,11 +255,11 @@ if (!$is_instructor && $course_id_param === 0 && deadlines_table_exists($conn, '
         $res_all = $st_all->get_result();
         $seen_key = [];
         foreach ($rows as $r0) {
-            $seen_key[$r0['course_code'] . "\0" . $r0['title'] . "\0" . $r0['due_date']] = true;
+            $seen_key[roster_normalize_course_code_key($r0['course_code']) . "\0" . $r0['title'] . "\0" . $r0['due_date']] = true;
         }
         if ($res_all) {
             while ($r = $res_all->fetch_assoc()) {
-                $key = $r['course_code'] . "\0" . $r['title'] . "\0" . $r['due_date'];
+                $key = roster_normalize_course_code_key($r['course_code']) . "\0" . $r['title'] . "\0" . $r['due_date'];
                 if (isset($seen_key[$key])) {
                     continue;
                 }
@@ -294,18 +295,26 @@ $course_assignments_payload = [];
 
 /** Roster-enrolled student: instructor’s section deadlines for assignments panel */
 if (!$is_instructor && $course_id_param > 0 && $course_code_filter !== null && deadlines_table_exists($conn, 'course_roster')) {
-    $roster_sql = 'SELECT ic.id AS instructor_course_id, ic.user_id AS instructor_user_id
+    $roster_sql = 'SELECT ic.id AS instructor_course_id, ic.user_id AS instructor_user_id, ic.code AS ic_code
         FROM course_roster cr
-        INNER JOIN courses sc ON sc.id = ? AND sc.user_id = ?
-        INNER JOIN courses ic ON ic.id = cr.instructor_course_id AND ic.code = sc.code
-        WHERE cr.student_user_id = ?
-        LIMIT 1';
+        INNER JOIN courses ic ON ic.id = cr.instructor_course_id
+        WHERE cr.student_user_id = ?';
     $rst = $conn->prepare($roster_sql);
+    $ro = null;
     if ($rst) {
-        $rst->bind_param('iii', $course_id_param, $user_id, $user_id);
+        $rst->bind_param('i', $user_id);
         $rst->execute();
         $rres = $rst->get_result();
-        $ro = $rres ? $rres->fetch_assoc() : null;
+        $wantKey = roster_normalize_course_code_key($course_code_filter);
+        if ($rres) {
+            while ($cand = $rres->fetch_assoc()) {
+                if (roster_normalize_course_code_key($cand['ic_code'] ?? '') === $wantKey) {
+                    unset($cand['ic_code']);
+                    $ro = $cand;
+                    break;
+                }
+            }
+        }
         $rst->close();
         if ($ro && !empty($ro['instructor_course_id']) && !empty($ro['instructor_user_id'])) {
             $icu = (int) $ro['instructor_user_id'];

@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/auth_helper.php';
+require_once __DIR__ . '/course_roster_lib.php';
 
 // Handle CORS preflight requests
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
@@ -124,19 +125,30 @@ function fetch_instructor_settings_overlay(mysqli $conn, $student_user_id, $cour
         return null;
     }
     $select = implode(', ', $parts);
-    $sql = "SELECT $select FROM course_roster cr
+    $targetKey = roster_normalize_course_code_key($course_code);
+    if ($targetKey === '') {
+        return null;
+    }
+    $sql = "SELECT $select, ic.code AS __inst_code FROM course_roster cr
             INNER JOIN courses ic ON ic.id = cr.instructor_course_id
-            WHERE cr.student_user_id = ? AND ic.code = ?
-            LIMIT 1";
+            WHERE cr.student_user_id = ?";
     $stmt = $conn->prepare($sql);
     if ($stmt === false) {
         return null;
     }
     $uid = (int) $student_user_id;
-    $stmt->bind_param('is', $uid, $course_code);
+    $stmt->bind_param('i', $uid);
     $stmt->execute();
     $res = $stmt->get_result();
-    $row = $res ? $res->fetch_assoc() : null;
+    $row = null;
+    while ($res && ($cand = $res->fetch_assoc())) {
+        $instCode = (string) ($cand['__inst_code'] ?? '');
+        unset($cand['__inst_code']);
+        if (roster_normalize_course_code_key($instCode) === $targetKey) {
+            $row = $cand;
+            break;
+        }
+    }
     $stmt->close();
     return $row ?: null;
 }
@@ -257,5 +269,23 @@ while ($row = $result->fetch_assoc()) {
 
 $stmt->close();
 $conn->close();
+
+if (count($courses) > 0) {
+    $seen = [];
+    $deduped = [];
+    foreach ($courses as $c) {
+        $key = roster_normalize_course_code_key($c['code'] ?? '');
+        if ($key === '') {
+            $deduped[] = $c;
+            continue;
+        }
+        if (isset($seen[$key])) {
+            continue;
+        }
+        $seen[$key] = true;
+        $deduped[] = $c;
+    }
+    $courses = $deduped;
+}
 
 send_json_response(['success' => true, 'courses' => $courses], 200);

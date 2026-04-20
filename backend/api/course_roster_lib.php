@@ -59,6 +59,17 @@ function roster_assert_table(mysqli $conn)
     }
 }
 
+/**
+ * Canonical course code key for dedupe, roster sync, and instructor overlay match.
+ * Lowercase, strip spaces, then remove punctuation so e.g. "CSE 442", "CSE442", "CSE-442" align.
+ */
+function roster_normalize_course_code_key($code)
+{
+    $s = strtolower(trim((string) $code));
+    $s = preg_replace('/\s+/', '', $s);
+    return preg_replace('/[^a-z0-9]+/', '', $s);
+}
+
 function roster_get_roster(mysqli $conn, $courseId)
 {
     $stmt = $conn->prepare(
@@ -162,19 +173,27 @@ function roster_sync_student_course_row(mysqli $conn, $instructorCourseId, $stud
         return;
     }
 
-    $existingStmt = $conn->prepare('SELECT id FROM courses WHERE user_id = ? AND code = ? LIMIT 1');
-    if (!$existingStmt) {
+    $codeKey = roster_normalize_course_code_key($code);
+    $existing = null;
+    $existingAll = $conn->prepare('SELECT id, code FROM courses WHERE user_id = ?');
+    if (!$existingAll) {
         return;
     }
-    $existingStmt->bind_param('is', $studentId, $code);
-    $existingStmt->execute();
-    $existing = $existingStmt->get_result()->fetch_assoc();
-    $existingStmt->close();
+    $existingAll->bind_param('i', $studentId);
+    $existingAll->execute();
+    $er = $existingAll->get_result();
+    while ($er && ($row = $er->fetch_assoc())) {
+        if (roster_normalize_course_code_key($row['code']) === $codeKey) {
+            $existing = $row;
+            break;
+        }
+    }
+    $existingAll->close();
 
     if ($existing) {
-        $update = 'UPDATE courses SET title = ?, next_class = ?';
-        $types = 'ss';
-        $params = [$title, $nextClass];
+        $update = 'UPDATE courses SET code = ?, title = ?, next_class = ?';
+        $types = 'sss';
+        $params = [$code, $title, $nextClass];
         if ($hasInstructorName) {
             $update .= ', instructor_name = ?';
             $types .= 's';

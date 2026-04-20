@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/auth_helper.php';
+require_once __DIR__ . '/course_roster_lib.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     header('Access-Control-Allow-Origin: ' . get_cors_origin());
@@ -108,20 +109,23 @@ if ($next_day_num === $today) {
 $user_id = (int) $user['id'];
 $progress = 0;
 
-$check = $conn->prepare("SELECT id FROM courses WHERE user_id = ? AND code = ?");
-if ($check === false) {
+$new_code_key = roster_normalize_course_code_key($course_code);
+$list = $conn->prepare('SELECT id, code FROM courses WHERE user_id = ?');
+if ($list === false) {
     $conn->close();
     send_json_response(['success' => false, 'message' => 'Database error'], 500);
 }
-$check->bind_param("is", $user_id, $course_code);
-$check->execute();
-$checkResult = $check->get_result();
-if ($checkResult->num_rows > 0) {
-    $check->close();
-    $conn->close();
-    send_json_response(['success' => false, 'message' => 'A course with this code already exists'], 409);
+$list->bind_param('i', $user_id);
+$list->execute();
+$lr = $list->get_result();
+while ($lr && ($crow = $lr->fetch_assoc())) {
+    if (roster_normalize_course_code_key($crow['code']) === $new_code_key) {
+        $list->close();
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'A course with this code already exists'], 409);
+    }
 }
-$check->close();
+$list->close();
 
 $stmt = $conn->prepare("INSERT INTO courses (user_id, code, title, next_class, progress, schedule_days, schedule_start, schedule_end) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
 if ($stmt === false) {
