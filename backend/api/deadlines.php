@@ -198,7 +198,7 @@ function deadline_payload_from_row($row, $has_event_kind) {
         }
     }
 
-    return [
+    $payload = [
         'id' => (int) $row['id'],
         'title' => $row['title'],
         'course' => $row['course_code'],
@@ -210,6 +210,15 @@ function deadline_payload_from_row($row, $has_event_kind) {
         'stress_weight' => $stress,
         'event_kind' => $event_kind,
     ];
+
+    if (array_key_exists('grade', $row)) {
+        $payload['grade'] = $row['grade'] !== null ? (int) $row['grade'] : null;
+    }
+    if (array_key_exists('max_grade', $row)) {
+        $payload['max_grade'] = $row['max_grade'] !== null ? (int) $row['max_grade'] : 100;
+    }
+
+    return $payload;
 }
 
 $rows = [];
@@ -221,12 +230,23 @@ $stmt->close();
 
 /** Student dashboard: merge instructor assignments from all roster enrollments into $rows */
 if (!$is_instructor && $course_id_param === 0 && deadlines_table_exists($conn, 'course_roster')) {
-    $sql_all = "SELECT $select_d
-        FROM course_roster cr
-        INNER JOIN courses ic ON ic.id = cr.instructor_course_id
-        INNER JOIN deadlines d ON d.user_id = ic.user_id AND d.course_code = ic.code
-        WHERE cr.student_user_id = ?
-        ORDER BY d.due_date ASC";
+    $has_dg = deadlines_table_exists($conn, 'deadline_grades');
+    if ($has_dg) {
+        $sql_all = "SELECT $select_d, dg.grade, dg.max_grade
+            FROM course_roster cr
+            INNER JOIN courses ic ON ic.id = cr.instructor_course_id
+            INNER JOIN deadlines d ON d.user_id = ic.user_id AND d.course_code = ic.code
+            LEFT JOIN deadline_grades dg ON dg.deadline_id = d.id AND dg.student_user_id = cr.student_user_id
+            WHERE cr.student_user_id = ?
+            ORDER BY d.due_date ASC";
+    } else {
+        $sql_all = "SELECT $select_d
+            FROM course_roster cr
+            INNER JOIN courses ic ON ic.id = cr.instructor_course_id
+            INNER JOIN deadlines d ON d.user_id = ic.user_id AND d.course_code = ic.code
+            WHERE cr.student_user_id = ?
+            ORDER BY d.due_date ASC";
+    }
     $st_all = $conn->prepare($sql_all);
     if ($st_all) {
         $st_all->bind_param('i', $user_id);
@@ -290,13 +310,26 @@ if (!$is_instructor && $course_id_param > 0 && $course_code_filter !== null && d
         if ($ro && !empty($ro['instructor_course_id']) && !empty($ro['instructor_user_id'])) {
             $icu = (int) $ro['instructor_user_id'];
             $ici = (int) $ro['instructor_course_id'];
-            $sql_ic = "SELECT $select_d FROM deadlines d
-                INNER JOIN courses c ON c.code = d.course_code AND c.user_id = ?
-                WHERE c.id = ?
-                ORDER BY d.due_date ASC";
+            $has_dg = deadlines_table_exists($conn, 'deadline_grades');
+            if ($has_dg) {
+                $sql_ic = "SELECT $select_d, dg.grade, dg.max_grade FROM deadlines d
+                    INNER JOIN courses c ON c.code = d.course_code AND c.user_id = ?
+                    LEFT JOIN deadline_grades dg ON dg.deadline_id = d.id AND dg.student_user_id = ?
+                    WHERE c.id = ?
+                    ORDER BY d.due_date ASC";
+            } else {
+                $sql_ic = "SELECT $select_d FROM deadlines d
+                    INNER JOIN courses c ON c.code = d.course_code AND c.user_id = ?
+                    WHERE c.id = ?
+                    ORDER BY d.due_date ASC";
+            }
             $st_ic = $conn->prepare($sql_ic);
             if ($st_ic) {
-                $st_ic->bind_param('ii', $icu, $ici);
+                if ($has_dg) {
+                    $st_ic->bind_param('iii', $icu, $user_id, $ici);
+                } else {
+                    $st_ic->bind_param('ii', $icu, $ici);
+                }
                 $st_ic->execute();
                 $res_ic = $st_ic->get_result();
                 $iro = [];

@@ -58,6 +58,7 @@ export default function InstructorGradeSubmissionPage() {
   const [downloadUrl, setDownloadUrl] = useState(null);
 
   const [gradeDraft, setGradeDraft] = useState("");
+  const [maxGradeDraft, setMaxGradeDraft] = useState("100");
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState(null);
 
@@ -151,6 +152,9 @@ export default function InstructorGradeSubmissionPage() {
     setGradeDraft(
       data.grade === null || data.grade === undefined ? "" : String(data.grade),
     );
+    setMaxGradeDraft(
+      data.max_grade === null || data.max_grade === undefined ? "100" : String(data.max_grade),
+    );
     setLoading(false);
   }, [
     deadlineIdNum,
@@ -169,11 +173,14 @@ export default function InstructorGradeSubmissionPage() {
     if (!course?.id || saving) return;
     const trimmed = String(gradeDraft ?? "").trim();
     const gradeVal = trimmed === "" ? null : Number(trimmed);
+    const maxTrimmed = String(maxGradeDraft ?? "").trim();
+    const maxGradeVal = maxTrimmed === "" ? 100 : Number(maxTrimmed);
+
     if (
-      gradeVal !== null &&
-      (Number.isNaN(gradeVal) || gradeVal < 0 || gradeVal > 100)
+      (gradeVal !== null && (Number.isNaN(gradeVal) || gradeVal < 0)) ||
+      (Number.isNaN(maxGradeVal) || maxGradeVal <= 0)
     ) {
-      setSaveMsg("Grade must be 0–100 (or blank to clear).");
+      setSaveMsg("Score must be ≥ 0 and max score > 0.");
       return;
     }
 
@@ -190,6 +197,7 @@ export default function InstructorGradeSubmissionPage() {
           deadline_id: deadlineIdNum,
           student_user_id: studentIdNum,
           grade: gradeVal,
+          max_grade: maxGradeVal,
         }),
       });
       if (res.status === 401) {
@@ -203,12 +211,20 @@ export default function InstructorGradeSubmissionPage() {
       }
       setSaveMsg("Saved.");
       setGradeDraft(data.grade === null ? "" : String(data.grade));
+      setMaxGradeDraft(data.max_grade === null ? "100" : String(data.max_grade));
     } catch (e) {
       setSaveMsg(e?.message || "Save failed.");
     } finally {
       setSaving(false);
     }
   }, [course?.id, deadlineIdNum, gradeDraft, navigate, saving, studentIdNum]);
+
+  let pct = "";
+  const gVal = parseFloat(gradeDraft);
+  const mgVal = parseFloat(maxGradeDraft);
+  if (!isNaN(gVal) && !isNaN(mgVal) && mgVal > 0) {
+    pct = `= ${Math.round((gVal / mgVal) * 100)}%`;
+  }
 
   if (!validSlug || !validIds) {
     return (
@@ -290,17 +306,42 @@ export default function InstructorGradeSubmissionPage() {
 
               <h2 className="igr-card-title igr-card-title--spaced">Grade</h2>
               <div className="igr-grade-row">
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  inputMode="numeric"
-                  className="igr-grade-input"
-                  value={gradeDraft}
-                  onChange={(e) => setGradeDraft(e.target.value)}
-                  placeholder="—"
-                  aria-label="Grade input"
-                />
+                <div className="igr-grade-input-wrapper">
+                  <input
+                    type="number"
+                    min="0"
+                    inputMode="numeric"
+                    className="igr-grade-input"
+                    value={gradeDraft}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === "" || Number(val) >= 0) {
+                        setGradeDraft(val);
+                      }
+                    }}
+                    placeholder="Score"
+                    aria-label="Score input"
+                    style={{ maxWidth: "80px" }}
+                  />
+                  <span className="igr-grade-max">/</span>
+                  <input
+                    type="number"
+                    min="1"
+                    inputMode="numeric"
+                    className="igr-grade-input"
+                    value={maxGradeDraft}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === "" || Number(val) >= 0) {
+                        setMaxGradeDraft(val);
+                      }
+                    }}
+                    placeholder="Max"
+                    aria-label="Max score input"
+                    style={{ maxWidth: "80px" }}
+                  />
+                  {pct && <span className="igr-grade-pct" style={{ fontWeight: 600, color: '#101828', marginLeft: '6px' }}>{pct}</span>}
+                </div>
                 <button
                   type="button"
                   className="igr-save"

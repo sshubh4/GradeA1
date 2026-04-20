@@ -201,6 +201,12 @@ export default function InstructorAssignmentSubmissionsPage() {
                       const hasSubmission = Boolean(r.submitted_at);
                       const grade =
                         r.grade === null || r.grade === undefined ? null : Number(r.grade);
+                      const maxGrade =
+                        r.max_grade === null || r.max_grade === undefined ? 100 : Number(r.max_grade);
+                      let pct = "";
+                      if (grade !== null && maxGrade > 0) {
+                        pct = `${Math.round((grade / maxGrade) * 100)}%`;
+                      }
                       return (
                         <tr
                           key={sid}
@@ -237,7 +243,7 @@ export default function InstructorAssignmentSubmissionsPage() {
                             {grade === null ? (
                               <span className="ins-sub-muted">—</span>
                             ) : (
-                              <span className="ins-sub-grade-pill">{grade}</span>
+                              <span className="ins-sub-grade-pill">{grade} / {maxGrade} ({pct})</span>
                             )}
                           </td>
                         </tr>

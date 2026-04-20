@@ -83,24 +83,29 @@ function ig_table_exists(mysqli $conn, $name) {
  * Create deadline_grades table if missing.
  */
 function ig_ensure_grades_table(mysqli $conn) {
-    if (ig_table_exists($conn, 'deadline_grades')) {
-        return true;
+    if (!ig_table_exists($conn, 'deadline_grades')) {
+        $sql = 'CREATE TABLE IF NOT EXISTS deadline_grades (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            instructor_user_id INT NOT NULL,
+            student_user_id INT NOT NULL,
+            deadline_id INT NOT NULL,
+            grade INT NULL,
+            max_grade INT NULL DEFAULT 100,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            UNIQUE KEY uq_student_deadline (student_user_id, deadline_id),
+            INDEX idx_deadline_id (deadline_id),
+            CONSTRAINT fk_dg_instructor FOREIGN KEY (instructor_user_id) REFERENCES users(id) ON DELETE CASCADE,
+            CONSTRAINT fk_dg_student FOREIGN KEY (student_user_id) REFERENCES users(id) ON DELETE CASCADE,
+            CONSTRAINT fk_dg_deadline FOREIGN KEY (deadline_id) REFERENCES deadlines(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+        if (!$conn->query($sql)) {
+            return false;
+        }
     }
-    $sql = 'CREATE TABLE IF NOT EXISTS deadline_grades (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        instructor_user_id INT NOT NULL,
-        student_user_id INT NOT NULL,
-        deadline_id INT NOT NULL,
-        grade INT NULL,
-        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        UNIQUE KEY uq_student_deadline (student_user_id, deadline_id),
-        INDEX idx_deadline_id (deadline_id),
-        CONSTRAINT fk_dg_instructor FOREIGN KEY (instructor_user_id) REFERENCES users(id) ON DELETE CASCADE,
-        CONSTRAINT fk_dg_student FOREIGN KEY (student_user_id) REFERENCES users(id) ON DELETE CASCADE,
-        CONSTRAINT fk_dg_deadline FOREIGN KEY (deadline_id) REFERENCES deadlines(id) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
-    if (!$conn->query($sql)) {
-        return false;
+    // Idempotent migration to add max_grade if it doesn't exist
+    $alter = $conn->query("SHOW COLUMNS FROM deadline_grades LIKE 'max_grade'");
+    if ($alter && $alter->num_rows === 0) {
+        $conn->query("ALTER TABLE deadline_grades ADD COLUMN max_grade INT NULL DEFAULT 100 AFTER grade");
     }
     return ig_table_exists($conn, 'deadline_grades');
 }
@@ -197,7 +202,8 @@ if ($method === 'GET') {
             u.username,
             u.email,
             $select_submission,
-            dg.grade
+            dg.grade,
+            dg.max_grade
         FROM course_roster cr
         INNER JOIN users u ON u.id = cr.student_user_id
         LEFT JOIN deadline_grades dg
@@ -244,6 +250,7 @@ if ($method === 'GET') {
             'original_filename' => $r['original_filename'] ?? null,
             'comment' => isset($r['student_comment']) ? (string) $r['student_comment'] : null,
             'grade' => $r['grade'] !== null ? (int) $r['grade'] : null,
+            'max_grade' => $r['max_grade'] !== null ? (int) $r['max_grade'] : 100,
         ];
     }
     $st->close();
@@ -319,27 +326,40 @@ if ($grade_raw === null || $grade_raw === '') {
 
 if (!is_numeric($grade_raw)) {
     $conn->close();
-    send_json_response(['success' => false, 'message' => 'grade must be a number 0–100 (or null to clear)'], 400);
+    send_json_response(['success' => false, 'message' => 'grade must be a number >= 0 (or null to clear)'], 400);
 }
-$grade = (int) round((float) $grade_raw);
-if ($grade < 0 || $grade > 100) {
+$max_grade_raw = $data['max_grade'] ?? 100;
+if (!is_numeric($max_grade_raw)) {
     $conn->close();
-    send_json_response(['success' => false, 'message' => 'grade must be between 0 and 100'], 400);
+    send_json_response(['success' => false, 'message' => 'max_grade must be a number > 0'], 400);
+}
+
+$grade = (int) round((float) $grade_raw);
+$max_grade = (int) round((float) $max_grade_raw);
+
+if ($grade < 0) {
+    $conn->close();
+    send_json_response(['success' => false, 'message' => 'score must be >= 0'], 400);
+}
+if ($max_grade <= 0) {
+    $conn->close();
+    send_json_response(['success' => false, 'message' => 'maximum score must be > 0'], 400);
 }
 
 $up = $conn->prepare(
-    'INSERT INTO deadline_grades (instructor_user_id, student_user_id, deadline_id, grade)
-     VALUES (?, ?, ?, ?)
+    'INSERT INTO deadline_grades (instructor_user_id, student_user_id, deadline_id, grade, max_grade)
+     VALUES (?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE
         instructor_user_id = VALUES(instructor_user_id),
         grade = VALUES(grade),
+        max_grade = VALUES(max_grade),
         updated_at = CURRENT_TIMESTAMP'
 );
 if (!$up) {
     $conn->close();
     send_json_response(['success' => false, 'message' => 'Database error'], 500);
 }
-$up->bind_param('iiii', $instructor_id, $student_user_id, $deadline_id, $grade);
+$up->bind_param('iiiii', $instructor_id, $student_user_id, $deadline_id, $grade, $max_grade);
 if (!$up->execute()) {
     $up->close();
     $conn->close();
@@ -348,5 +368,5 @@ if (!$up->execute()) {
 $up->close();
 $conn->close();
 
-send_json_response(['success' => true, 'grade' => $grade], 200);
+send_json_response(['success' => true, 'grade' => $grade, 'max_grade' => $max_grade], 200);
 
