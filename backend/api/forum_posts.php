@@ -167,19 +167,25 @@ if ($method === 'POST') {
         $body = trim((string) $data['content']);
     }
 
-    if (strlen($title) < 3) {
+$char_len = function (string $value): int {
+    return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
+};
+$titleLen = $char_len($title);
+$bodyLen = $char_len($body);
+
+if ($titleLen < 3) {
         $conn->close();
         send_json_response(['success' => false, 'message' => 'Title must be at least 3 characters'], 422);
     }
-    if (strlen($title) > 120) {
+if ($titleLen > 120) {
         $conn->close();
         send_json_response(['success' => false, 'message' => 'Title must be 120 characters or fewer'], 422);
     }
-    if (strlen($body) < 10) {
+if ($bodyLen < 10) {
         $conn->close();
         send_json_response(['success' => false, 'message' => 'Post content must be at least 10 characters'], 422);
     }
-    if (strlen($body) > 5000) {
+if ($bodyLen > 5000) {
         $conn->close();
         send_json_response(['success' => false, 'message' => 'Post content must be 5000 characters or fewer'], 422);
     }
