@@ -55,6 +55,10 @@ if (!is_array($data)) {
 $courseId = isset($data['course_id']) ? (int) $data['course_id'] : 0;
 $postId = isset($data['post_id']) ? (int) $data['post_id'] : 0;
 $body = isset($data['body']) ? trim((string) $data['body']) : '';
+$char_len = function (string $value): int {
+    return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
+};
+$bodyLen = $char_len($body);
 
 if ($courseId < 1) {
     $conn->close();
@@ -64,11 +68,11 @@ if ($postId < 1) {
     $conn->close();
     send_json_response(['success' => false, 'message' => 'Invalid post_id'], 400);
 }
-if (strlen($body) < 2) {
+if ($bodyLen < 2) {
     $conn->close();
     send_json_response(['success' => false, 'message' => 'Reply must be at least 2 characters'], 422);
 }
-if (strlen($body) > 2000) {
+if ($bodyLen > 2000) {
     $conn->close();
     send_json_response(['success' => false, 'message' => 'Reply must be 2000 characters or fewer'], 422);
 }
