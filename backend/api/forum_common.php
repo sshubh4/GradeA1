@@ -37,6 +37,39 @@ SQL;
     $conn->query($sql);
 }
 
+/**
+ * @param mysqli $conn
+ * @return bool
+ */
+function forum_replies_table_exists($conn)
+{
+    $r = $conn->query("SHOW TABLES LIKE 'forum_replies'");
+    return $r && $r->num_rows > 0;
+}
+
+/**
+ * @param mysqli $conn
+ */
+function forum_replies_ensure_table($conn)
+{
+    if (forum_replies_table_exists($conn)) {
+        return;
+    }
+    $sql = <<<'SQL'
+CREATE TABLE IF NOT EXISTS forum_replies (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    post_id INT NOT NULL,
+    user_id INT NOT NULL,
+    body TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_forum_replies_post_created (post_id, created_at),
+    CONSTRAINT fk_forum_replies_post FOREIGN KEY (post_id) REFERENCES forum_posts(id) ON DELETE CASCADE,
+    CONSTRAINT fk_forum_replies_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+SQL;
+    $conn->query($sql);
+}
+
 /** Same policy as deadlines.php / courses.php */
 function forum_request_user_is_instructor(array $user)
 {
@@ -131,4 +164,34 @@ function forum_resolve_canonical_course_id(mysqli $conn, $userId, array $courseR
         return (int) $res['instructor_course_id'];
     }
     return $courseId;
+}
+
+/**
+ * @param array $user
+ * @return string
+ */
+function forum_user_display_name(array $user)
+{
+    $author = trim((string) ($user['username'] ?? ''));
+    if ($author !== '') {
+        return $author;
+    }
+    $email = trim((string) ($user['email'] ?? ''));
+    if ($email !== '') {
+        return $email;
+    }
+    return 'Unknown';
+}
+
+/**
+ * @param string|null $ts
+ * @return string|null
+ */
+function forum_timestamp_to_iso($ts)
+{
+    if ($ts === null) {
+        return null;
+    }
+    $t = strtotime((string) $ts);
+    return $t !== false ? gmdate('c', $t) : (string) $ts;
 }
