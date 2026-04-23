@@ -193,14 +193,7 @@ const OnboardingSetup = () => {
   useEffect(() => {
     let navigated = false;
     fetch(`${getApiBase()}/me.php`, { credentials: 'include' })
-      .then((res) => {
-        if (res.status === 401) {
-          navigated = true;
-          navigate('/login');
-          return null;
-        }
-        return res.ok ? res.json() : null;
-      })
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.success && data?.user) {
           if (data.user.role === 'instructor') {
@@ -212,7 +205,7 @@ const OnboardingSetup = () => {
         }
       })
       .catch(() => {
-        /* Network failure — stay on page; only 401 above means logged out */
+        /* Silent: the app never auto-redirects to /login. */
       })
       .finally(() => {
         if (!navigated) setAuthChecked(true);

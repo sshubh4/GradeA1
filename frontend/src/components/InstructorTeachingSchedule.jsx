@@ -261,9 +261,6 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
                         }}
                         title={`${b.label} ${formatHm(b.start)} – ${formatHm(b.end)}`}
                       >
-                        {isNext && (
-                          <span className="instructor-schedule-block-next-dot" aria-hidden />
-                        )}
                         <span className="instructor-schedule-block-kind">Class</span>
                         <span className="instructor-schedule-block-main">{b.label}</span>
                         {b.title ? (
@@ -272,13 +269,6 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
                         <span className="instructor-schedule-block-time">
                           {formatHm(b.start)} – {formatHm(b.end)}
                         </span>
-                        {isNext && (
-                          <span className="instructor-schedule-block-next-icon" aria-hidden>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                              <path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                          </span>
-                        )}
                       </div>
                     )
                   })}

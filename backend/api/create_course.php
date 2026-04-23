@@ -108,20 +108,50 @@ if ($next_day_num === $today) {
 $user_id = (int) $user['id'];
 $progress = 0;
 
-$check = $conn->prepare("SELECT id FROM courses WHERE user_id = ? AND code = ?");
+/*
+ * Duplicate-course policy:
+ *  1. Same instructor cannot have two courses on their own account with the
+ *     same code AND the same title (case-insensitive).
+ *  2. Two different instructors cannot share the same course code globally
+ *     (regardless of title). Only other *instructor*-owned rows count; students
+ *     have demo/seed rows in this table that must not block instructor creates.
+ */
+$check = $conn->prepare("SELECT id FROM courses WHERE user_id = ? AND code = ? AND LOWER(title) = LOWER(?) LIMIT 1");
 if ($check === false) {
     $conn->close();
     send_json_response(['success' => false, 'message' => 'Database error'], 500);
 }
-$check->bind_param("is", $user_id, $course_code);
+$check->bind_param("iss", $user_id, $course_code, $course_name);
 $check->execute();
-$checkResult = $check->get_result();
-if ($checkResult->num_rows > 0) {
+if ($check->get_result()->num_rows > 0) {
     $check->close();
     $conn->close();
-    send_json_response(['success' => false, 'message' => 'A course with this code already exists'], 409);
+    send_json_response([
+        'success' => false,
+        'message' => 'You already have a course with this code and title on your account. Use a different code or title.'
+    ], 409);
 }
 $check->close();
+
+$crossCheck = $conn->prepare(
+    "SELECT c.id FROM courses c INNER JOIN users u ON u.id = c.user_id
+     WHERE c.user_id <> ? AND u.role = 'instructor' AND c.code = ? LIMIT 1"
+);
+if ($crossCheck === false) {
+    $conn->close();
+    send_json_response(['success' => false, 'message' => 'Database error'], 500);
+}
+$crossCheck->bind_param("is", $user_id, $course_code);
+$crossCheck->execute();
+if ($crossCheck->get_result()->num_rows > 0) {
+    $crossCheck->close();
+    $conn->close();
+    send_json_response([
+        'success' => false,
+        'message' => 'Another instructor has already created a course with this code. Please choose a different course code.'
+    ], 409);
+}
+$crossCheck->close();
 
 $stmt = $conn->prepare("INSERT INTO courses (user_id, code, title, next_class, progress, schedule_days, schedule_start, schedule_end) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
 if ($stmt === false) {

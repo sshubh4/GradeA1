@@ -116,8 +116,8 @@ if (!password_verify($password, $user['password_hash'])) {
 // Generate authentication token
 $auth_token = generate_auth_token();
 
-// Store token in database
-if (!set_auth_token($user['id'], $auth_token, 7)) {
+// Store token in database with NO expiry (session ends only on explicit logout).
+if (!set_auth_token($user['id'], $auth_token)) {
     $conn->close();
     send_json_response([
         'success' => false,
@@ -132,8 +132,10 @@ $is_secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ||
               $_SERVER['SERVER_PORT'] == 443 ||
               (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
 
-// Set HttpOnly cookie with auth token
-$expires = time() + (7 * 24 * 60 * 60); // 7 days
+// Set HttpOnly cookie with auth token.
+// Long-lived (10 years) so the browser keeps the session until the user clicks
+// Logout, which clears both the DB token and the cookie.
+$expires = time() + (10 * 365 * 24 * 60 * 60);
 $cookie_path = (strpos(gethostname(), 'aptitude') !== false || strpos(gethostname(), 'cattle') !== false)
     ? '/CSE442/2026-Spring/cse-442b/'
     : '/'; // Localhost: use root path

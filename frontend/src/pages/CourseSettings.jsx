@@ -25,7 +25,6 @@ export default function CourseSettings() {
 
   const [courseName, setCourseName] = useState('')
   const [courseCode, setCourseCode] = useState('')
-  const [gradingCriteria, setGradingCriteria] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
 
@@ -40,7 +39,7 @@ export default function CourseSettings() {
     const load = async () => {
       try {
         const meRes = await fetch(`${base}/me.php`, opts)
-        if (meRes.status === 401) { navigate('/login'); return }
+        if (meRes.status === 401) { setLoading(false); return }
         const meData = meRes.ok ? await meRes.json() : {}
         const email = meData.success ? meData.user?.email : null
         const role = meData.success ? (meData.user?.role || null) : null
@@ -61,7 +60,7 @@ export default function CourseSettings() {
 
         const settingsUrl = `${base}/course_settings_get.php?course_id=${courseId}`
         const res = await fetch(settingsUrl, opts)
-        if (res.status === 401) { navigate('/login'); return }
+        if (res.status === 401) { setLoading(false); return }
         if (res.status === 403) {
           setAccessError('You do not have instructor permissions to view this page.')
           setLoading(false)
@@ -76,7 +75,6 @@ export default function CourseSettings() {
           const c = data.course
           setCourseName(c.title || '')
           setCourseCode(c.code || '')
-          setGradingCriteria(c.grading_criteria || '')
           setStartDate(c.course_start_date || '')
           setEndDate(c.course_end_date || '')
           setLoadWarning('')
@@ -91,7 +89,7 @@ export default function CourseSettings() {
         setLoadWarning(warning)
 
         const coursesRes = await fetch(`${base}/courses.php`, opts)
-        if (coursesRes.status === 401) { navigate('/login'); return }
+        if (coursesRes.status === 401) { setLoading(false); return }
         if (coursesRes.ok) {
           const coursesData = await coursesRes.json().catch(() => ({}))
           const list = coursesData.courses || []
@@ -99,7 +97,6 @@ export default function CourseSettings() {
           if (match) {
             setCourseName(match.title || '')
             setCourseCode(match.code || '')
-            setGradingCriteria(match.grading_criteria || '')
             setStartDate(match.course_start_date || '')
             setEndDate(match.course_end_date || '')
           }
@@ -118,10 +115,6 @@ export default function CourseSettings() {
     setSuccessMsg('')
     setErrorMsg('')
 
-    if (!gradingCriteria.trim()) {
-      setErrorMsg('Grading criteria cannot be blank.')
-      return
-    }
     if (startDate && endDate && endDate < startDate) {
       setErrorMsg('Course end date cannot be before the start date.')
       return
@@ -136,7 +129,6 @@ export default function CourseSettings() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           course_id: Number(courseId),
-          grading_criteria: gradingCriteria,
           course_start_date: startDate || null,
           course_end_date: endDate || null
         })
@@ -227,17 +219,6 @@ export default function CourseSettings() {
                 className="course-settings-input"
               />
             </div>
-          </div>
-
-          <div className="course-settings-field">
-            <label htmlFor="cs-grading">Grading Criteria</label>
-            <textarea
-              id="cs-grading"
-              value={gradingCriteria}
-              onChange={(e) => { setGradingCriteria(e.target.value); setSuccessMsg(''); setErrorMsg('') }}
-              className="course-settings-textarea"
-              rows={4}
-            />
           </div>
 
           <button

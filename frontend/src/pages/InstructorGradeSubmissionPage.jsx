@@ -82,7 +82,8 @@ export default function InstructorGradeSubmissionPage() {
     ]);
 
     if (meRes.status === 401 || coursesRes.status === 401) {
-      navigate("/login");
+      setError("You are no longer signed in. Please sign in again.");
+      setLoading(false);
       return;
     }
 
@@ -134,7 +135,8 @@ export default function InstructorGradeSubmissionPage() {
       opts,
     );
     if (res.status === 401) {
-      navigate("/login");
+      setError("You are no longer signed in. Please sign in again.");
+      setLoading(false);
       return;
     }
     const data = await res.json().catch(() => ({}));
@@ -201,7 +203,7 @@ export default function InstructorGradeSubmissionPage() {
         }),
       });
       if (res.status === 401) {
-        navigate("/login");
+        setSaveMsg("You are no longer signed in. Please sign in again.");
         return;
       }
       const data = await res.json().catch(() => ({}));

@@ -49,19 +49,55 @@ if (!tracking_table_exists($conn, 'student_activity_logs')) {
 
 $user_id = (int) $user['id'];
 
+/**
+ * A student is allowed to reference a deadline in their activity log if EITHER:
+ *   (a) they own the deadline row directly (personal to-do), OR
+ *   (b) the deadline belongs to a course they are enrolled in via course_roster
+ *       (so instructor-posted course assignments show up in the "Link to
+ *       deadline" dropdown and save without an Invalid deadline_id error).
+ *
+ * Previously this function only matched (a), which caused every
+ * instructor-owned course deadline picked from the dropdown to be rejected
+ * even when the due date was days in the future.
+ */
 function activity_validate_deadline_for_user(mysqli $conn, $user_id, $deadline_id) {
     if ($deadline_id === null || $deadline_id <= 0) {
         return true;
     }
+
+    // (a) personal deadline
     $stmt = $conn->prepare('SELECT id FROM deadlines WHERE id = ? AND user_id = ? LIMIT 1');
+    if ($stmt !== false) {
+        $stmt->bind_param('ii', $deadline_id, $user_id);
+        $stmt->execute();
+        $own = (bool) $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if ($own) {
+            return true;
+        }
+    }
+
+    // (b) course-roster deadline
+    if (!tracking_table_exists($conn, 'course_roster')) {
+        return false;
+    }
+    $sql = 'SELECT 1
+            FROM deadlines d
+            INNER JOIN courses ic
+                ON ic.user_id = d.user_id AND ic.code = d.course_code
+            INNER JOIN course_roster cr
+                ON cr.instructor_course_id = ic.id AND cr.student_user_id = ?
+            WHERE d.id = ?
+            LIMIT 1';
+    $stmt = $conn->prepare($sql);
     if ($stmt === false) {
         return false;
     }
-    $stmt->bind_param('ii', $deadline_id, $user_id);
+    $stmt->bind_param('ii', $user_id, $deadline_id);
     $stmt->execute();
-    $ok = (bool) $stmt->get_result()->fetch_assoc();
+    $enrolled = (bool) $stmt->get_result()->fetch_assoc();
     $stmt->close();
-    return $ok;
+    return $enrolled;
 }
 
 function activity_row_payload(array $row) {

@@ -78,26 +78,17 @@ export default function CreateCourse() {
   const submitActionRef = useRef('continue')
 
   useEffect(() => {
-    let navigated = false
     const base = getApiBase()
     fetch(`${base}/me.php`, { credentials: 'include' })
-      .then((res) => {
-        if (res.status === 401) {
-          navigated = true
-          navigate('/login')
-          return null
-        }
-        return res.ok ? res.json() : null
-      })
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.success && data?.user?.email) setUserEmail(data.user.email)
       })
       .catch(() => {
-        /* Network errors are not logout; only 401 above redirects to login */
+        /* Silent: the app never auto-redirects to /login. The user logs out
+           themselves from the Logout button in the nav. */
       })
-      .finally(() => {
-        if (!navigated) setAuthChecked(true)
-      })
+      .finally(() => setAuthChecked(true))
   }, [navigate])
 
   useEffect(() => {

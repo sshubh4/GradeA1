@@ -92,13 +92,12 @@ export default function DeadlineSubmissionPage() {
 
   useEffect(() => {
     let cancelled = false
+    const ac = new AbortController()
     const base = getApiBase()
-    fetch(`${base}/me.php`, { credentials: 'include' })
+    fetch(`${base}/me.php`, { credentials: 'include', signal: ac.signal })
       .then((res) => {
-        if (res.status === 401) {
-          navigate('/login')
-          return null
-        }
+        if (cancelled) return null
+        if (res.status === 401) return null
         return res.json()
       })
       .then((data) => {
@@ -111,24 +110,25 @@ export default function DeadlineSubmissionPage() {
       })
     return () => {
       cancelled = true
+      ac.abort()
     }
   }, [navigate])
 
   useEffect(() => {
     if (!authChecked || !deadlineId) return
     const base = getApiBase()
+    const ac = new AbortController()
     setLoading(true)
     setError(null)
     setComment('')
     setSelectedFile(null)
     fetch(`${base}/deadline_submission.php?deadline_id=${encodeURIComponent(deadlineId)}`, {
       credentials: 'include',
+      signal: ac.signal,
     })
       .then(async (res) => {
-        if (res.status === 401) {
-          navigate('/login')
-          return null
-        }
+        if (ac.signal.aborted) return null
+        if (res.status === 401) return null
         const data = await res.json().catch(() => ({}))
         if (!res.ok) {
           const msg = parseSubmissionError(res, data)
@@ -147,8 +147,14 @@ export default function DeadlineSubmissionPage() {
           setError(data.message || 'Could not load assignment.')
         }
       })
-      .catch((err) => setError(err.message || 'Network error'))
-      .finally(() => setLoading(false))
+      .catch((err) => {
+        if (ac.signal.aborted || err?.name === 'AbortError') return
+        setError(err.message || 'Network error')
+      })
+      .finally(() => {
+        if (!ac.signal.aborted) setLoading(false)
+      })
+    return () => ac.abort()
   }, [authChecked, deadlineId, navigate])
 
   useEffect(() => {
@@ -199,7 +205,7 @@ export default function DeadlineSubmissionPage() {
       })
       const data = await res.json().catch(() => ({}))
       if (res.status === 401) {
-        navigate('/login')
+        setError('You are no longer signed in. Please sign in again to submit.')
         return
       }
       if (!res.ok) {

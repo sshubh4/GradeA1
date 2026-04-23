@@ -41,15 +41,12 @@ export default function StudentScheduleUpload() {
     let navigated = false
     const base = getApiBase()
     fetch(`${base}/me.php`, { credentials: 'include' })
-      .then((res) => {
-        if (res.status === 401) { navigated = true; navigate('/login'); return null }
-        return res.ok ? res.json() : null
-      })
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.success && data?.user) setUserEmail(data.user.email)
       })
       .catch(() => {
-        /* Network / CORS errors are not auth failure; only 401 above means logged out */
+        /* Silent: the app never auto-redirects to /login. */
       })
       .finally(() => {
         if (!navigated) setAuthChecked(true)

@@ -423,12 +423,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $comment = ds_normalize_comment(isset($_POST['comment']) ? $_POST['comment'] : '');
 
     $upload_dir = __DIR__ . '/../uploads/submissions';
-    if (!is_dir($upload_dir) && !mkdir($upload_dir, 0775, true)) {
+    if (!is_dir($upload_dir) && !@mkdir($upload_dir, 0777, true)) {
+        $last = error_get_last();
+        $why = $last && isset($last['message']) ? $last['message'] : 'unknown error';
         $conn->close();
-        send_json_response(['success' => false, 'message' => 'Could not create upload directory'], 500);
+        send_json_response([
+            'success' => false,
+            'message' => 'Could not create upload directory (' . $why . ')',
+        ], 500);
     }
     if (is_dir($upload_dir) && !is_writable($upload_dir)) {
-        @chmod($upload_dir, 0775);
+        @chmod($upload_dir, 0777);
+    }
+    if (!is_writable($upload_dir)) {
+        $conn->close();
+        send_json_response([
+            'success' => false,
+            'message' => 'Upload directory is not writable on the server. Ask an admin to run: chmod 777 backend/uploads/submissions',
+        ], 500);
     }
 
     /**

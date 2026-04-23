@@ -55,10 +55,7 @@ export default function ClasslistSettingsPage() {
 
   const loadRoster = useCallback(async (courseId, base, opts) => {
     const res = await fetch(`${base}/course_roster.php?course_id=${courseId}`, opts);
-    if (res.status === 401) {
-      navigate("/login");
-      return false;
-    }
+    if (res.status === 401) return false;
     if (res.status === 503) {
       const data = await res.json().catch(() => ({}));
       setPageError(
@@ -87,7 +84,8 @@ export default function ClasslistSettingsPage() {
     }
 
     const base = getApiBase();
-    const opts = { credentials: "include" };
+    const ac = new AbortController();
+    const opts = { credentials: "include", signal: ac.signal };
     let cancelled = false;
 
     (async () => {
@@ -99,12 +97,9 @@ export default function ClasslistSettingsPage() {
         fetch(`${base}/me.php`, opts),
       ]);
 
-      if (cancelled) return;
+      if (cancelled || ac.signal.aborted) return;
 
-      if (coursesRes.status === 401 || meRes.status === 401) {
-        navigate("/login");
-        return;
-      }
+      if (coursesRes.status === 401 || meRes.status === 401) return;
 
       if (!meRes.ok) {
         setPageError("Could not load your account.");
@@ -156,6 +151,7 @@ export default function ClasslistSettingsPage() {
 
     return () => {
       cancelled = true;
+      ac.abort();
     };
   }, [validSlug, normalizedSlug, navigate, loadRoster]);
 
@@ -181,7 +177,7 @@ export default function ClasslistSettingsPage() {
       });
 
       if (res.status === 401) {
-        navigate("/login");
+        setFormError("You are no longer signed in. Please sign in again.");
         return;
       }
 
