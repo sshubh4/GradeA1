@@ -46,20 +46,7 @@ const formatDate = (iso) => {
 }
 
 const localStorageKey = (courseId) => `forum_posts_course_${courseId}`
-const localRepliesStorageKey = (courseId) => `forum_replies_course_${courseId}`
-
-const normalizeReply = (reply) => ({
-  id: reply?.id ?? `reply-${Date.now()}-${Math.random()}`,
-  body: String(reply?.body || ''),
-  author_name: String(reply?.author_name || 'Unknown'),
-  created_at: reply?.created_at || new Date().toISOString(),
-  local_only: Boolean(reply?.local_only)
-})
-
-const normalizePost = (post) => ({
-  ...post,
-  replies: Array.isArray(post?.replies) ? post.replies.map(normalizeReply) : []
-})
+const containsBlockedMarkup = (text) => /[<>]/.test(text) || /<\s*script/i.test(text)
 
 export default function ForumPage() {
   const { courseSlug } = useParams()
@@ -78,6 +65,7 @@ export default function ForumPage() {
   const [replyDrafts, setReplyDrafts] = useState({})
   const [replyErrors, setReplyErrors] = useState({})
   const [replySuccess, setReplySuccess] = useState({})
+  const [replySavingByPost, setReplySavingByPost] = useState({})
   const [localRepliesByPost, setLocalRepliesByPost] = useState({})
   const [fallbackLocalMode, setFallbackLocalMode] = useState(false)
 
@@ -183,6 +171,18 @@ export default function ForumPage() {
     window.localStorage.setItem(localRepliesStorageKey(courseId), JSON.stringify(nextRepliesByPost))
   }
 
+  const handlePostTitleChange = (value) => {
+    setPostTitle(value)
+    setFormError(null)
+    setFormSuccess(null)
+  }
+
+  const handlePostBodyChange = (value) => {
+    setPostBody(value)
+    setFormError(null)
+    setFormSuccess(null)
+  }
+
   const getRepliesForPost = (post) => {
     const storedReplies = Array.isArray(post.replies) ? post.replies : []
     if (post.local_only || fallbackLocalMode) return storedReplies
@@ -199,6 +199,7 @@ export default function ForumPage() {
   const handleCreateReply = async (post, e) => {
     e.preventDefault()
     if (!course?.id) return
+    if (replySavingByPost[post.id]) return
 
     const draft = String(replyDrafts[post.id] || '').trim()
     if (draft.length < 2) {
@@ -217,6 +218,8 @@ export default function ForumPage() {
       created_at: new Date().toISOString(),
       local_only: true
     }
+
+    setReplySavingByPost((prev) => ({ ...prev, [post.id]: true }))
 
     if (post.local_only || fallbackLocalMode) {
       setPosts((prev) => {
@@ -255,6 +258,13 @@ export default function ForumPage() {
                 : p
             )
           )
+          setLocalRepliesByPost((prev) => {
+            const key = String(post.id)
+            if (!Array.isArray(prev[key]) || prev[key].length === 0) return prev
+            const nextReplies = { ...prev, [key]: [] }
+            persistLocalReplies(course.id, nextReplies)
+            return nextReplies
+          })
           setReplyDrafts((prev) => ({ ...prev, [post.id]: '' }))
           setReplyErrors((prev) => ({ ...prev, [post.id]: null }))
           setReplySuccess((prev) => ({ ...prev, [post.id]: 'Reply posted successfully.' }))
@@ -308,6 +318,14 @@ export default function ForumPage() {
       ...prev,
       [post.id]: 'Reply saved locally.'
     }))
+    setReplySavingByPost((prev) => ({ ...prev, [post.id]: false }))
+    return
+  }
+
+  const handleReplySubmit = (post, e) => {
+    handleCreateReply(post, e).finally(() => {
+      setReplySavingByPost((prev) => ({ ...prev, [post.id]: false }))
+    })
   }
 
   const handleCreatePost = async (e) => {
@@ -329,6 +347,10 @@ export default function ForumPage() {
     }
     if (body.length > 5000) {
       setFormError('Post content must be 5000 characters or fewer.')
+      return
+    }
+    if (containsBlockedMarkup(title) || containsBlockedMarkup(body)) {
+      setFormError('HTML tags and script content are not allowed in forum posts.')
       return
     }
 
@@ -477,7 +499,7 @@ export default function ForumPage() {
                     <input
                       type="text"
                       value={postTitle}
-                      onChange={(e) => setPostTitle(e.target.value)}
+                      onChange={(e) => handlePostTitleChange(e.target.value)}
                       placeholder="Enter a clear discussion title"
                       maxLength={120}
                       required
@@ -487,7 +509,7 @@ export default function ForumPage() {
                     <span>Post</span>
                     <textarea
                       value={postBody}
-                      onChange={(e) => setPostBody(e.target.value)}
+                      onChange={(e) => handlePostBodyChange(e.target.value)}
                       placeholder="Describe your question or update..."
                       rows={6}
                       maxLength={5000}
@@ -546,7 +568,7 @@ export default function ForumPage() {
                           )}
                           <form
                             className="forum-page-reply-form"
-                            onSubmit={(e) => handleCreateReply(post, e)}
+                            onSubmit={(e) => handleReplySubmit(post, e)}
                           >
                             <label className="forum-page-field">
                               <span>Write a reply</span>
@@ -569,8 +591,12 @@ export default function ForumPage() {
                                 {replySuccess[post.id]}
                               </p>
                             )}
-                            <button type="submit" className="forum-page-submit forum-page-reply-submit">
-                              Reply
+                            <button
+                              type="submit"
+                              className="forum-page-submit forum-page-reply-submit"
+                              disabled={Boolean(replySavingByPost[post.id])}
+                            >
+                              {replySavingByPost[post.id] ? 'Replying…' : 'Reply'}
                             </button>
                           </form>
                         </div>

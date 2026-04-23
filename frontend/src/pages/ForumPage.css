@@ -248,11 +248,16 @@
   font-size: 1rem;
   font-weight: 700;
   color: #0f2c59;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .forum-page-post-body {
   margin: 0 0 8px;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   font-size: 15px;
   line-height: 1.5;
   color: #101828;
@@ -307,6 +312,8 @@
 .forum-page-reply-body {
   margin: 0 0 6px;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   font-size: 14px;
   line-height: 1.45;
   color: #101828;

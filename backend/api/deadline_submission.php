@@ -6,6 +6,9 @@
  * POST multipart: deadline_id, file, replace_submission=1 (optional), comment (optional text)
  *
  * Creates table deadline_submissions on first use; adds student_comment column when missing.
+ *
+ * Optional env DEADLINE_SUBMISSION_UPLOAD_DIR: absolute path to a writable directory for PDFs
+ * (use when the repo/deploy tree is not writable by the web server user).
  */
 
 require_once __DIR__ . '/auth_helper.php';
@@ -422,48 +425,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $comment = ds_normalize_comment(isset($_POST['comment']) ? $_POST['comment'] : '');
 
-    $upload_dir = __DIR__ . '/../uploads/submissions';
-    if (!is_dir($upload_dir) && !@mkdir($upload_dir, 0777, true)) {
-        $last = error_get_last();
-        $why = $last && isset($last['message']) ? $last['message'] : 'unknown error';
+    $env_upload = getenv('DEADLINE_SUBMISSION_UPLOAD_DIR');
+    $upload_dir = (is_string($env_upload) && $env_upload !== '')
+        ? rtrim($env_upload, "/\\")
+        : (__DIR__ . '/../uploads/submissions');
+    if (!is_dir($upload_dir) && !mkdir($upload_dir, 0755, true)) {
         $conn->close();
         send_json_response([
             'success' => false,
             'message' => 'Could not create upload directory (' . $why . ')',
         ], 500);
     }
-    if (is_dir($upload_dir) && !is_writable($upload_dir)) {
-        @chmod($upload_dir, 0777);
-    }
     if (!is_writable($upload_dir)) {
+        error_log('deadline_submission: upload directory not writable: ' . $upload_dir);
         $conn->close();
-        send_json_response([
-            'success' => false,
-            'message' => 'Upload directory is not writable on the server. Ask an admin to run: chmod 777 backend/uploads/submissions',
-        ], 500);
+        send_json_response(['success' => false, 'message' => 'Upload directory is not writable on the server.'], 500);
     }
-
-    /**
-     * Save an uploaded tmp file to destination. Prefer move_uploaded_file; fall back to copy+unlink
-     * when tmp and destination live on different volumes (some hosts) or move fails.
-     *
-     * @param string $tmp_path
-     * @param string $dest
-     * @return bool
-     */
-    $ds_save_upload = function ($tmp_path, $dest) {
-        if (move_uploaded_file($tmp_path, $dest)) {
-            return true;
-        }
-        if (!is_uploaded_file($tmp_path)) {
-            return false;
-        }
-        if (@copy($tmp_path, $dest)) {
-            @unlink($tmp_path);
-            return true;
-        }
-        return false;
-    };
 
     $old_stored = null;
     $q = $conn->prepare('SELECT stored_filename FROM deadline_submissions WHERE user_id = ? AND deadline_id = ? LIMIT 1');
@@ -486,7 +463,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stored = $student_id . '_' . $deadline_id . '_' . bin2hex(random_bytes(8)) . '.pdf';
     $dest = $upload_dir . '/' . $stored;
 
-    if (!$ds_save_upload($tmp_path, $dest)) {
+    if (!move_uploaded_file($tmp_path, $dest)) {
+        error_log('deadline_submission: move_uploaded_file failed tmp=' . $tmp_path . ' dest=' . $dest);
         $conn->close();
         $writable = is_writable($upload_dir);
         $hint = 'On Aptitude/Cattle, SSH in and ensure backend/uploads/submissions is writable by the web server, e.g. chmod 775 and correct owner (often www-data), or chgrp to the web group.';
