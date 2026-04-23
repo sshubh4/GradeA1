@@ -6,6 +6,9 @@
  * POST multipart: deadline_id, file, replace_submission=1 (optional), comment (optional text)
  *
  * Creates table deadline_submissions on first use; adds student_comment column when missing.
+ *
+ * Optional env DEADLINE_SUBMISSION_UPLOAD_DIR: absolute path to a writable directory for PDFs
+ * (use when the repo/deploy tree is not writable by the web server user).
  */
 
 require_once __DIR__ . '/auth_helper.php';
@@ -132,11 +135,23 @@ if (ds_user_is_instructor($user)) {
 /**
  * @return array|null
  */
+function ds_column_exists(mysqli $conn, $col) {
+    $safe = $conn->real_escape_string($col);
+    $r = $conn->query("SHOW COLUMNS FROM deadlines LIKE '$safe'");
+    return $r && $r->num_rows > 0;
+}
+
 function ds_fetch_deadline_by_id(mysqli $conn, $deadline_id, $has_event_kind) {
-    $cols = $has_event_kind
-        ? 'id, user_id, title, course_code, due_date, event_kind'
-        : 'id, user_id, title, course_code, due_date';
-    $sql = "SELECT $cols FROM deadlines WHERE id = ? LIMIT 1";
+    $cols = ['id', 'user_id', 'title', 'course_code', 'due_date'];
+    if ($has_event_kind) {
+        $cols[] = 'event_kind';
+    }
+    foreach (['description', 'points', 'submission_params', 'grading_criteria'] as $c) {
+        if (ds_column_exists($conn, $c)) {
+            $cols[] = $c;
+        }
+    }
+    $sql = 'SELECT ' . implode(', ', $cols) . ' FROM deadlines WHERE id = ? LIMIT 1';
     $st = $conn->prepare($sql);
     if ($st === false) {
         return null;
@@ -288,19 +303,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
     $dt = new DateTime($deadline['due_date']);
 
+    $attachments = [];
+    if (ds_table_exists($conn, 'deadline_attachments')) {
+        $a = $conn->prepare(
+            'SELECT id, original_filename, mime_type, file_size, created_at
+             FROM deadline_attachments WHERE deadline_id = ? ORDER BY id ASC'
+        );
+        if ($a) {
+            $a->bind_param('i', $deadline_id);
+            $a->execute();
+            $ar = $a->get_result();
+            while ($arow = $ar->fetch_assoc()) {
+                $attachments[] = [
+                    'id' => (int) $arow['id'],
+                    'original_filename' => $arow['original_filename'],
+                    'mime_type' => $arow['mime_type'],
+                    'file_size' => (int) $arow['file_size'],
+                    'created_at' => $arow['created_at'],
+                ];
+            }
+            $a->close();
+        }
+    }
+
     $conn->close();
+
+    $deadline_payload = [
+        'id' => (int) $deadline['id'],
+        'title' => $deadline['title'],
+        'course_code' => $deadline['course_code'],
+        'due_date' => $dt->format('c'),
+        'due_passed' => $due_passed,
+        'is_exam' => $is_exam,
+    ];
+    foreach (['description', 'submission_params', 'grading_criteria'] as $c) {
+        if (array_key_exists($c, $deadline)) {
+            $deadline_payload[$c] = $deadline[$c] !== null ? (string) $deadline[$c] : '';
+        }
+    }
+    if (array_key_exists('points', $deadline)) {
+        $deadline_payload['points'] = $deadline['points'] !== null ? (int) $deadline['points'] : null;
+    }
 
     send_json_response([
         'success' => true,
-        'deadline' => [
-            'id' => (int) $deadline['id'],
-            'title' => $deadline['title'],
-            'course_code' => $deadline['course_code'],
-            'due_date' => $dt->format('c'),
-            'due_passed' => $due_passed,
-            'is_exam' => $is_exam,
-        ],
+        'deadline' => $deadline_payload,
         'submission' => $submission,
+        'attachments' => $attachments,
     ], 200);
 }
 
@@ -376,36 +425,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $comment = ds_normalize_comment(isset($_POST['comment']) ? $_POST['comment'] : '');
 
-    $upload_dir = __DIR__ . '/../uploads/submissions';
-    if (!is_dir($upload_dir) && !mkdir($upload_dir, 0775, true)) {
+    $env_upload = getenv('DEADLINE_SUBMISSION_UPLOAD_DIR');
+    $upload_dir = (is_string($env_upload) && $env_upload !== '')
+        ? rtrim($env_upload, "/\\")
+        : (__DIR__ . '/../uploads/submissions');
+    if (!is_dir($upload_dir) && !mkdir($upload_dir, 0755, true)) {
         $conn->close();
         send_json_response(['success' => false, 'message' => 'Could not create upload directory'], 500);
     }
-    if (is_dir($upload_dir) && !is_writable($upload_dir)) {
-        @chmod($upload_dir, 0775);
+    if (!is_writable($upload_dir)) {
+        error_log('deadline_submission: upload directory not writable: ' . $upload_dir);
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'Upload directory is not writable on the server.'], 500);
     }
-
-    /**
-     * Save an uploaded tmp file to destination. Prefer move_uploaded_file; fall back to copy+unlink
-     * when tmp and destination live on different volumes (some hosts) or move fails.
-     *
-     * @param string $tmp_path
-     * @param string $dest
-     * @return bool
-     */
-    $ds_save_upload = function ($tmp_path, $dest) {
-        if (move_uploaded_file($tmp_path, $dest)) {
-            return true;
-        }
-        if (!is_uploaded_file($tmp_path)) {
-            return false;
-        }
-        if (@copy($tmp_path, $dest)) {
-            @unlink($tmp_path);
-            return true;
-        }
-        return false;
-    };
 
     $old_stored = null;
     $q = $conn->prepare('SELECT stored_filename FROM deadline_submissions WHERE user_id = ? AND deadline_id = ? LIMIT 1');
@@ -428,7 +460,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stored = $student_id . '_' . $deadline_id . '_' . bin2hex(random_bytes(8)) . '.pdf';
     $dest = $upload_dir . '/' . $stored;
 
-    if (!$ds_save_upload($tmp_path, $dest)) {
+    if (!move_uploaded_file($tmp_path, $dest)) {
+        error_log('deadline_submission: move_uploaded_file failed tmp=' . $tmp_path . ' dest=' . $dest);
         $conn->close();
         $writable = is_writable($upload_dir);
         $hint = 'On Aptitude/Cattle, SSH in and ensure backend/uploads/submissions is writable by the web server, e.g. chmod 775 and correct owner (often www-data), or chgrp to the web group.';

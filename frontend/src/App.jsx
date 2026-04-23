@@ -8,7 +8,9 @@ import CreateCourse from './pages/CreateCourse'
 import OnboardingSetup from './pages/OnboardingSetup'
 import StudentScheduleUpload from './pages/StudentScheduleUpload'
 import MyPerformance from './pages/MyPerformance'
-import CourseHomePage from './pages/CourseHomePage'
+import CourseLayout from './pages/CourseLayout'
+import { CourseAssignmentsOutlet } from './pages/CourseHomePage'
+import ForumPage from './pages/ForumPage'
 import StudentGradesPage from './pages/StudentGradesPage'
 import ClasslistSettingsPage from './pages/ClasslistSettingsPage'
 import CourseSettings from './pages/CourseSettings'
@@ -26,8 +28,13 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/homepage" element={<HomePage />} />
         <Route path="/submit-deadline/:deadlineId" element={<DeadlineSubmissionPage />} />
-        <Route path="/course/:courseSlug" element={<CourseHomePage />} />
-        <Route path="/course/:courseSlug/grades" element={<StudentGradesPage />} />
+        {/* Full-page views (not nested in course shell — same as old hero buttons next to syllabus) */}
+        <Route path="/course/:courseSlug/forum" element={<ForumPage />} />
+        <Route path="/course/:courseSlug/classlist" element={<ClasslistSettingsPage />} />
+        <Route path="/course/:courseSlug" element={<CourseLayout />}>
+          <Route index element={<CourseAssignmentsOutlet />} />
+          <Route path="grades" element={<StudentGradesPage />} />
+        </Route>
         <Route
           path="/course/:courseSlug/assignment/:deadlineId"
           element={<InstructorAssignmentSubmissionsPage />}
@@ -36,7 +43,6 @@ function App() {
           path="/course/:courseSlug/assignment/:deadlineId/submission/:studentUserId"
           element={<InstructorGradeSubmissionPage />}
         />
-        <Route path="/course/:courseSlug/classlist" element={<ClasslistSettingsPage />} />
         <Route path="/forgot-password" element={<ForgetPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/create-account" element={<CreateAccount />} />
@@ -51,7 +57,8 @@ function App() {
         <Route path="/my-performance.php" element={<MyPerformance />} />
         <Route path="/course_settings" element={<CourseSettings />} />
         <Route path="/course_settings.php" element={<CourseSettings />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        {/* Unknown paths: go to dashboard; HomePage will 401→login only if truly signed out */}
+        <Route path="*" element={<Navigate to="/homepage" replace />} />
       </Routes>
     </Router>
   )

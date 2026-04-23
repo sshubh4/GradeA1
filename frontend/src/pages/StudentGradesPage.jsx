@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import AppNav from '../components/AppNav'
 import { isInstructor } from '../utils/userRole'
 import './StudentGradesPage.css'
 
@@ -131,12 +130,8 @@ export default function StudentGradesPage() {
   }, [courseSlug, navigate])
 
   return (
-    <div className="student-grades-root">
-      <AppNav userEmail={userEmail} activePage="homepage" brandMobileLabel={course?.code || 'Grades'} />
+    <div className="course-tab-panel student-grades-root">
       <main className="student-grades-main">
-        <button type="button" className="student-grades-back" onClick={() => navigate(`/course/${courseSlug}`)}>
-          Back to Course
-        </button>
         <h1 className="student-grades-title">Student Grades</h1>
         {course && (
           <p className="student-grades-subtitle">

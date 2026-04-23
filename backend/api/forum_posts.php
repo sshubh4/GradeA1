@@ -1,8 +1,13 @@
 <?php
 /**
- * Forum posts — list and create for a course the user can access.
+ * Course discussion forum — GET list, POST new post.
+ * Frontend: frontend/src/pages/ForumPage.jsx
+ *
  * Posts are stored on the canonical instructor course row so roster students
  * and the instructor share one thread.
+ *
+ * GET  ?course_id=<int>
+ * POST JSON { course_id, title, body }
  */
 
 require_once __DIR__ . '/auth_helper.php';
@@ -39,6 +44,7 @@ if (!forum_posts_table_exists($conn)) {
     $conn->close();
     send_json_response(['success' => false, 'message' => 'Forum table unavailable'], 503);
 }
+forum_replies_ensure_table($conn);
 
 $userId = (int) $user['id'];
 $method = $_SERVER['REQUEST_METHOD'];
@@ -54,6 +60,7 @@ if ($method === 'GET') {
         $conn->close();
         send_json_response(['success' => false, 'message' => 'Invalid course_id'], 400);
     }
+
     $row = forum_fetch_user_course_row($conn, $userId, $courseId);
     if ($row === null) {
         $conn->close();
@@ -80,25 +87,62 @@ if ($method === 'GET') {
     $stmt->execute();
     $result = $stmt->get_result();
     $posts = [];
+    $postIds = [];
     while ($r = $result->fetch_assoc()) {
-        $ts = $r['created_at'] ?? null;
-        $iso = null;
-        if ($ts !== null) {
-            $t = strtotime((string) $ts);
-            $iso = $t !== false ? gmdate('c', $t) : (string) $ts;
-        }
+        $postId = (int) $r['id'];
         $posts[] = [
-            'id' => (int) $r['id'],
+            'id' => $postId,
             'title' => $r['title'],
             'body' => $r['body'],
             'author_name' => $r['author_name'],
-            'created_at' => $iso,
+            'created_at' => forum_timestamp_to_iso($r['created_at'] ?? null),
+            'replies' => [],
         ];
+        $postIds[] = $postId;
     }
     $stmt->close();
+
+    if (!empty($postIds) && forum_replies_table_exists($conn)) {
+        $placeholders = implode(', ', array_fill(0, count($postIds), '?'));
+        $replySql = 'SELECT fr.id, fr.post_id, fr.body, fr.created_at,
+                            COALESCE(NULLIF(TRIM(u.username), \'\'), u.email, \'Unknown\') AS author_name
+                     FROM forum_replies fr
+                     INNER JOIN users u ON u.id = fr.user_id
+                     WHERE fr.post_id IN (' . $placeholders . ')
+                     ORDER BY fr.created_at DESC, fr.id DESC';
+        $replyStmt = $conn->prepare($replySql);
+        if ($replyStmt !== false) {
+            $types = str_repeat('i', count($postIds));
+            $params = [$types];
+            foreach ($postIds as $idx => $id) {
+                $params[] = &$postIds[$idx];
+            }
+            call_user_func_array([$replyStmt, 'bind_param'], $params);
+            $replyStmt->execute();
+            $replyResult = $replyStmt->get_result();
+            $repliesByPost = [];
+            while ($reply = $replyResult->fetch_assoc()) {
+                $replyPostId = (int) $reply['post_id'];
+                if (!isset($repliesByPost[$replyPostId])) {
+                    $repliesByPost[$replyPostId] = [];
+                }
+                $repliesByPost[$replyPostId][] = [
+                    'id' => (int) $reply['id'],
+                    'body' => $reply['body'],
+                    'author_name' => $reply['author_name'],
+                    'created_at' => forum_timestamp_to_iso($reply['created_at'] ?? null),
+                ];
+            }
+            $replyStmt->close();
+
+            foreach ($posts as $idx => $post) {
+                $posts[$idx]['replies'] = $repliesByPost[$post['id']] ?? [];
+            }
+        }
+    }
+
     $conn->close();
-    echo json_encode(['posts' => $posts]);
-    exit;
+    send_json_response(['success' => true, 'posts' => $posts], 200);
 }
 
 if ($method === 'POST') {
@@ -108,11 +152,13 @@ if ($method === 'POST') {
         $conn->close();
         send_json_response(['success' => false, 'message' => 'Invalid JSON'], 400);
     }
+
     $courseId = isset($data['course_id']) ? (int) $data['course_id'] : 0;
     if ($courseId < 1) {
         $conn->close();
         send_json_response(['success' => false, 'message' => 'Invalid course_id'], 400);
     }
+
     $title = isset($data['title']) ? trim((string) $data['title']) : '';
     $body = '';
     if (isset($data['body'])) {
@@ -120,19 +166,26 @@ if ($method === 'POST') {
     } elseif (isset($data['content'])) {
         $body = trim((string) $data['content']);
     }
-    if (strlen($title) < 3) {
+
+$char_len = function (string $value): int {
+    return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
+};
+$titleLen = $char_len($title);
+$bodyLen = $char_len($body);
+
+if ($titleLen < 3) {
         $conn->close();
         send_json_response(['success' => false, 'message' => 'Title must be at least 3 characters'], 422);
     }
-    if (strlen($title) > 120) {
+if ($titleLen > 120) {
         $conn->close();
         send_json_response(['success' => false, 'message' => 'Title must be 120 characters or fewer'], 422);
     }
-    if (strlen($body) < 10) {
+if ($bodyLen < 10) {
         $conn->close();
         send_json_response(['success' => false, 'message' => 'Post content must be at least 10 characters'], 422);
     }
-    if (strlen($body) > 5000) {
+if ($bodyLen > 5000) {
         $conn->close();
         send_json_response(['success' => false, 'message' => 'Post content must be 5000 characters or fewer'], 422);
     }
@@ -166,11 +219,6 @@ if ($method === 'POST') {
     $newId = (int) $conn->insert_id;
     $stmt->close();
 
-    $author = trim((string) ($user['username'] ?? ''));
-    if ($author === '') {
-        $author = (string) ($user['email'] ?? 'Unknown');
-    }
-
     $conn->close();
     send_json_response([
         'success' => true,
@@ -178,8 +226,9 @@ if ($method === 'POST') {
             'id' => $newId,
             'title' => $title,
             'body' => $body,
-            'author_name' => $author,
+            'author_name' => forum_user_display_name($user),
             'created_at' => gmdate('c'),
+            'replies' => [],
         ],
     ], 201);
 }
