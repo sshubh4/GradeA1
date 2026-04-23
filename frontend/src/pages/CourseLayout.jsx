@@ -183,10 +183,7 @@ export default function CourseLayout() {
     fetch(`${base}/courses.php`, opts)
       .then(async (coursesRes) => {
         if (signal.aborted) return;
-        if (coursesRes.status === 401) {
-          navigate("/login");
-          return;
-        }
+        if (coursesRes.status === 401) return;
         if (!coursesRes.ok) {
           setError(`Failed to load courses (${coursesRes.status})`);
           return;
@@ -212,7 +209,6 @@ export default function CourseLayout() {
         ]).then(async ([courseRes, deadlinesRes, meRes]) => {
           if (signal.aborted) return;
           if (courseRes.status === 401 || deadlinesRes.status === 401) {
-            navigate("/login");
             return;
           }
           if (!courseRes.ok) {
@@ -275,10 +271,7 @@ export default function CourseLayout() {
     const res = await fetch(`${base}/deadlines.php?course_id=${course.id}`, {
       credentials: "include",
     });
-    if (res.status === 401) {
-      navigate("/login");
-      return;
-    }
+    if (res.status === 401) return;
     if (!res.ok) return;
     const dd = await res.json().catch(() => ({}));
     if (dd.success) {
@@ -346,7 +339,7 @@ export default function CourseLayout() {
       });
 
       if (res.status === 401) {
-        navigate("/login");
+        setSyllabusUploadError("You are no longer signed in. Please sign in again.");
         return;
       }
 
@@ -381,10 +374,7 @@ export default function CourseLayout() {
           cache: "no-store",
         });
 
-        if (res.status === 401) {
-          navigate("/login");
-          return;
-        }
+        if (res.status === 401) return;
         if (!res.ok) {
           return;
         }
@@ -430,7 +420,7 @@ export default function CourseLayout() {
       });
 
       if (res.status === 401) {
-        navigate("/login");
+        setSyllabusDownloadError("You are no longer signed in. Please sign in again.");
         return;
       }
 

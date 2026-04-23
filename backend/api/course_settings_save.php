@@ -38,7 +38,9 @@ if (!is_array($body)) {
 }
 
 $course_id = $body['course_id'] ?? null;
-$grading_criteria = $body['grading_criteria'] ?? '';
+// grading_criteria is no longer surfaced in the Course Settings UI; accept it
+// if a caller still sends it (for backward compatibility) but do not require it.
+$grading_criteria = array_key_exists('grading_criteria', $body) ? $body['grading_criteria'] : null;
 $course_start_date = $body['course_start_date'] ?? null;
 $course_end_date = $body['course_end_date'] ?? null;
 
@@ -47,12 +49,8 @@ if (!is_int($course_id) && !ctype_digit((string) $course_id)) {
 }
 $course_id = (int) $course_id;
 
-if (!is_string($grading_criteria)) {
+if ($grading_criteria !== null && !is_string($grading_criteria)) {
     send_json_response(['success' => false, 'message' => 'Invalid grading_criteria'], 400);
-}
-
-if (trim($grading_criteria) === '') {
-    send_json_response(['success' => false, 'message' => 'Grading criteria cannot be blank'], 400);
 }
 
 // Normalize dates: allow null / empty string. If provided, must be YYYY-MM-DD.
@@ -80,27 +78,37 @@ if ($conn === null) {
     send_json_response(['success' => false, 'message' => 'Database connection failed'], 500);
 }
 
-// Ensure columns exist (helpful error if migration wasn't run)
-$cols_grading = $conn->query("SHOW COLUMNS FROM courses LIKE 'grading_criteria'");
+// Ensure the date columns exist (grading_criteria is optional now that it is
+// no longer editable from the UI, so we don't fail if that column is missing).
 $cols_start = $conn->query("SHOW COLUMNS FROM courses LIKE 'course_start_date'");
 $cols_end = $conn->query("SHOW COLUMNS FROM courses LIKE 'course_end_date'");
-$has_settings = ($cols_grading && $cols_grading->num_rows > 0) && ($cols_start && $cols_start->num_rows > 0) && ($cols_end && $cols_end->num_rows > 0);
-if (!$has_settings) {
+$has_dates = ($cols_start && $cols_start->num_rows > 0) && ($cols_end && $cols_end->num_rows > 0);
+if (!$has_dates) {
     $conn->close();
     send_json_response(['success' => false, 'message' => 'Course settings columns missing. Run migration.'], 500);
 }
 
+$cols_grading = $conn->query("SHOW COLUMNS FROM courses LIKE 'grading_criteria'");
+$has_grading_column = ($cols_grading && $cols_grading->num_rows > 0);
+
 $user_id = (int) $user['id'];
-$safe_grading = htmlspecialchars($grading_criteria, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-$stmt = $conn->prepare("UPDATE courses SET grading_criteria = ?, course_start_date = ?, course_end_date = ? WHERE id = ? AND user_id = ?");
-if ($stmt === false) {
-    $conn->close();
-    send_json_response(['success' => false, 'message' => 'Database error'], 500);
+if ($grading_criteria !== null && $has_grading_column) {
+    $safe_grading = htmlspecialchars($grading_criteria, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $stmt = $conn->prepare("UPDATE courses SET grading_criteria = ?, course_start_date = ?, course_end_date = ? WHERE id = ? AND user_id = ?");
+    if ($stmt === false) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'Database error'], 500);
+    }
+    $stmt->bind_param("sssii", $safe_grading, $course_start_date, $course_end_date, $course_id, $user_id);
+} else {
+    $stmt = $conn->prepare("UPDATE courses SET course_start_date = ?, course_end_date = ? WHERE id = ? AND user_id = ?");
+    if ($stmt === false) {
+        $conn->close();
+        send_json_response(['success' => false, 'message' => 'Database error'], 500);
+    }
+    $stmt->bind_param("ssii", $course_start_date, $course_end_date, $course_id, $user_id);
 }
-
-// Bind strings (or null) for dates; mysqli will convert nulls properly.
-$stmt->bind_param("sssii", $safe_grading, $course_start_date, $course_end_date, $course_id, $user_id);
 $ok = $stmt->execute();
 $affected = $stmt->affected_rows;
 

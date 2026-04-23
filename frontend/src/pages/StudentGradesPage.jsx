@@ -62,8 +62,8 @@ export default function StudentGradesPage() {
     setError(null)
     Promise.all([fetch(`${base}/me.php`, opts), fetch(`${base}/courses.php`, opts)])
       .then(async ([meRes, coursesRes]) => {
+        if (ac.signal.aborted) return
         if (meRes.status === 401 || coursesRes.status === 401) {
-          navigate('/login')
           return
         }
 
@@ -94,10 +94,8 @@ export default function StudentGradesPage() {
         setCourse(matchedCourse)
 
         const deadlinesRes = await fetch(`${base}/deadlines.php?course_id=${matchedCourse.id}`, opts)
-        if (deadlinesRes.status === 401) {
-          navigate('/login')
-          return
-        }
+        if (ac.signal.aborted) return
+        if (deadlinesRes.status === 401) return
         if (!deadlinesRes.ok) {
           setError(`Failed to load grades (${deadlinesRes.status}).`)
           return

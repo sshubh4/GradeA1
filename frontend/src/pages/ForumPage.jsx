@@ -94,10 +94,8 @@ export default function ForumPage() {
 
     const load = async () => {
       const coursesRes = await fetch(`${base}/courses.php`, opts)
-      if (coursesRes.status === 401) {
-        navigate('/login')
-        return
-      }
+      if (ac.signal.aborted) return
+      if (coursesRes.status === 401) return
       if (!coursesRes.ok) {
         setError(`Failed to load courses (${coursesRes.status})`)
         return
@@ -114,10 +112,8 @@ export default function ForumPage() {
       setCourse(matched)
 
       const meRes = await fetch(`${base}/me.php`, opts)
-      if (meRes.status === 401) {
-        navigate('/login')
-        return
-      }
+      if (ac.signal.aborted) return
+      if (meRes.status === 401) return
       if (meRes.ok) {
         const meData = await meRes.json()
         if (meData?.success && meData?.user) {
@@ -127,10 +123,8 @@ export default function ForumPage() {
       }
 
       const postsRes = await fetch(`${base}/forum_posts.php?course_id=${matched.id}`, opts)
-      if (postsRes.status === 401) {
-        navigate('/login')
-        return
-      }
+      if (ac.signal.aborted) return
+      if (postsRes.status === 401) return
 
       if (postsRes.ok) {
         const data = await postsRes.json().catch(() => ({}))
@@ -250,7 +244,7 @@ export default function ForumPage() {
         })
 
         if (res.status === 401) {
-          navigate('/login')
+          setReplyErrors((prev) => ({ ...prev, [post.id]: 'You are no longer signed in.' }))
           return
         }
 
@@ -378,7 +372,7 @@ export default function ForumPage() {
       })
 
       if (res.status === 401) {
-        navigate('/login')
+        setFormError('You are no longer signed in.')
         return
       }
 

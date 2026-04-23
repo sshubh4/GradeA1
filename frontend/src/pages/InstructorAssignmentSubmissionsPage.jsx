@@ -69,7 +69,8 @@ export default function InstructorAssignmentSubmissionsPage() {
     ]);
 
     if (meRes.status === 401 || coursesRes.status === 401) {
-      navigate("/login");
+      setError("You are no longer signed in. Please sign in again.");
+      setLoading(false);
       return;
     }
 
@@ -119,7 +120,8 @@ export default function InstructorAssignmentSubmissionsPage() {
       opts,
     );
     if (subRes.status === 401) {
-      navigate("/login");
+      setError("You are no longer signed in. Please sign in again.");
+      setLoading(false);
       return;
     }
     const subData = await subRes.json().catch(() => ({}));

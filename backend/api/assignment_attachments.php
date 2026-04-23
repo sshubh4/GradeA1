@@ -335,12 +335,24 @@ if ($method === 'POST') {
         $mime = 'application/octet-stream';
     }
 
-    if (!is_dir($upload_dir) && !mkdir($upload_dir, 0775, true)) {
+    if (!is_dir($upload_dir) && !@mkdir($upload_dir, 0777, true)) {
+        $last = error_get_last();
+        $why = $last && isset($last['message']) ? $last['message'] : 'unknown error';
         $conn->close();
-        send_json_response(['success' => false, 'message' => 'Could not create upload directory'], 500);
+        send_json_response([
+            'success' => false,
+            'message' => 'Could not create upload directory (' . $why . ')',
+        ], 500);
     }
     if (is_dir($upload_dir) && !is_writable($upload_dir)) {
-        @chmod($upload_dir, 0775);
+        @chmod($upload_dir, 0777);
+    }
+    if (!is_writable($upload_dir)) {
+        $conn->close();
+        send_json_response([
+            'success' => false,
+            'message' => 'Upload directory is not writable on the server. Ask an admin to run: chmod 777 backend/uploads/assignment_attachments',
+        ], 500);
     }
 
     $ext = pathinfo($orig_name, PATHINFO_EXTENSION);
@@ -348,16 +360,30 @@ if ($method === 'POST') {
     $stored = $deadline_id . '_' . bin2hex(random_bytes(8)) . ($ext !== '' ? '.' . strtolower($ext) : '');
     $dest = $upload_dir . '/' . $stored;
 
-    $moved = move_uploaded_file($tmp_path, $dest);
+    $moved = @move_uploaded_file($tmp_path, $dest);
+    $move_err = null;
     if (!$moved) {
+        $last = error_get_last();
+        if ($last && isset($last['message'])) {
+            $move_err = $last['message'];
+        }
         if (@copy($tmp_path, $dest)) {
             @unlink($tmp_path);
             $moved = true;
+        } else {
+            $last2 = error_get_last();
+            if ($last2 && isset($last2['message'])) {
+                $move_err = $last2['message'];
+            }
         }
     }
     if (!$moved) {
+        $detail = $move_err ? ' (' . $move_err . ')' : '';
         $conn->close();
-        send_json_response(['success' => false, 'message' => 'Could not save file'], 500);
+        send_json_response([
+            'success' => false,
+            'message' => 'Could not save file to ' . $upload_dir . $detail,
+        ], 500);
     }
 
     $fsize = (int) filesize($dest);

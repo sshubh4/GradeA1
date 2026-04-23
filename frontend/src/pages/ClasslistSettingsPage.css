@@ -19,9 +19,10 @@
 
 .classlist-hero-inner {
   max-width: min(960px, 100%);
-  margin: 0 auto;
-  padding: 28px 20px 36px;
+  margin: 0;
+  padding: 28px 20px 36px 40px;
   box-sizing: border-box;
+  text-align: left;
 }
 
 .classlist-back {

@@ -86,12 +86,19 @@ function formatDueLong(iso) {
   });
 }
 
-/** For <input type="datetime-local" /> */
-function toDatetimeLocalValue(iso) {
+/** Split a stored ISO timestamp into the two pieces the picker uses. */
+function toDatePartValue(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function toTimePartValue(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 function assignmentRowKey(item) {
@@ -384,12 +391,12 @@ export function CourseAssignmentsOutlet() {
   const [assignmentModalMode, setAssignmentModalMode] = useState("create");
   const [assignmentEditId, setAssignmentEditId] = useState(null);
   const [formTitle, setFormTitle] = useState("");
-  const [formDueLocal, setFormDueLocal] = useState("");
+  const [formDueDate, setFormDueDate] = useState("");
+  const [formDueTime, setFormDueTime] = useState("");
   const [formEventKind, setFormEventKind] = useState("assignment");
   const [formDescription, setFormDescription] = useState("");
   const [formPoints, setFormPoints] = useState("");
   const [formSubmissionParams, setFormSubmissionParams] = useState("");
-  const [formGradingCriteria, setFormGradingCriteria] = useState("");
   const [formError, setFormError] = useState(null);
   const [attachments, setAttachments] = useState([]);
   const [removedAttachmentIds, setRemovedAttachmentIds] = useState([]);
@@ -409,12 +416,12 @@ export function CourseAssignmentsOutlet() {
 
   const resetAssignmentForm = () => {
     setFormTitle("");
-    setFormDueLocal("");
+    setFormDueDate("");
+    setFormDueTime("");
     setFormEventKind("assignment");
     setFormDescription("");
     setFormPoints("");
     setFormSubmissionParams("");
-    setFormGradingCriteria("");
     setFormError(null);
     setAttachments([]);
     setRemovedAttachmentIds([]);
@@ -432,10 +439,7 @@ export function CourseAssignmentsOutlet() {
           `${base}/course_assignments.php?id=${encodeURIComponent(deadlineId)}`,
           { credentials: "include" },
         );
-        if (res.status === 401) {
-          navigate("/login");
-          return;
-        }
+        if (res.status === 401) return;
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success) {
           setAttachmentsError(
@@ -450,9 +454,6 @@ export function CourseAssignmentsOutlet() {
         );
         setFormSubmissionParams(
           typeof d.submission_params === "string" ? d.submission_params : "",
-        );
-        setFormGradingCriteria(
-          typeof d.grading_criteria === "string" ? d.grading_criteria : "",
         );
         setAttachments(Array.isArray(data.attachments) ? data.attachments : []);
       } catch (err) {
@@ -478,12 +479,12 @@ export function CourseAssignmentsOutlet() {
     setAssignmentModalMode("edit");
     setAssignmentEditId(item.id);
     setFormTitle(item.title);
-    setFormDueLocal(toDatetimeLocalValue(item.due_date_iso));
+    setFormDueDate(toDatePartValue(item.due_date_iso));
+    setFormDueTime(toTimePartValue(item.due_date_iso));
     setFormEventKind(item.event_kind === "exam" ? "exam" : "assignment");
     setFormDescription("");
     setFormPoints("");
     setFormSubmissionParams("");
-    setFormGradingCriteria("");
     setFormError(null);
     setAttachments([]);
     setRemovedAttachmentIds([]);
@@ -541,8 +542,12 @@ export function CourseAssignmentsOutlet() {
       setFormError("Please enter a title.");
       return;
     }
-    const due = formDueLocal ? new Date(formDueLocal) : null;
-    if (!due || Number.isNaN(due.getTime())) {
+    if (!formDueDate || !formDueTime) {
+      setFormError("Please enter a valid due date and time.");
+      return;
+    }
+    const due = new Date(`${formDueDate}T${formDueTime}`);
+    if (Number.isNaN(due.getTime())) {
       setFormError("Please enter a valid due date and time.");
       return;
     }
@@ -566,7 +571,6 @@ export function CourseAssignmentsOutlet() {
       description: formDescription,
       points: pointsValue,
       submission_params: formSubmissionParams,
-      grading_criteria: formGradingCriteria,
     };
 
     setFormError(null);
@@ -583,7 +587,7 @@ export function CourseAssignmentsOutlet() {
           body: JSON.stringify({ id: assignmentEditId, ...sharedFields }),
         });
         if (res.status === 401) {
-          navigate("/login");
+          setFormError("You are no longer signed in. Please sign in again.");
           return;
         }
         const data = await res.json().catch(() => ({}));
@@ -602,7 +606,7 @@ export function CourseAssignmentsOutlet() {
           }),
         });
         if (res.status === 401) {
-          navigate("/login");
+          setFormError("You are no longer signed in. Please sign in again.");
           return;
         }
         const data = await res.json().catch(() => ({}));
@@ -622,7 +626,7 @@ export function CourseAssignmentsOutlet() {
             { method: "DELETE", credentials: "include" },
           );
           if (dres.status === 401) {
-            navigate("/login");
+            setFormError("You are no longer signed in. Please sign in again.");
             return;
           }
           if (!dres.ok) {
@@ -650,7 +654,7 @@ export function CourseAssignmentsOutlet() {
               body: fd,
             });
             if (ures.status === 401) {
-              navigate("/login");
+              setFormError("You are no longer signed in. Please sign in again.");
               return;
             }
             if (!ures.ok) {
@@ -960,13 +964,26 @@ export function CourseAssignmentsOutlet() {
                   <div className="course-home-form-row">
                     <label className="course-home-form-field">
                       <span className="course-home-form-label">
-                        {formEventKind === "exam" ? "Exam date" : "Due"}
+                        {formEventKind === "exam" ? "Exam date" : "Due date"}
                       </span>
                       <input
-                        type="datetime-local"
-                        className="course-home-form-input"
-                        value={formDueLocal}
-                        onChange={(e) => setFormDueLocal(e.target.value)}
+                        type="date"
+                        className="course-home-form-input course-home-form-input--date"
+                        value={formDueDate}
+                        onChange={(e) => setFormDueDate(e.target.value)}
+                        placeholder="mm/dd/yy"
+                        required
+                      />
+                    </label>
+                    <label className="course-home-form-field">
+                      <span className="course-home-form-label">
+                        {formEventKind === "exam" ? "Exam time" : "Due time"}
+                      </span>
+                      <input
+                        type="time"
+                        className="course-home-form-input course-home-form-input--time"
+                        value={formDueTime}
+                        onChange={(e) => setFormDueTime(e.target.value)}
                         required
                       />
                     </label>
@@ -1029,21 +1046,6 @@ export function CourseAssignmentsOutlet() {
                       rows={3}
                     />
                   </label>
-                  <label className="course-home-form-field">
-                    <span className="course-home-form-label">
-                      Grading criteria / rubric
-                    </span>
-                    <textarea
-                      className="course-home-form-textarea"
-                      value={formGradingCriteria}
-                      onChange={(e) =>
-                        setFormGradingCriteria(e.target.value)
-                      }
-                      placeholder="Rubric or breakdown of how this will be graded."
-                      rows={4}
-                    />
-                  </label>
-
                   <div className="course-home-attach-section">
                     <div className="course-home-attach-head">
                       <h4 className="course-home-attach-title">Attachments</h4>

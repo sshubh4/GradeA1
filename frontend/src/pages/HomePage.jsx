@@ -63,15 +63,26 @@ export default function HomePage() {
 
   useEffect(() => {
     const base = getApiBase()
-    const opts = { credentials: 'include' }
+    /*
+     * Aborting on unmount prevents two annoyances:
+     *   1. A stale 401 response handler calling navigate('/login') after the
+     *      user has already clicked through to a course page (the "click too
+     *      fast and it logs you out" bug).
+     *   2. setState on an unmounted HomePage.
+     */
+    const ac = new AbortController()
+    const { signal } = ac
+    const opts = { credentials: 'include', signal }
     Promise.all([
       fetch(`${base}/courses.php`, opts),
       fetch(`${base}/deadlines.php`, opts)
     ])
       .then(async ([coursesRes, deadlinesRes]) => {
-        // 401 = not logged in: redirect to login
+        if (signal.aborted) return
+        // Never auto-redirect to /login on a 401 from background fetches.
+        // Sessions only end when the user clicks Logout; if they do, any
+        // in-flight 401 here is harmless and we just skip rendering.
         if (coursesRes.status === 401 || deadlinesRes.status === 401) {
-          navigate('/login')
           return
         }
         let errorMsg = null
@@ -115,16 +126,25 @@ export default function HomePage() {
         }
 
         const meRes = await fetch(`${base}/me.php`, opts)
+        if (signal.aborted) return
         if (meRes.ok) {
           const meData = await meRes.json()
+          if (signal.aborted) return
           if (meData.success && meData.user) {
             setUserEmail(meData.user.email)
             setUserRole(meData.user.role || null)
           }
         }
       })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false))
+      .catch((err) => {
+        /* Aborts are expected on unmount; ignore them silently. */
+        if (signal.aborted || err?.name === 'AbortError') return
+        setError(err.message)
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false)
+      })
+    return () => ac.abort()
   }, [navigate])
 
   const openDeleteModal = (course, e) => {

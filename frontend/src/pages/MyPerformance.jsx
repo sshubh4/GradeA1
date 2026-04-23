@@ -179,29 +179,25 @@ export default function MyPerformance() {
   const instructor = isInstructor(userRole, userEmail)
 
   useEffect(() => {
-    let navigated = false
+    const ac = new AbortController()
     const base = getApiBase()
-    fetch(`${base}/me.php`, { credentials: 'include' })
-      .then((res) => {
-        if (res.status === 401) {
-          navigated = true
-          navigate('/login')
-          return null
-        }
-        return res.ok ? res.json() : null
-      })
+    fetch(`${base}/me.php`, { credentials: 'include', signal: ac.signal })
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
+        if (ac.signal.aborted) return
         if (data?.success && data?.user) {
           setUserEmail(data.user.email)
           setUserRole(data.user.role ?? null)
         }
       })
       .catch(() => {
-        /* Do not send to login on network failure — only 401 above means session ended */
+        /* Silent: never auto-redirect to /login. The user leaves this page
+           only by clicking Logout. */
       })
       .finally(() => {
-        if (!navigated) setAuthChecked(true)
+        if (!ac.signal.aborted) setAuthChecked(true)
       })
+    return () => ac.abort()
   }, [navigate])
 
   useEffect(() => {
@@ -212,10 +208,7 @@ export default function MyPerformance() {
       setPerfError(null)
       fetch(`${base}/student_performance.php`, { credentials: 'include' })
         .then((res) => {
-          if (res.status === 401) {
-            navigate('/login')
-            return null
-          }
+          if (res.status === 401) return null
           if (!res.ok) throw new Error('Failed to load performance data')
           return res.json()
         })
@@ -237,8 +230,8 @@ export default function MyPerformance() {
       fetch(`${base}/courses.php`, opts),
     ])
       .then(async ([dRes, pRes, cRes]) => {
+        if (ac.signal.aborted) return
         if (dRes.status === 401 || pRes.status === 401 || cRes.status === 401) {
-          navigate('/login')
           return
         }
         const dJson = dRes.ok ? await dRes.json().catch(() => ({})) : {}
@@ -268,10 +261,7 @@ export default function MyPerformance() {
     setActivityApiError(null)
     fetch(`${base}/activity_log.php?start=${encodeURIComponent(weekStart)}&end=${encodeURIComponent(sun)}`, opts)
       .then(async (r) => {
-        if (r.status === 401) {
-          navigate('/login')
-          return null
-        }
+        if (r.status === 401) return null
         if (r.status === 503) {
           setActivityApiError(
             'Activity log is not enabled on this server yet. Your course team can turn this on when the database is ready.',
@@ -493,10 +483,7 @@ export default function MyPerformance() {
       body: JSON.stringify(payload),
     })
       .then(async (r) => {
-        if (r.status === 401) {
-          navigate('/login')
-          return null
-        }
+        if (r.status === 401) return null
         if (r.status === 503) {
           setTrackingNote(
             'Personal check-in and activity logging are not enabled on this server yet. Your course team can turn this on when the database is updated.',

@@ -431,7 +431,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         : (__DIR__ . '/../uploads/submissions');
     if (!is_dir($upload_dir) && !mkdir($upload_dir, 0755, true)) {
         $conn->close();
-        send_json_response(['success' => false, 'message' => 'Could not create upload directory'], 500);
+        send_json_response([
+            'success' => false,
+            'message' => 'Could not create upload directory (' . $why . ')',
+        ], 500);
     }
     if (!is_writable($upload_dir)) {
         error_log('deadline_submission: upload directory not writable: ' . $upload_dir);
