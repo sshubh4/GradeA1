@@ -66,6 +66,12 @@ if ($cols && $cols->num_rows > 0) {
     $has_schedule = true;
 }
 
+$has_msfu = false;
+$colsMsfu = $conn->query("SHOW COLUMNS FROM courses LIKE 'meeting_schedule_file_uploaded'");
+if ($colsMsfu && $colsMsfu->num_rows > 0) {
+    $has_msfu = true;
+}
+
 $select = $has_instructor
     ? 'id, code, title, instructor_name, next_class, progress, schedule_days, schedule_start, schedule_end'
     : 'id, code, title, next_class, progress, schedule_days, schedule_start, schedule_end';
@@ -73,6 +79,9 @@ if (!$has_schedule) {
     $select = $has_instructor
         ? 'id, code, title, instructor_name, next_class, progress'
         : 'id, code, title, next_class, progress';
+}
+if ($has_msfu) {
+    $select .= ', meeting_schedule_file_uploaded';
 }
 
 $stmt = $conn->prepare("SELECT $select FROM courses WHERE id = ? AND user_id = ? LIMIT 1");
@@ -169,6 +178,10 @@ if ($has_instructor) {
     }
 } else {
     $out['instructor_name'] = null;
+}
+
+if ($has_msfu) {
+    $out['meeting_schedule_file_uploaded'] = !empty($row['meeting_schedule_file_uploaded']);
 }
 
 send_json_response(['success' => true, 'course' => $out], 200);

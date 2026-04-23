@@ -241,6 +241,11 @@ if ($cols && $cols->num_rows === 0) {
     $conn->query("ALTER TABLE courses ADD COLUMN schedule_end VARCHAR(16) NULL AFTER schedule_start");
 }
 
+$colsMsfu = $conn->query("SHOW COLUMNS FROM courses LIKE 'meeting_schedule_file_uploaded'");
+if ($colsMsfu && $colsMsfu->num_rows === 0) {
+    $conn->query("ALTER TABLE courses ADD COLUMN meeting_schedule_file_uploaded TINYINT(1) NOT NULL DEFAULT 0");
+}
+
 $user_id = (int) $user['id'];
 
 $cstmt = $conn->prepare('SELECT id, code, title, next_class, progress FROM courses WHERE id = ? AND user_id = ? LIMIT 1');
@@ -299,7 +304,7 @@ if ($next_day_num === $today) {
     $next_class = $day_names[$next_day_num] . ', ' . $display_start;
 }
 
-$ustmt = $conn->prepare('UPDATE courses SET schedule_days = ?, schedule_start = ?, schedule_end = ?, next_class = ? WHERE id = ? AND user_id = ?');
+$ustmt = $conn->prepare('UPDATE courses SET schedule_days = ?, schedule_start = ?, schedule_end = ?, next_class = ?, meeting_schedule_file_uploaded = 1 WHERE id = ? AND user_id = ?');
 if ($ustmt === false) {
     $conn->close();
     send_json_response(['success' => false, 'message' => 'Database error'], 500);
@@ -322,6 +327,7 @@ $course_out = [
     'schedule_days' => $schedule_days_str,
     'schedule_start' => $schedule_start_24,
     'schedule_end' => $schedule_end_24,
+    'meeting_schedule_file_uploaded' => true,
 ];
 
 $conn->close();

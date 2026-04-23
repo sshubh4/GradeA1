@@ -48,8 +48,12 @@ export default function StudentScheduleUpload() {
       .then((data) => {
         if (data?.success && data?.user) setUserEmail(data.user.email)
       })
-      .catch(() => { navigated = true; navigate('/login') })
-      .finally(() => { if (!navigated) setAuthChecked(true) })
+      .catch(() => {
+        /* Network / CORS errors are not auth failure; only 401 above means logged out */
+      })
+      .finally(() => {
+        if (!navigated) setAuthChecked(true)
+      })
   }, [navigate])
 
   useEffect(() => {

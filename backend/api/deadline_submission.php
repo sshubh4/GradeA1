@@ -135,11 +135,23 @@ if (ds_user_is_instructor($user)) {
 /**
  * @return array|null
  */
+function ds_column_exists(mysqli $conn, $col) {
+    $safe = $conn->real_escape_string($col);
+    $r = $conn->query("SHOW COLUMNS FROM deadlines LIKE '$safe'");
+    return $r && $r->num_rows > 0;
+}
+
 function ds_fetch_deadline_by_id(mysqli $conn, $deadline_id, $has_event_kind) {
-    $cols = $has_event_kind
-        ? 'id, user_id, title, course_code, due_date, event_kind'
-        : 'id, user_id, title, course_code, due_date';
-    $sql = "SELECT $cols FROM deadlines WHERE id = ? LIMIT 1";
+    $cols = ['id', 'user_id', 'title', 'course_code', 'due_date'];
+    if ($has_event_kind) {
+        $cols[] = 'event_kind';
+    }
+    foreach (['description', 'points', 'submission_params', 'grading_criteria'] as $c) {
+        if (ds_column_exists($conn, $c)) {
+            $cols[] = $c;
+        }
+    }
+    $sql = 'SELECT ' . implode(', ', $cols) . ' FROM deadlines WHERE id = ? LIMIT 1';
     $st = $conn->prepare($sql);
     if ($st === false) {
         return null;
@@ -200,6 +212,38 @@ function ds_event_kind_is_exam(array $deadlineRow, $has_event_kind) {
  *
  * @return string
  */
+/**
+ * Map PHP's $_FILES['...']['error'] to a helpful message for clients and logs.
+ *
+ * @return array{message: string, code: int}
+ */
+function ds_php_upload_error_info($error) {
+    $code = isset($error) ? (int) $error : -1;
+    switch ($code) {
+        case UPLOAD_ERR_OK:
+            return ['message' => 'OK', 'code' => $code];
+        case UPLOAD_ERR_INI_SIZE:
+            return [
+                'message' => 'The file is larger than the server allows (PHP upload_max_filesize). Ask the server admin to raise upload_max_filesize/post_max_size, or try a smaller PDF.',
+                'code' => $code,
+            ];
+        case UPLOAD_ERR_FORM_SIZE:
+            return ['message' => 'The file exceeds the maximum allowed size.', 'code' => $code];
+        case UPLOAD_ERR_PARTIAL:
+            return ['message' => 'The file was only partially uploaded. Check your network and try again.', 'code' => $code];
+        case UPLOAD_ERR_NO_FILE:
+            return ['message' => 'No file was received by the server.', 'code' => $code];
+        case UPLOAD_ERR_NO_TMP_DIR:
+            return ['message' => 'Server is missing a temporary folder for uploads (PHP upload_tmp_dir). Contact the server admin.', 'code' => $code];
+        case UPLOAD_ERR_CANT_WRITE:
+            return ['message' => 'The server could not write the uploaded file to disk.', 'code' => $code];
+        case UPLOAD_ERR_EXTENSION:
+            return ['message' => 'A PHP extension stopped this file upload.', 'code' => $code];
+        default:
+            return ['message' => 'File upload failed (unknown PHP upload error).', 'code' => $code];
+    }
+}
+
 function ds_normalize_comment($raw) {
     if ($raw === null) {
         return '';
@@ -259,19 +303,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
     $dt = new DateTime($deadline['due_date']);
 
+    $attachments = [];
+    if (ds_table_exists($conn, 'deadline_attachments')) {
+        $a = $conn->prepare(
+            'SELECT id, original_filename, mime_type, file_size, created_at
+             FROM deadline_attachments WHERE deadline_id = ? ORDER BY id ASC'
+        );
+        if ($a) {
+            $a->bind_param('i', $deadline_id);
+            $a->execute();
+            $ar = $a->get_result();
+            while ($arow = $ar->fetch_assoc()) {
+                $attachments[] = [
+                    'id' => (int) $arow['id'],
+                    'original_filename' => $arow['original_filename'],
+                    'mime_type' => $arow['mime_type'],
+                    'file_size' => (int) $arow['file_size'],
+                    'created_at' => $arow['created_at'],
+                ];
+            }
+            $a->close();
+        }
+    }
+
     $conn->close();
+
+    $deadline_payload = [
+        'id' => (int) $deadline['id'],
+        'title' => $deadline['title'],
+        'course_code' => $deadline['course_code'],
+        'due_date' => $dt->format('c'),
+        'due_passed' => $due_passed,
+        'is_exam' => $is_exam,
+    ];
+    foreach (['description', 'submission_params', 'grading_criteria'] as $c) {
+        if (array_key_exists($c, $deadline)) {
+            $deadline_payload[$c] = $deadline[$c] !== null ? (string) $deadline[$c] : '';
+        }
+    }
+    if (array_key_exists('points', $deadline)) {
+        $deadline_payload['points'] = $deadline['points'] !== null ? (int) $deadline['points'] : null;
+    }
 
     send_json_response([
         'success' => true,
-        'deadline' => [
-            'id' => (int) $deadline['id'],
-            'title' => $deadline['title'],
-            'course_code' => $deadline['course_code'],
-            'due_date' => $dt->format('c'),
-            'due_passed' => $due_passed,
-            'is_exam' => $is_exam,
-        ],
+        'deadline' => $deadline_payload,
         'submission' => $submission,
+        'attachments' => $attachments,
     ], 200);
 }
 
@@ -305,8 +383,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $file = $_FILES['file'];
     if (!isset($file['error']) || (int) $file['error'] !== UPLOAD_ERR_OK) {
+        $info = ds_php_upload_error_info($file['error'] ?? null);
         $conn->close();
-        send_json_response(['success' => false, 'message' => 'File upload failed'], 400);
+        send_json_response([
+            'success' => false,
+            'message' => $info['message'],
+            'upload_error_code' => $info['code'],
+        ], 400);
     }
 
     if (isset($file['size']) && (int) $file['size'] > SUBMISSION_MAX_BYTES) {
@@ -380,7 +463,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!move_uploaded_file($tmp_path, $dest)) {
         error_log('deadline_submission: move_uploaded_file failed tmp=' . $tmp_path . ' dest=' . $dest);
         $conn->close();
-        send_json_response(['success' => false, 'message' => 'Could not save file'], 500);
+        $writable = is_writable($upload_dir);
+        $hint = 'On Aptitude/Cattle, SSH in and ensure backend/uploads/submissions is writable by the web server, e.g. chmod 775 and correct owner (often www-data), or chgrp to the web group.';
+        send_json_response([
+            'success' => false,
+            'message' => $writable
+                ? 'Could not save file (copy from temporary upload failed). Try again or use a smaller PDF.'
+                : 'Could not save file: upload directory is not writable by the server.',
+            'hint' => $hint,
+            'upload_dir_writable' => $writable,
+        ], 500);
     }
 
     $fsize = (int) filesize($dest);

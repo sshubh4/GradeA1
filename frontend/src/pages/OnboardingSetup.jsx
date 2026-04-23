@@ -212,8 +212,7 @@ const OnboardingSetup = () => {
         }
       })
       .catch(() => {
-        navigated = true;
-        navigate('/login');
+        /* Network failure — stay on page; only 401 above means logged out */
       })
       .finally(() => {
         if (!navigated) setAuthChecked(true);

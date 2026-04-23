@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS courses (
     schedule_days VARCHAR(64) NULL,
     schedule_start VARCHAR(16) NULL,
     schedule_end VARCHAR(16) NULL,
+    meeting_schedule_file_uploaded TINYINT(1) NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_user_id (user_id),

@@ -27,11 +27,20 @@ dist/
 # PHP (if you add Composer later)
 vendor/
 
-# Student submission files (local / server)
-backend/uploads/
+# Student submission PDFs (keep directory via .gitkeep; never commit uploads)
+backend/uploads/submissions/*
+!backend/uploads/submissions/.gitkeep
+
+# Instructor assignment attachments (keep directory via .gitkeep)
+backend/uploads/assignment_attachments/*
+!backend/uploads/assignment_attachments/.gitkeep
 
 # Local DB password (Aptitude/Cattle) – do not commit
 backend/config.local.php
 
 # Local MySQL setup (credentials)
 documents/MYSQL_SETUP.md
+
+# Cookie exports
+cookies.txt
+student_cookies.txt

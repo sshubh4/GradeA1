@@ -1,19 +1,31 @@
 <?php
 /**
- * Student syllabus download.
+ * Syllabus download (instructors and students on course home).
  *
  * Endpoint: GET download_syllabus.php?course_id=<int>
  *
- * Auth: auth_token cookie required (credentials: include).
- * Permission model (for now):
- * - Students/instructors can only download syllabus for courses that belong to them
- *   (courses.user_id = auth user).
- * - Instructors can upload a PDF for their course via syllabus_upload.php
- *   (stored in course_syllabi for their user_id + course code); students still
- *   use rows keyed to their own user_id unless you sync or extend this API.
+ * Auth: auth_token cookie (credentials: include).
+ * - Course must be a row in `courses` for the current user (their section or mirrored roster row).
+ * - PDF is stored by instructors in `course_syllabi` under the instructor's user_id + course_code.
+ * - Instructors download their own upload directly.
+ * - Roster students: if no row exists under the student's user_id, resolve the instructor's
+ *   syllabus via `course_roster` + matching instructor `courses` + `course_syllabi`.
  */
 
 require_once __DIR__ . '/auth_helper.php';
+
+/**
+ * @param array<string, mixed> $user
+ */
+function ds_download_is_instructor_user(array $user) {
+    $role = isset($user['role']) ? (string) $user['role'] : 'student';
+    if ($role === 'instructor') {
+        return true;
+    }
+    $email = strtolower((string) ($user['email'] ?? ''));
+    $fallback = ['testinstructor@example.com', 'instructor@example.com'];
+    return $email !== '' && in_array($email, $fallback, true);
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     header('Access-Control-Allow-Origin: ' . get_cors_origin());
@@ -69,9 +81,17 @@ if ($crow === null) {
 }
 
 $course_code = $crow['code'];
-$course_title = $crow['title'];
 
-// Fetch syllabus PDF blob.
+$tblSyllabi = $conn->query("SHOW TABLES LIKE 'course_syllabi'");
+if (!$tblSyllabi || $tblSyllabi->num_rows === 0) {
+    $conn->close();
+    send_json_response([
+        'success' => false,
+        'message' => 'Syllabus storage is not configured (missing course_syllabi table).',
+    ], 503);
+}
+
+// Fetch syllabus: own row first (instructor upload, or demo seed under this user).
 $sstmt = $conn->prepare('SELECT filename, pdf_blob FROM course_syllabi WHERE user_id = ? AND course_code = ? LIMIT 1');
 if ($sstmt === false) {
     $conn->close();
@@ -82,6 +102,32 @@ $sstmt->bind_param('is', $user_id, $course_code);
 $sstmt->execute();
 $srow = $sstmt->get_result()->fetch_assoc();
 $sstmt->close();
+
+if ($srow === null || empty($srow['pdf_blob'])) {
+    // Roster students mirror `courses` under their user_id; PDF lives on the instructor's row.
+    if (!ds_download_is_instructor_user($user)) {
+        $rosterChk = $conn->query("SHOW TABLES LIKE 'course_roster'");
+        if ($rosterChk && $rosterChk->num_rows > 0) {
+            $rstmt = $conn->prepare(
+                'SELECT cs.filename, cs.pdf_blob
+                 FROM course_roster cr
+                 INNER JOIN courses ic ON ic.id = cr.instructor_course_id
+                 INNER JOIN course_syllabi cs ON cs.user_id = ic.user_id AND cs.course_code = ic.code
+                 WHERE cr.student_user_id = ? AND ic.code = ?
+                 LIMIT 1'
+            );
+            if ($rstmt) {
+                $rstmt->bind_param('is', $user_id, $course_code);
+                $rstmt->execute();
+                $rrow = $rstmt->get_result()->fetch_assoc();
+                $rstmt->close();
+                if ($rrow !== null && !empty($rrow['pdf_blob'])) {
+                    $srow = $rrow;
+                }
+            }
+        }
+    }
+}
 
 if ($srow === null || empty($srow['pdf_blob'])) {
     $conn->close();
