@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import AppNav from '../components/AppNav'
+import { isInstructor } from '../utils/userRole'
 import './ForumPage.css'
 
 const BackArrow = () => (
@@ -46,7 +47,26 @@ const formatDate = (iso) => {
 }
 
 const localStorageKey = (courseId) => `forum_posts_course_${courseId}`
+const localRepliesStorageKey = (courseId) => `forum_replies_course_${courseId}`
 const containsBlockedMarkup = (text) => /[<>]/.test(text) || /<\s*script/i.test(text)
+
+const normalizeAuthorRole = (role) =>
+  String(role || '').toLowerCase() === 'instructor' ? 'instructor' : 'student'
+
+const normalizeReply = (reply) => ({
+  id: reply?.id ?? `reply-${Date.now()}-${Math.random()}`,
+  body: String(reply?.body || ''),
+  author_name: String(reply?.author_name || 'Unknown'),
+  author_role: normalizeAuthorRole(reply?.author_role),
+  created_at: reply?.created_at || new Date().toISOString(),
+  local_only: Boolean(reply?.local_only)
+})
+
+const normalizePost = (post) => ({
+  ...post,
+  author_role: normalizeAuthorRole(post?.author_role),
+  replies: Array.isArray(post?.replies) ? post.replies.map(normalizeReply) : []
+})
 
 export default function ForumPage() {
   const { courseSlug } = useParams()
@@ -54,6 +74,7 @@ export default function ForumPage() {
   const [course, setCourse] = useState(null)
   const [userEmail, setUserEmail] = useState(null)
   const [userUsername, setUserUsername] = useState(null)
+  const [userRole, setUserRole] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [posts, setPosts] = useState([])
@@ -76,6 +97,11 @@ export default function ForumPage() {
     if (userUsername && userUsername.trim()) return userUsername.trim()
     return userEmail || 'Unknown user'
   }, [userEmail, userUsername])
+
+  const myAuthorRole = useMemo(
+    () => (isInstructor(userRole || 'student', userEmail) ? 'instructor' : 'student'),
+    [userRole, userEmail]
+  )
 
   useEffect(() => {
     if (!validSlug) {
@@ -119,6 +145,7 @@ export default function ForumPage() {
         if (meData?.success && meData?.user) {
           setUserEmail(meData.user.email || null)
           setUserUsername(meData.user.username || null)
+          setUserRole(meData.user.role != null ? String(meData.user.role) : 'student')
         }
       }
 
@@ -215,6 +242,7 @@ export default function ForumPage() {
       id: `local-reply-${Date.now()}`,
       body: draft,
       author_name: authorLabel,
+      author_role: myAuthorRole,
       created_at: new Date().toISOString(),
       local_only: true
     }
@@ -383,6 +411,7 @@ export default function ForumPage() {
           title,
           body,
           author_name: authorLabel,
+          author_role: myAuthorRole,
           created_at: new Date().toISOString(),
           replies: []
         }
@@ -400,6 +429,7 @@ export default function ForumPage() {
           title,
           body,
           author_name: authorLabel,
+          author_role: myAuthorRole,
           created_at: new Date().toISOString(),
           replies: [],
           local_only: true
@@ -422,6 +452,7 @@ export default function ForumPage() {
         title,
         body,
         author_name: authorLabel,
+        author_role: myAuthorRole,
         created_at: new Date().toISOString(),
         replies: [],
         local_only: true
@@ -546,7 +577,14 @@ export default function ForumPage() {
                         </div>
                         <p className="forum-page-post-body">{post.body}</p>
                         <p className="forum-page-post-meta">
-                          By {post.author_name || 'Unknown'} • {formatDate(post.created_at)}
+                          By {post.author_name || 'Unknown'}{' '}
+                          <span
+                            className={`forum-page-role-tag forum-page-role-tag--${post.author_role || 'student'}`}
+                          >
+                            {post.author_role === 'instructor' ? 'Instructor' : 'Student'}
+                          </span>
+                          {' • '}
+                          {formatDate(post.created_at)}
                         </p>
                         <div className="forum-page-replies">
                           <p className="forum-page-replies-title">
@@ -558,7 +596,14 @@ export default function ForumPage() {
                                 <li key={reply.id} className="forum-page-reply-item">
                                   <p className="forum-page-reply-body">{reply.body}</p>
                                   <p className="forum-page-reply-meta">
-                                    By {reply.author_name || 'Unknown'} • {formatDate(reply.created_at)}
+                                    By {reply.author_name || 'Unknown'}{' '}
+                                    <span
+                                      className={`forum-page-role-tag forum-page-role-tag--${reply.author_role || 'student'}`}
+                                    >
+                                      {reply.author_role === 'instructor' ? 'Instructor' : 'Student'}
+                                    </span>
+                                    {' • '}
+                                    {formatDate(reply.created_at)}
                                   </p>
                                 </li>
                               ))}

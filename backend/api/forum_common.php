@@ -83,6 +83,36 @@ function forum_request_user_is_instructor(array $user)
 }
 
 /**
+ * Role label for API / UI (instructor | student).
+ *
+ * @param array $user row from get_authenticated_user / users join
+ * @return string
+ */
+function forum_user_display_role(array $user)
+{
+    return forum_request_user_is_instructor($user) ? 'instructor' : 'student';
+}
+
+/**
+ * SQL expression for author_role matching forum_request_user_is_instructor (users table alias).
+ *
+ * @param mysqli $conn
+ * @param string $alias users table alias, e.g. 'u'
+ * @return string SQL fragment (no AS)
+ */
+function forum_author_role_sql_fragment(mysqli $conn, $alias)
+{
+    $alias = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $alias) ?: 'u';
+    $hasRole = $conn->query("SHOW COLUMNS FROM users LIKE 'role'");
+    $has = $hasRole && $hasRole->num_rows > 0;
+    $emailCheck = "LOWER(TRIM({$alias}.email)) IN ('testinstructor@example.com', 'instructor@example.com', 'emptyinstructor@example.com')";
+    if ($has) {
+        return "CASE WHEN LOWER(TRIM(COALESCE({$alias}.role, 'student'))) = 'instructor' THEN 'instructor' WHEN {$emailCheck} THEN 'instructor' ELSE 'student' END";
+    }
+    return "CASE WHEN {$emailCheck} THEN 'instructor' ELSE 'student' END";
+}
+
+/**
  * Row must belong to this user (their instructor row or mirrored student row).
  *
  * @param mysqli $conn

@@ -125,6 +125,7 @@ send_json_response([
         'id' => $newId,
         'body' => $body,
         'author_name' => forum_user_display_name($user),
+        'author_role' => forum_user_display_role($user),
         'created_at' => gmdate('c'),
     ],
 ], 201);

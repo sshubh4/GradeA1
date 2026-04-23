@@ -72,8 +72,10 @@ if ($method === 'GET') {
         send_json_response(['success' => false, 'message' => 'Course not found'], 404);
     }
 
+    $roleFrag = forum_author_role_sql_fragment($conn, 'u');
     $sql = 'SELECT fp.id, fp.title, fp.body, fp.created_at,
-                   COALESCE(NULLIF(TRIM(u.username), \'\'), u.email, \'Unknown\') AS author_name
+                   COALESCE(NULLIF(TRIM(u.username), \'\'), u.email, \'Unknown\') AS author_name,
+                   (' . $roleFrag . ') AS author_role
             FROM forum_posts fp
             INNER JOIN users u ON u.id = fp.user_id
             WHERE fp.course_id = ?
@@ -95,6 +97,7 @@ if ($method === 'GET') {
             'title' => $r['title'],
             'body' => $r['body'],
             'author_name' => $r['author_name'],
+            'author_role' => isset($r['author_role']) && $r['author_role'] === 'instructor' ? 'instructor' : 'student',
             'created_at' => forum_timestamp_to_iso($r['created_at'] ?? null),
             'replies' => [],
         ];
@@ -105,7 +108,8 @@ if ($method === 'GET') {
     if (!empty($postIds) && forum_replies_table_exists($conn)) {
         $placeholders = implode(', ', array_fill(0, count($postIds), '?'));
         $replySql = 'SELECT fr.id, fr.post_id, fr.body, fr.created_at,
-                            COALESCE(NULLIF(TRIM(u.username), \'\'), u.email, \'Unknown\') AS author_name
+                            COALESCE(NULLIF(TRIM(u.username), \'\'), u.email, \'Unknown\') AS author_name,
+                            (' . $roleFrag . ') AS author_role
                      FROM forum_replies fr
                      INNER JOIN users u ON u.id = fr.user_id
                      WHERE fr.post_id IN (' . $placeholders . ')
@@ -130,6 +134,7 @@ if ($method === 'GET') {
                     'id' => (int) $reply['id'],
                     'body' => $reply['body'],
                     'author_name' => $reply['author_name'],
+                    'author_role' => isset($reply['author_role']) && $reply['author_role'] === 'instructor' ? 'instructor' : 'student',
                     'created_at' => forum_timestamp_to_iso($reply['created_at'] ?? null),
                 ];
             }
@@ -227,6 +232,7 @@ if ($bodyLen > 5000) {
             'title' => $title,
             'body' => $body,
             'author_name' => forum_user_display_name($user),
+            'author_role' => forum_user_display_role($user),
             'created_at' => gmdate('c'),
             'replies' => [],
         ],
