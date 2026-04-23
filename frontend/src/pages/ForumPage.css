@@ -268,6 +268,31 @@
   font-size: 14px;
 }
 
+.forum-page-role-tag {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 4px;
+  vertical-align: middle;
+  line-height: 1.2;
+}
+
+.forum-page-role-tag--instructor {
+  color: #1e3a5f;
+  background: #dbeafe;
+  border: 1px solid rgba(15, 44, 89, 0.2);
+}
+
+.forum-page-role-tag--student {
+  color: #4b5563;
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+}
+
 .forum-page-local-badge {
   font-size: 0.7rem;
   text-transform: uppercase;
@@ -322,6 +347,11 @@
   margin: 0;
   color: #6a7282;
   font-size: 12px;
+}
+
+.forum-page-reply-meta .forum-page-role-tag {
+  font-size: 0.6rem;
+  margin-left: 4px;
 }
 
 .forum-page-reply-empty {
