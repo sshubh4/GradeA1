@@ -190,9 +190,10 @@ export default function ForumPage() {
   }
 
   const getRepliesForPost = (post) => {
-    if (post.local_only || fallbackLocalMode) return Array.isArray(post.replies) ? post.replies : []
+    const storedReplies = Array.isArray(post.replies) ? post.replies : []
+    if (post.local_only || fallbackLocalMode) return storedReplies
     const localReplies = localRepliesByPost[String(post.id)] || []
-    return localReplies
+    return [...localReplies, ...storedReplies]
   }
 
   const handleReplyChange = (postId, value) => {
@@ -201,7 +202,7 @@ export default function ForumPage() {
     setReplySuccess((prev) => ({ ...prev, [postId]: null }))
   }
 
-  const handleCreateReply = (post, e) => {
+  const handleCreateReply = async (post, e) => {
     e.preventDefault()
     if (!course?.id) return
 
@@ -232,15 +233,79 @@ export default function ForumPage() {
         return nextPosts
       })
     } else {
-      setLocalRepliesByPost((prev) => {
-        const key = String(post.id)
-        const nextReplies = {
-          ...prev,
-          [key]: [newReply, ...(Array.isArray(prev[key]) ? prev[key] : [])]
+      try {
+        const base = getApiBase()
+        const res = await fetch(`${base}/forum_replies.php`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            course_id: course.id,
+            post_id: post.id,
+            body: draft
+          })
+        })
+
+        if (res.status === 401) {
+          navigate('/login')
+          return
         }
-        persistLocalReplies(course.id, nextReplies)
-        return nextReplies
-      })
+
+        const payload = await res.json().catch(() => ({}))
+        if (res.ok && payload?.success) {
+          const savedReply = normalizeReply(payload.reply || newReply)
+          setPosts((prev) =>
+            prev.map((p) =>
+              p.id === post.id
+                ? { ...p, replies: [savedReply, ...(Array.isArray(p.replies) ? p.replies : [])] }
+                : p
+            )
+          )
+          setReplyDrafts((prev) => ({ ...prev, [post.id]: '' }))
+          setReplyErrors((prev) => ({ ...prev, [post.id]: null }))
+          setReplySuccess((prev) => ({ ...prev, [post.id]: 'Reply posted successfully.' }))
+          return
+        }
+
+        if ([404, 405, 503].includes(res.status)) {
+          setLocalRepliesByPost((prev) => {
+            const key = String(post.id)
+            const nextReplies = {
+              ...prev,
+              [key]: [newReply, ...(Array.isArray(prev[key]) ? prev[key] : [])]
+            }
+            persistLocalReplies(course.id, nextReplies)
+            return nextReplies
+          })
+          setReplyDrafts((prev) => ({ ...prev, [post.id]: '' }))
+          setReplyErrors((prev) => ({ ...prev, [post.id]: null }))
+          setReplySuccess((prev) => ({ ...prev, [post.id]: 'Reply saved locally.' }))
+          return
+        }
+
+        setReplyErrors((prev) => ({
+          ...prev,
+          [post.id]: payload?.message || `Could not create reply (${res.status}).`
+        }))
+        return
+      } catch (err) {
+        setLocalRepliesByPost((prev) => {
+          const key = String(post.id)
+          const nextReplies = {
+            ...prev,
+            [key]: [newReply, ...(Array.isArray(prev[key]) ? prev[key] : [])]
+          }
+          persistLocalReplies(course.id, nextReplies)
+          return nextReplies
+        })
+        setReplyDrafts((prev) => ({ ...prev, [post.id]: '' }))
+        setReplyErrors((prev) => ({ ...prev, [post.id]: null }))
+        setReplySuccess((prev) => ({
+          ...prev,
+          [post.id]: `Reply saved locally (${err?.message || 'network unavailable'}).`
+        }))
+        return
+      }
     }
 
     setReplyDrafts((prev) => ({ ...prev, [post.id]: '' }))
