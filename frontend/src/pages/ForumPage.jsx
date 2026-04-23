@@ -46,20 +46,7 @@ const formatDate = (iso) => {
 }
 
 const localStorageKey = (courseId) => `forum_posts_course_${courseId}`
-const localRepliesStorageKey = (courseId) => `forum_replies_course_${courseId}`
-
-const normalizeReply = (reply) => ({
-  id: reply?.id ?? `reply-${Date.now()}-${Math.random()}`,
-  body: String(reply?.body || ''),
-  author_name: String(reply?.author_name || 'Unknown'),
-  created_at: reply?.created_at || new Date().toISOString(),
-  local_only: Boolean(reply?.local_only)
-})
-
-const normalizePost = (post) => ({
-  ...post,
-  replies: Array.isArray(post?.replies) ? post.replies.map(normalizeReply) : []
-})
+const containsBlockedMarkup = (text) => /[<>]/.test(text) || /<\s*script/i.test(text)
 
 export default function ForumPage() {
   const { courseSlug } = useParams()
@@ -366,6 +353,10 @@ export default function ForumPage() {
     }
     if (body.length > 5000) {
       setFormError('Post content must be 5000 characters or fewer.')
+      return
+    }
+    if (containsBlockedMarkup(title) || containsBlockedMarkup(body)) {
+      setFormError('HTML tags and script content are not allowed in forum posts.')
       return
     }
 

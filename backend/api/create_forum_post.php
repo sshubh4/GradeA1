@@ -106,13 +106,13 @@ if ($canonicalId === null || $canonicalId < 1) {
     send_json_response(['success' => false, 'message' => 'Course not found', 'error' => 'Course not found'], 404);
 }
 
-if (strlen($title) > 255) {
+if (strlen($title) > 120) {
     $conn->close();
-    send_json_response(['success' => false, 'message' => 'Title is too long', 'error' => 'Title is too long'], 400);
+    send_json_response(['success' => false, 'message' => 'Title must be 120 characters or fewer', 'error' => 'Title must be 120 characters or fewer'], 422);
 }
-if (strlen($body) > 65535) {
+if (strlen($body) > 5000) {
     $conn->close();
-    send_json_response(['success' => false, 'message' => 'Post content is too long', 'error' => 'Post content is too long'], 400);
+    send_json_response(['success' => false, 'message' => 'Post content must be 5000 characters or fewer', 'error' => 'Post content must be 5000 characters or fewer'], 422);
 }
 
 $stmt = $conn->prepare('INSERT INTO forum_posts (course_id, user_id, title, body) VALUES (?, ?, ?, ?)');
