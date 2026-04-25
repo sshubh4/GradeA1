@@ -1208,6 +1208,37 @@
   color: #15803d;
 }
 
+/* Stress weight (deadlines color / API stress_weight — matches roster table spec) */
+.course-home-stress-row {
+  margin-top: 2px;
+}
+
+.course-home-stress-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 12px;
+  border-radius: var(--btn-radius, 8px);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.course-home-stress-heavy {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.course-home-stress-moderate {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.course-home-stress-light {
+  background: #dcfce7;
+  color: #15803d;
+}
+
 /* Reminders */
 .course-home-reminders {
   list-style: none;

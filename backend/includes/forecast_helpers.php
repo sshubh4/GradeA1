@@ -454,15 +454,32 @@ function forecast_blend_deadline_agg_with_profile(array $agg, $profile_score, $d
     ];
 }
 
+function forecast_deadlines_auth_is_instructor(array $user) {
+    $role = isset($user['role']) ? (string) $user['role'] : '';
+    if ($role === 'instructor') {
+        return true;
+    }
+    $email = strtolower((string) ($user['email'] ?? ''));
+    $fallback = ['testinstructor@example.com', 'instructor@example.com', 'emptyinstructor@example.com'];
+    return $email !== '' && in_array($email, $fallback, true);
+}
+
+function forecast_course_roster_table_exists(mysqli $conn) {
+    $r = $conn->query("SHOW TABLES LIKE 'course_roster'");
+    return (bool) ($r && $r->num_rows > 0);
+}
+
 /**
- * Aggregate weekly load (0–100) and per-weekday stress points (Mon=0 … Sun=6).
+ * Deadlines falling in the forecast week: the user’s own rows, plus for students
+ * instructor-owned section deadlines from course_roster (same merge as deadlines.php).
  *
  * @param mysqli $conn
  * @param int $user_id
  * @param int $week_offset
- * @return array{load: int, daily: float[], has_event_kind: bool}
+ * @param array<string, mixed>|null $auth_user Authenticated user; null skips roster merge
+ * @return array{0: array<int, array<string, mixed>>, 1: bool} [rows by deadline id, has_event_kind]
  */
-function forecast_user_week_load($conn, $user_id, $week_offset = 0) {
+function forecast_deadline_rows_for_user_week(mysqli $conn, $user_id, $week_offset, $auth_user) {
     $has_event_kind = false;
     $ek = $conn->query("SHOW COLUMNS FROM deadlines LIKE 'event_kind'");
     if ($ek && $ek->num_rows > 0) {
@@ -477,23 +494,66 @@ function forecast_user_week_load($conn, $user_id, $week_offset = 0) {
     $from = $monday->format('Y-m-d H:i:s');
     $to = $sunday->format('Y-m-d H:i:s');
 
+    $by_id = [];
+
     $sql = "SELECT $select_cols FROM deadlines WHERE user_id = ? AND due_date >= ? AND due_date <= ? ORDER BY due_date ASC";
     $stmt = $conn->prepare($sql);
     if ($stmt === false) {
-        return [
-            'load' => 0,
-            'daily' => [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            'has_event_kind' => $has_event_kind,
-        ];
+        return [[], $has_event_kind];
     }
 
     $stmt->bind_param('iss', $user_id, $from, $to);
     $stmt->execute();
     $result = $stmt->get_result();
+    while ($row = $result->fetch_assoc()) {
+        $by_id[(int) $row['id']] = $row;
+    }
+    $stmt->close();
+
+    if (is_array($auth_user)
+        && !forecast_deadlines_auth_is_instructor($auth_user)
+        && forecast_course_roster_table_exists($conn)) {
+        $sql2 = "SELECT $select_cols
+            FROM course_roster cr
+            INNER JOIN courses ic ON ic.id = cr.instructor_course_id
+            INNER JOIN deadlines d ON d.user_id = ic.user_id AND d.course_code = ic.code
+            WHERE cr.student_user_id = ? AND d.due_date >= ? AND d.due_date <= ?
+            ORDER BY d.due_date ASC";
+        $st2 = $conn->prepare($sql2);
+        if ($st2) {
+            $st2->bind_param('iss', $user_id, $from, $to);
+            $st2->execute();
+            $r2 = $st2->get_result();
+            if ($r2) {
+                while ($row = $r2->fetch_assoc()) {
+                    $id = (int) $row['id'];
+                    if (!isset($by_id[$id])) {
+                        $by_id[$id] = $row;
+                    }
+                }
+            }
+            $st2->close();
+        }
+    }
+
+    return [array_values($by_id), $has_event_kind];
+}
+
+/**
+ * Aggregate weekly load (0–100) and per-weekday stress points (Mon=0 … Sun=6).
+ *
+ * @param mysqli $conn
+ * @param int $user_id
+ * @param int $week_offset
+ * @param array<string, mixed>|null $auth_user Pass authenticated user so student roster deadlines count (null = own rows only)
+ * @return array{load: int, daily: float[], has_event_kind: bool}
+ */
+function forecast_user_week_load($conn, $user_id, $week_offset = 0, $auth_user = null) {
+    list($rows, $has_event_kind) = forecast_deadline_rows_for_user_week($conn, $user_id, $week_offset, $auth_user);
 
     $daily = array_fill(0, 7, 0.0);
     $sum = 0;
-    while ($row = $result->fetch_assoc()) {
+    foreach ($rows as $row) {
         $w = forecast_workload_from_row($row, $has_event_kind);
         $pts = forecast_load_points($w);
         $sum += $pts;
@@ -503,7 +563,6 @@ function forecast_user_week_load($conn, $user_id, $week_offset = 0) {
             $daily[$idx] += $pts;
         }
     }
-    $stmt->close();
 
     $load = (int) min(100, round($sum));
 

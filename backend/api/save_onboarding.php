@@ -78,7 +78,7 @@ $score = forecast_onboarding_profile_score($data);
 $field_mult = forecast_academic_field_deadline_multiplier($data['academic_field'] ?? null);
 
 // Blend with this week’s deadline-based load (Q8 field multiplier on calendar side only)
-$agg = forecast_user_week_load($conn, $user_id, 0);
+$agg = forecast_user_week_load($conn, $user_id, 0, $user);
 $deadline_load_adj = (int) min(100, max(0, round($agg['load'] * $field_mult)));
 $blended = (int) min(100, max(0, round($score * FORECAST_BLEND_PROFILE_WEIGHT + $deadline_load_adj * FORECAST_BLEND_DEADLINE_WEIGHT)));
 $workload = forecast_load_label_from_percent($blended);

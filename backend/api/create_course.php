@@ -71,6 +71,58 @@ function create_course_parse_time_to_minutes($time_str)
     return null;
 }
 
+/**
+ * @param string $schedule_days_str Comma-separated day abbreviations from DB
+ * @return string[]
+ */
+function create_course_days_from_csv($schedule_days_str)
+{
+    $out = [];
+    foreach (preg_split('/\s*,\s*/', trim((string) $schedule_days_str)) as $p) {
+        $p = trim($p);
+        if ($p !== '') {
+            $out[] = $p;
+        }
+    }
+    return $out;
+}
+
+function create_course_ymd_ranges_overlap_soft($s1, $e1, $s2, $e2)
+{
+    $v1 = create_course_is_valid_date_ymd($s1) && create_course_is_valid_date_ymd($e1);
+    $v2 = create_course_is_valid_date_ymd($s2) && create_course_is_valid_date_ymd($e2);
+    if ($v1 && $v2) {
+        return !($e1 < $s2 || $e2 < $s1);
+    }
+    return true;
+}
+
+/**
+ * True if weekly meeting times overlap on at least one shared day (strict overlap, not edge-touch).
+ */
+function create_course_weekly_time_overlap(array $daysNew, $startMinNew, $endMinNew, $daysStrExisting, $startExisting, $endExisting, $courseStartNew, $courseEndNew, $courseStartEx, $courseEndEx)
+{
+    $valid_days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    $daysEx = array_values(array_intersect($valid_days, create_course_days_from_csv($daysStrExisting)));
+    $daysN = array_values(array_intersect($valid_days, $daysNew));
+    if ($startMinNew >= $endMinNew) {
+        return false;
+    }
+    $smE = create_course_parse_time_to_minutes($startExisting);
+    $emE = create_course_parse_time_to_minutes($endExisting);
+    if ($smE === null || $emE === null || $smE >= $emE) {
+        return false;
+    }
+    if (!create_course_ymd_ranges_overlap_soft($courseStartNew, $courseEndNew, $courseStartEx, $courseEndEx)) {
+        return false;
+    }
+    $common = array_intersect($daysN, $daysEx);
+    if (count($common) === 0) {
+        return false;
+    }
+    return max($startMinNew, $smE) < min($endMinNew, $emE);
+}
+
 $input = json_decode(file_get_contents('php://input'), true);
 if ($input === null) {
     send_json_response(['success' => false, 'message' => 'Invalid JSON'], 400);
@@ -258,6 +310,40 @@ if ($crossCheck->get_result()->num_rows > 0) {
     ], 409);
 }
 $crossCheck->close();
+
+$overlapStmt = $conn->prepare(
+    'SELECT schedule_days, schedule_start, schedule_end, course_start_date, course_end_date, code
+     FROM courses WHERE user_id = ? AND term = ?'
+);
+if ($overlapStmt !== false) {
+    $overlapStmt->bind_param('is', $user_id, $term);
+    $overlapStmt->execute();
+    $or = $overlapStmt->get_result();
+    while ($ex = $or->fetch_assoc()) {
+        $exStart = isset($ex['course_start_date']) ? trim((string) $ex['course_start_date']) : '';
+        $exEnd = isset($ex['course_end_date']) ? trim((string) $ex['course_end_date']) : '';
+        if (create_course_weekly_time_overlap(
+            $schedule_days,
+            $start_minutes,
+            $end_minutes,
+            (string) ($ex['schedule_days'] ?? ''),
+            (string) ($ex['schedule_start'] ?? ''),
+            (string) ($ex['schedule_end'] ?? ''),
+            $course_start_date,
+            $course_end_date,
+            $exStart,
+            $exEnd
+        )) {
+            $overlapStmt->close();
+            $conn->close();
+            send_json_response([
+                'success' => false,
+                'message' => 'This meeting pattern overlaps another section you already teach this term (same day and overlapping times). Choose different days or times.',
+            ], 409);
+        }
+    }
+    $overlapStmt->close();
+}
 
 $instructor_display = trim((string) ($user['username'] ?? ''));
 if ($instructor_display === '') {

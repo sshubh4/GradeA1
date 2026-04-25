@@ -40,34 +40,12 @@ if ($conn === null) {
 
 $user_id = (int) $user['id'];
 
-$has_event_kind = false;
-$ek = $conn->query("SHOW COLUMNS FROM deadlines LIKE 'event_kind'");
-if ($ek && $ek->num_rows > 0) {
-    $has_event_kind = true;
-}
-
-$select_cols = $has_event_kind
-    ? 'id, title, course_code, due_date, color, event_kind'
-    : 'id, title, course_code, due_date, color';
-
-list($monday, $sunday) = forecast_week_bounds($week_offset);
-$from = $monday->format('Y-m-d H:i:s');
-$to = $sunday->format('Y-m-d H:i:s');
-
-$sql = "SELECT $select_cols FROM deadlines WHERE user_id = ? AND due_date >= ? AND due_date <= ? ORDER BY due_date ASC";
-$stmt = $conn->prepare($sql);
-if ($stmt === false) {
-    $conn->close();
-    send_json_response(['success' => false, 'message' => 'Database error'], 500);
-}
-$stmt->bind_param('iss', $user_id, $from, $to);
-$stmt->execute();
-$result = $stmt->get_result();
+list($rows, $has_event_kind) = forecast_deadline_rows_for_user_week($conn, $user_id, $week_offset, $user);
 
 $labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 $buckets = array_fill(0, 7, []);
 
-while ($row = $result->fetch_assoc()) {
+foreach ($rows as $row) {
     $dt = new DateTime($row['due_date']);
     $idx = forecast_weekday_index_monday_first($dt);
     if ($idx < 0 || $idx > 6) {
@@ -76,7 +54,6 @@ while ($row = $result->fetch_assoc()) {
     $buckets[$idx][] = forecast_item_payload($row, $has_event_kind);
 }
 
-$stmt->close();
 $conn->close();
 
 $days = [];
