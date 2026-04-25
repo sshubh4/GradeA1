@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import AppNav from "../components/AppNav";
 import { isInstructor } from "../utils/userRole";
@@ -56,6 +56,10 @@ export default function InstructorGradeSubmissionPage() {
   const [submission, setSubmission] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [downloadUrl, setDownloadUrl] = useState(null);
+  /** PDF shown in iframe via blob: avoids third-party cookie / X-Frame-Options issues with direct API URLs. */
+  const [previewBlobUrl, setPreviewBlobUrl] = useState(null);
+  const [previewLoadError, setPreviewLoadError] = useState(null);
+  const previewBlobUrlRef = useRef(null);
 
   const [gradeDraft, setGradeDraft] = useState("");
   const [maxGradeDraft, setMaxGradeDraft] = useState("100");
@@ -151,6 +155,8 @@ export default function InstructorGradeSubmissionPage() {
     setSubmission(data.submission || null);
     setPreviewUrl(typeof data.preview_url === "string" ? data.preview_url : null);
     setDownloadUrl(typeof data.download_url === "string" ? data.download_url : null);
+    setPreviewBlobUrl(null);
+    setPreviewLoadError(null);
     setGradeDraft(
       data.grade === null || data.grade === undefined ? "" : String(data.grade),
     );
@@ -170,6 +176,73 @@ export default function InstructorGradeSubmissionPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!previewUrl) {
+      if (previewBlobUrlRef.current) {
+        URL.revokeObjectURL(previewBlobUrlRef.current);
+        previewBlobUrlRef.current = null;
+      }
+      setPreviewBlobUrl(null);
+      setPreviewLoadError(null);
+      return undefined;
+    }
+    let cancelled = false;
+    setPreviewLoadError(null);
+    (async () => {
+      try {
+        const res = await fetch(previewUrl, { credentials: "include", cache: "no-store" });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const blob = await res.blob();
+        if (cancelled) return;
+        if (previewBlobUrlRef.current) {
+          URL.revokeObjectURL(previewBlobUrlRef.current);
+        }
+        const next = URL.createObjectURL(blob);
+        previewBlobUrlRef.current = next;
+        setPreviewBlobUrl(next);
+      } catch {
+        if (!cancelled) {
+          setPreviewBlobUrl(null);
+          setPreviewLoadError("Could not load PDF preview. Try Download or open in a new tab.");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [previewUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (previewBlobUrlRef.current) {
+        URL.revokeObjectURL(previewBlobUrlRef.current);
+        previewBlobUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleDownloadSubmission = useCallback(async () => {
+    if (!downloadUrl) return;
+    try {
+      const res = await fetch(downloadUrl, { credentials: "include", cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = (submission && submission.original_filename) || "submission.pdf";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      window.open(downloadUrl, "_blank", "noopener,noreferrer");
+    }
+  }, [downloadUrl, submission?.original_filename]);
 
   const saveGrade = useCallback(async () => {
     if (!course?.id || saving) return;
@@ -300,9 +373,18 @@ export default function InstructorGradeSubmissionPage() {
 
               <div className="igr-actions">
                 {downloadUrl && (
-                  <a className="igr-download" href={downloadUrl}>
-                    Download
-                  </a>
+                  <>
+                    <button
+                      type="button"
+                      className="igr-download"
+                      onClick={() => void handleDownloadSubmission()}
+                    >
+                      Download PDF
+                    </button>
+                    <a className="igr-download igr-download--secondary" href={downloadUrl} target="_blank" rel="noopener noreferrer">
+                      Open in new tab
+                    </a>
+                  </>
                 )}
               </div>
 
@@ -370,11 +452,20 @@ export default function InstructorGradeSubmissionPage() {
               <h2 className="igr-card-title">Preview</h2>
               {previewUrl ? (
                 <div className="igr-preview-frame-wrap" data-testid="pdf-preview-area">
-                  <iframe
-                    className="igr-preview-frame"
-                    src={previewUrl}
-                    title="Submission PDF preview"
-                  />
+                  {previewLoadError && (
+                    <p className="igr-banner" role="alert" style={{ marginBottom: 8 }}>
+                      {previewLoadError}
+                    </p>
+                  )}
+                  {previewBlobUrl ? (
+                    <iframe
+                      className="igr-preview-frame"
+                      src={previewBlobUrl}
+                      title="Submission PDF preview"
+                    />
+                  ) : (
+                    !previewLoadError && <p className="igr-muted" role="status">Loading preview…</p>
+                  )}
                 </div>
               ) : (
                 <p className="igr-muted" role="status">

@@ -703,9 +703,10 @@ export function CourseAssignmentsOutlet() {
   const openStudentSubmissionPortal = useCallback(
     (item) => {
       if (isInstructor(userRole, userEmail)) return;
-      navigate(`/submit-deadline/${item.id}`);
+      if (!normalizedSlug) return;
+      navigate(`/course/${normalizedSlug}/submit/${item.id}`);
     },
-    [userRole, userEmail, navigate],
+    [userRole, userEmail, navigate, normalizedSlug],
   );
 
   const instructorPanelDeadlines = useMemo(() => [...deadlines], [deadlines]);

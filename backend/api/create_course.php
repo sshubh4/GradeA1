@@ -31,26 +31,6 @@ if ($user === null) {
     send_json_response(['success' => false, 'message' => 'Unauthorized'], 401);
 }
 
-$input = json_decode(file_get_contents('php://input'), true);
-if ($input === null) {
-    send_json_response(['success' => false, 'message' => 'Invalid JSON'], 400);
-}
-
-$course_name = isset($input['course_name']) ? trim($input['course_name']) : '';
-$course_code_raw = isset($input['course_code']) ? trim((string) $input['course_code']) : '';
-$course_code = trim(preg_replace('/\s+/', ' ', $course_code_raw));
-$department = isset($input['department']) ? trim($input['department']) : '';
-$course_description = isset($input['course_description']) ? trim($input['course_description']) : '';
-$schedule_days = isset($input['schedule_days']) ? $input['schedule_days'] : [];
-$schedule_start = isset($input['schedule_start']) ? trim($input['schedule_start']) : '';
-$schedule_end = isset($input['schedule_end']) ? trim($input['schedule_end']) : '';
-$course_start_date = isset($input['course_start_date']) ? trim((string) $input['course_start_date']) : '';
-$course_end_date = isset($input['course_end_date']) ? trim((string) $input['course_end_date']) : '';
-
-if ($course_name === '' || $course_code === '' || $department === '' || $course_description === '') {
-    send_json_response(['success' => false, 'message' => 'Course name, code, department, and description are required'], 400);
-}
-
 function create_course_is_valid_date_ymd($s)
 {
     if (!is_string($s) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $s)) {
@@ -89,6 +69,39 @@ function create_course_parse_time_to_minutes($time_str)
     }
 
     return null;
+}
+
+$input = json_decode(file_get_contents('php://input'), true);
+if ($input === null) {
+    send_json_response(['success' => false, 'message' => 'Invalid JSON'], 400);
+}
+
+$course_name = isset($input['course_name']) ? trim($input['course_name']) : '';
+$course_code_raw = isset($input['course_code']) ? trim((string) $input['course_code']) : '';
+$course_code = trim(preg_replace('/\s+/', ' ', $course_code_raw));
+$term = isset($input['term']) ? trim((string) $input['term']) : '';
+$department = isset($input['department']) ? trim($input['department']) : '';
+$course_description = isset($input['course_description']) ? trim($input['course_description']) : '';
+$schedule_days = isset($input['schedule_days']) ? $input['schedule_days'] : [];
+$schedule_start = isset($input['schedule_start']) ? trim($input['schedule_start']) : '';
+$schedule_end = isset($input['schedule_end']) ? trim($input['schedule_end']) : '';
+$course_start_date = isset($input['course_start_date']) ? trim((string) $input['course_start_date']) : '';
+$course_end_date = isset($input['course_end_date']) ? trim((string) $input['course_end_date']) : '';
+
+if ($course_name === '' || $course_code === '' || $department === '' || $course_description === '') {
+    send_json_response(['success' => false, 'message' => 'Course name, code, department, and description are required'], 400);
+}
+
+/*
+ * Term must come from a fixed list; the same course code can be reused across
+ * different terms but not twice in the same term (enforced further below).
+ */
+$ALLOWED_TERMS = ['Spring 2026', 'Fall 2026', 'Spring 2027'];
+if (!in_array($term, $ALLOWED_TERMS, true)) {
+    send_json_response([
+        'success' => false,
+        'message' => 'Please select a valid course term (Spring 2026, Fall 2026, or Spring 2027).',
+    ], 400);
 }
 
 if (!is_array($schedule_days) || count($schedule_days) === 0) {
@@ -145,6 +158,11 @@ if ($cols_inst && $cols_inst->num_rows === 0) {
     $conn->query('ALTER TABLE courses ADD COLUMN instructor_name VARCHAR(255) NULL AFTER title');
 }
 
+$term_col = $conn->query("SHOW COLUMNS FROM courses LIKE 'term'");
+if ($term_col && $term_col->num_rows === 0) {
+    $conn->query('ALTER TABLE courses ADD COLUMN term VARCHAR(32) NULL AFTER code');
+}
+
 $r_cs = $conn->query("SHOW COLUMNS FROM courses LIKE 'course_start_date'");
 $has_course_start = $r_cs && $r_cs->num_rows > 0;
 $r_ce = $conn->query("SHOW COLUMNS FROM courses LIKE 'course_end_date'");
@@ -183,47 +201,73 @@ if ($next_day_num === null) {
 }
 
 $day_names = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-$day_abbrev = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 $next_day_name = $day_names[$next_day_num];
 
 if ($next_day_num === $today) {
-    $next_class = "Today, " . $schedule_start;
+    $next_class = 'Today, ' . $schedule_start;
 } elseif ($next_day_num === $today + 1 || ($today === 7 && $next_day_num === 1)) {
-    $next_class = "Tomorrow, " . $schedule_start;
+    $next_class = 'Tomorrow, ' . $schedule_start;
 } else {
-    $next_class = $next_day_name . ", " . $schedule_start;
+    $next_class = $next_day_name . ', ' . $schedule_start;
 }
 
 $user_id = (int) $user['id'];
 $progress = 0;
 
-$new_code_key = roster_normalize_course_code_key($course_code);
-$list = $conn->prepare('SELECT id, code FROM courses WHERE user_id = ?');
-if ($list === false) {
+/*
+ * Duplicate-course policy is scoped by course term:
+ *  - The same course code may be reused across different terms.
+ *  - Within a single term, the course code must be unique across all
+ *    instructors; the same instructor cannot create the same code twice
+ *    in that term either.
+ *  - Student-owned demo rows in `courses` are ignored for the cross-instructor check.
+ */
+$check = $conn->prepare('SELECT id FROM courses WHERE user_id = ? AND code = ? AND term = ? LIMIT 1');
+if ($check === false) {
     $conn->close();
     send_json_response(['success' => false, 'message' => 'Database error'], 500);
 }
-$list->bind_param('i', $user_id);
-$list->execute();
-$lr = $list->get_result();
-while ($lr && ($crow = $lr->fetch_assoc())) {
-    if (roster_normalize_course_code_key($crow['code']) === $new_code_key) {
-        $list->close();
-        $conn->close();
-        send_json_response(['success' => false, 'message' => 'A course with this code already exists'], 409);
-    }
+$check->bind_param('iss', $user_id, $course_code, $term);
+$check->execute();
+if ($check->get_result()->num_rows > 0) {
+    $check->close();
+    $conn->close();
+    send_json_response([
+        'success' => false,
+        'message' => "You already have a course with this code for $term. Use a different code or choose a different term.",
+    ], 409);
 }
-$list->close();
+$check->close();
+
+$crossCheck = $conn->prepare(
+    'SELECT c.id FROM courses c INNER JOIN users u ON u.id = c.user_id
+     WHERE c.user_id <> ? AND u.role = \'instructor\' AND c.code = ? AND c.term = ? LIMIT 1'
+);
+if ($crossCheck === false) {
+    $conn->close();
+    send_json_response(['success' => false, 'message' => 'Database error'], 500);
+}
+$crossCheck->bind_param('iss', $user_id, $course_code, $term);
+$crossCheck->execute();
+if ($crossCheck->get_result()->num_rows > 0) {
+    $crossCheck->close();
+    $conn->close();
+    send_json_response([
+        'success' => false,
+        'message' => "Another instructor has already created a course with this code for $term. Please choose a different course code or a different term.",
+    ], 409);
+}
+$crossCheck->close();
 
 $instructor_display = trim((string) ($user['username'] ?? ''));
 if ($instructor_display === '') {
     $instructor_display = trim((string) ($user['email'] ?? ''));
 }
 
-$insert_cols = 'user_id, code, title, next_class, progress, schedule_days, schedule_start, schedule_end';
-$insert_placeholders = '?, ?, ?, ?, ?, ?, ?, ?';
-$bind_types = 'isssisss';
-$bind_params = [$user_id, $course_code, $course_name, $next_class, $progress, $schedule_days_str, $schedule_start, $schedule_end];
+$insert_cols = 'user_id, code, term, title, next_class, progress, schedule_days, schedule_start, schedule_end';
+$insert_placeholders = '?, ?, ?, ?, ?, ?, ?, ?, ?';
+$bind_types = 'issssisss';
+$bind_params = [$user_id, $course_code, $term, $course_name, $next_class, $progress, $schedule_days_str, $schedule_start, $schedule_end];
 
 $r_in = $conn->query("SHOW COLUMNS FROM courses LIKE 'instructor_name'");
 $has_inst_col = $r_in && $r_in->num_rows > 0;
@@ -248,7 +292,16 @@ if ($stmt === false) {
     send_json_response(['success' => false, 'message' => 'Database error'], 500);
 }
 
-$stmt->bind_param($bind_types, ...$bind_params);
+$refs = [];
+$refs[] = &$bind_types;
+foreach ($bind_params as $k => $_v) {
+    $refs[] = &$bind_params[$k];
+}
+if (!call_user_func_array([$stmt, 'bind_param'], $refs)) {
+    $stmt->close();
+    $conn->close();
+    send_json_response(['success' => false, 'message' => 'Database error'], 500);
+}
 
 if ($stmt->execute()) {
     $course_id = $conn->insert_id;
@@ -260,17 +313,21 @@ if ($stmt->execute()) {
         'course' => [
             'id' => (int) $course_id,
             'code' => $course_code,
+            'term' => $term,
             'title' => $course_name,
             'next' => $next_class,
-            'progress' => $progress
-        ]
+            'progress' => $progress,
+        ],
     ], 201);
-} else {
-    $err = $stmt->error;
-    $stmt->close();
-    $conn->close();
-    if (strpos($err, 'Duplicate') !== false) {
-        send_json_response(['success' => false, 'message' => 'A course with this code already exists'], 409);
-    }
-    send_json_response(['success' => false, 'message' => 'Failed to create course'], 500);
 }
+
+$err = $stmt->error;
+$stmt->close();
+$conn->close();
+if (strpos($err, 'Duplicate') !== false) {
+    send_json_response([
+        'success' => false,
+        'message' => "A course with this code already exists for $term.",
+    ], 409);
+}
+send_json_response(['success' => false, 'message' => 'Failed to create course'], 500);

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
-import { useNavigate, useParams, Link } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import AppNav from '../components/AppNav'
 import './DeadlineSubmissionPage.css'
 
@@ -61,6 +61,18 @@ const CalendarGlyph = () => (
   </svg>
 )
 
+const BackArrowGlyph = () => (
+  <svg className="deadline-submit-back-icon-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <path
+      d="M15 18l-6-6 6-6"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
 const FileGlyph = () => (
   <svg className="deadline-submit-icon-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
     <path
@@ -89,6 +101,9 @@ export default function DeadlineSubmissionPage() {
   const [comment, setComment] = useState('')
   const [uploading, setUploading] = useState(false)
   const [successModalOpen, setSuccessModalOpen] = useState(false)
+  const [submissionPreviewBlobUrl, setSubmissionPreviewBlobUrl] = useState(null)
+  const [submissionPreviewError, setSubmissionPreviewError] = useState(null)
+  const submissionPreviewBlobRef = useRef(null)
 
   useEffect(() => {
     let cancelled = false
@@ -112,7 +127,7 @@ export default function DeadlineSubmissionPage() {
       cancelled = true
       ac.abort()
     }
-  }, [navigate])
+  }, [])
 
   useEffect(() => {
     if (!authChecked || !deadlineId) return
@@ -155,7 +170,7 @@ export default function DeadlineSubmissionPage() {
         if (!ac.signal.aborted) setLoading(false)
       })
     return () => ac.abort()
-  }, [authChecked, deadlineId, navigate])
+  }, [authChecked, deadlineId])
 
   useEffect(() => {
     if (!successModalOpen) return
@@ -165,6 +180,75 @@ export default function DeadlineSubmissionPage() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [successModalOpen])
+
+  useEffect(() => {
+    if (!deadlineId || !submission) {
+      if (submissionPreviewBlobRef.current) {
+        URL.revokeObjectURL(submissionPreviewBlobRef.current)
+        submissionPreviewBlobRef.current = null
+      }
+      setSubmissionPreviewBlobUrl(null)
+      setSubmissionPreviewError(null)
+      return undefined
+    }
+    const base = getApiBase()
+    const url = `${base}/student_submission_file.php?deadline_id=${encodeURIComponent(deadlineId)}`
+    let cancelled = false
+    setSubmissionPreviewError(null)
+    ;(async () => {
+      try {
+        const res = await fetch(url, { credentials: 'include', cache: 'no-store' })
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        const blob = await res.blob()
+        if (cancelled) return
+        if (submissionPreviewBlobRef.current) {
+          URL.revokeObjectURL(submissionPreviewBlobRef.current)
+        }
+        const next = URL.createObjectURL(blob)
+        submissionPreviewBlobRef.current = next
+        setSubmissionPreviewBlobUrl(next)
+      } catch {
+        if (!cancelled) {
+          setSubmissionPreviewBlobUrl(null)
+          setSubmissionPreviewError('Could not load your submitted PDF for preview.')
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [deadlineId, submission])
+
+  useEffect(() => {
+    return () => {
+      if (submissionPreviewBlobRef.current) {
+        URL.revokeObjectURL(submissionPreviewBlobRef.current)
+        submissionPreviewBlobRef.current = null
+      }
+    }
+  }, [])
+
+  const handleDownloadOwnSubmission = async () => {
+    if (!deadlineId || !submission) return
+    const base = getApiBase()
+    const url = `${base}/student_submission_file.php?deadline_id=${encodeURIComponent(deadlineId)}&download=1`
+    try {
+      const res = await fetch(url, { credentials: 'include', cache: 'no-store' })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const blob = await res.blob()
+      const obj = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = obj
+      a.download = submission.original_filename || 'submission.pdf'
+      a.rel = 'noopener'
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(obj)
+    } catch {
+      window.open(url, '_blank', 'noopener,noreferrer')
+    }
+  }
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0]
@@ -251,12 +335,14 @@ export default function DeadlineSubmissionPage() {
       <AppNav userEmail={userEmail} activePage="homepage" />
       <main className="container deadline-submit-outer">
         <div className="deadline-submit-inner">
-          <Link className="deadline-submit-back" to="/homepage">
-            <span className="deadline-submit-back-arrow" aria-hidden>
-              ←
-            </span>
-            Back to home
-          </Link>
+          <button
+            type="button"
+            className="deadline-submit-back"
+            onClick={() => navigate(-1)}
+            aria-label="Back to previous page"
+          >
+            <BackArrowGlyph />
+          </button>
 
           <header className="deadline-submit-header">
             <p className="deadline-submit-eyebrow">Assignment submission</p>
@@ -352,14 +438,42 @@ export default function DeadlineSubmissionPage() {
                                   {a.mime_type ? ` · ${a.mime_type}` : ''}
                                 </span>
                               </div>
-                              <a
-                                className="deadline-submit-attachment-link"
-                                href={`${getApiBase()}/assignment_attachments.php?download=${encodeURIComponent(a.id)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                Download
-                              </a>
+                              <div className="deadline-submit-attachment-actions">
+                                <a
+                                  className="deadline-submit-attachment-link"
+                                  href={`${getApiBase()}/assignment_attachments.php?download=${encodeURIComponent(a.id)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  Open
+                                </a>
+                                <button
+                                  type="button"
+                                  className="deadline-submit-attachment-link deadline-submit-attachment-link--btn"
+                                  onClick={() => {
+                                    const href = `${getApiBase()}/assignment_attachments.php?download=${encodeURIComponent(a.id)}`
+                                    void (async () => {
+                                      try {
+                                        const res = await fetch(href, { credentials: 'include', cache: 'no-store' })
+                                        if (!res.ok) throw new Error('download failed')
+                                        const blob = await res.blob()
+                                        const u = URL.createObjectURL(blob)
+                                        const link = document.createElement('a')
+                                        link.href = u
+                                        link.download = a.original_filename || 'attachment'
+                                        document.body.appendChild(link)
+                                        link.click()
+                                        link.remove()
+                                        URL.revokeObjectURL(u)
+                                      } catch {
+                                        window.open(href, '_blank', 'noopener,noreferrer')
+                                      }
+                                    })()
+                                  }}
+                                >
+                                  Download
+                                </button>
+                              </div>
                             </li>
                           ))}
                         </ul>
@@ -389,6 +503,33 @@ export default function DeadlineSubmissionPage() {
                         <p className="deadline-submit-status-comment-text">{submission.comment}</p>
                       </div>
                     ) : null}
+                    <div className="deadline-submit-own-pdf-actions">
+                      <button
+                        type="button"
+                        className="deadline-submit-attachment-link deadline-submit-attachment-link--btn"
+                        onClick={() => void handleDownloadOwnSubmission()}
+                      >
+                        Download your PDF
+                      </button>
+                      <a
+                        className="deadline-submit-attachment-link deadline-submit-attachment-link--secondary"
+                        href={`${getApiBase()}/student_submission_file.php?deadline_id=${encodeURIComponent(deadlineId)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Open PDF in new tab
+                      </a>
+                    </div>
+                    {submissionPreviewError && (
+                      <p className="deadline-submit-banner deadline-submit-banner-error" role="alert" style={{ marginTop: 12 }}>
+                        {submissionPreviewError}
+                      </p>
+                    )}
+                    {submissionPreviewBlobUrl && (
+                      <div className="deadline-submit-pdf-preview-wrap" aria-label="Your submitted PDF">
+                        <iframe title="Your submitted PDF" className="deadline-submit-pdf-preview-frame" src={submissionPreviewBlobUrl} />
+                      </div>
+                    )}
                   </div>
                 )}
               </section>

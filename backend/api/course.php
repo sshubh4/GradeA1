@@ -72,6 +72,12 @@ if ($colsMsfu && $colsMsfu->num_rows > 0) {
     $has_msfu = true;
 }
 
+$has_term = false;
+$colsTerm = $conn->query("SHOW COLUMNS FROM courses LIKE 'term'");
+if ($colsTerm && $colsTerm->num_rows > 0) {
+    $has_term = true;
+}
+
 $select = $has_instructor
     ? 'id, code, title, instructor_name, next_class, progress, schedule_days, schedule_start, schedule_end'
     : 'id, code, title, next_class, progress, schedule_days, schedule_start, schedule_end';
@@ -82,6 +88,9 @@ if (!$has_schedule) {
 }
 if ($has_msfu) {
     $select .= ', meeting_schedule_file_uploaded';
+}
+if ($has_term) {
+    $select .= ', term';
 }
 
 $stmt = $conn->prepare("SELECT $select FROM courses WHERE id = ? AND user_id = ? LIMIT 1");
@@ -166,6 +175,9 @@ $out = [
     'progress' => (int) $row['progress'],
     'enrolled_course_count' => $enrolled,
 ];
+if ($has_term) {
+    $out['term'] = $row['term'] ?? null;
+}
 if ($has_instructor) {
     $raw = $row['instructor_name'] ?? null;
     $trimmed = is_string($raw) ? trim($raw) : '';

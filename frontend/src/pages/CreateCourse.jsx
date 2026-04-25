@@ -18,6 +18,8 @@ const DEPARTMENTS = [
   'Other'
 ]
 
+const COURSE_TERMS = ['Spring 2026', 'Fall 2026', 'Spring 2027']
+
 const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 const HOURS_12 = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
@@ -64,6 +66,7 @@ export default function CreateCourse() {
   const navigate = useNavigate()
   const [courseName, setCourseName] = useState('')
   const [courseCode, setCourseCode] = useState('')
+  const [term, setTerm] = useState('')
   const [department, setDepartment] = useState('')
   const [description, setDescription] = useState('')
   const [descLength, setDescLength] = useState(0)
@@ -108,6 +111,7 @@ export default function CreateCourse() {
         const draft = JSON.parse(saved)
         if (draft.courseName !== undefined) setCourseName(draft.courseName)
         if (draft.courseCode !== undefined) setCourseCode(draft.courseCode)
+        if (draft.term !== undefined && COURSE_TERMS.includes(draft.term)) setTerm(draft.term)
         if (draft.department !== undefined) setDepartment(draft.department)
         if (draft.description !== undefined) {
           setDescription(draft.description)
@@ -178,6 +182,10 @@ export default function CreateCourse() {
       setSubmitError(null)
       return
     }
+    if (!COURSE_TERMS.includes(term)) {
+      setSubmitError('Please select a course term.')
+      return
+    }
     if (scheduleDays.length === 0) {
       setSubmitError('Please select at least one day for the weekly class schedule.')
       return
@@ -207,6 +215,7 @@ export default function CreateCourse() {
         body: JSON.stringify({
           course_name: courseName,
           course_code: courseCode,
+          term,
           department,
           course_description: description,
           schedule_days: scheduleDays,
@@ -242,6 +251,7 @@ export default function CreateCourse() {
       localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
         courseName,
         courseCode,
+        term,
         department,
         description,
         scheduleDays,
@@ -363,24 +373,47 @@ export default function CreateCourse() {
                   </div>
                 </div>
 
-                <div className="create-course-field">
-                  <label htmlFor="department" className="create-course-label">
-                    Department <span className="create-course-required">*</span>
-                  </label>
-                  <select
-                    id="department"
-                    name="department"
-                    className="create-course-select"
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
-                    required
-                  >
-                    <option value="">Select department</option>
-                    {DEPARTMENTS.map((d) => (
-                      <option key={d} value={d}>{d}</option>
-                    ))}
-                  </select>
-                  <p className="create-course-field-subtext">Choose the department this course belongs to</p>
+                <div className="create-course-field-row">
+                  <div className="create-course-field">
+                    <label htmlFor="department" className="create-course-label">
+                      Department <span className="create-course-required">*</span>
+                    </label>
+                    <select
+                      id="department"
+                      name="department"
+                      className="create-course-select"
+                      value={department}
+                      onChange={(e) => setDepartment(e.target.value)}
+                      required
+                    >
+                      <option value="">Select department</option>
+                      {DEPARTMENTS.map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                    <p className="create-course-field-subtext">Choose the department this course belongs to</p>
+                  </div>
+                  <div className="create-course-field">
+                    <label htmlFor="course-term" className="create-course-label">
+                      Course Term <span className="create-course-required">*</span>
+                    </label>
+                    <select
+                      id="course-term"
+                      name="term"
+                      className="create-course-select"
+                      value={term}
+                      onChange={(e) => setTerm(e.target.value)}
+                      required
+                    >
+                      <option value="">Select term</option>
+                      {COURSE_TERMS.map((t) => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                    <p className="create-course-field-subtext">
+                      The same course code may be reused across different terms, but not twice in the same term.
+                    </p>
+                  </div>
                 </div>
 
                 <div className="create-course-field">

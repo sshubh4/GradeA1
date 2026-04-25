@@ -150,6 +150,18 @@
   background: #f9fafb;
 }
 
+button.igr-download {
+  font: inherit;
+  cursor: pointer;
+}
+
+a.igr-download--secondary {
+  text-decoration: none;
+  font-weight: 600;
+  color: #0f2c59;
+  border-style: dashed;
+}
+
 .igr-grade-row {
   display: flex;
   gap: 10px;

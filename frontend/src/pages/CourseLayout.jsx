@@ -131,10 +131,7 @@ export default function CourseLayout() {
   );
 
   const showMeetingScheduleTab = useMemo(
-    () =>
-      instructorView &&
-      course &&
-      course.meeting_schedule_file_uploaded !== true,
+    () => Boolean(instructorView && course),
     [instructorView, course],
   );
 

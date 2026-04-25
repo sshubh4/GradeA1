@@ -179,6 +179,8 @@ header('X-Content-Type-Options: nosniff');
 header('Content-Disposition: ' . $disposition . '; filename="' . addslashes($orig) . '"');
 header('Content-Length: ' . filesize($path));
 header('Cache-Control: private, no-store, max-age=0');
+// Allow embedding in an instructor page on the same origin (some stacks default DENY).
+header('X-Frame-Options: SAMEORIGIN');
 
 readfile($path);
 exit;
