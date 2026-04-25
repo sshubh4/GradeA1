@@ -36,32 +36,14 @@ npm run preview
 
 ## Deployment to Aptitude/Cattle
 
-### Step 1: Build the Application
+From the **repository root** (parent of `frontend/`), use the team scripts so `dist/` lands in the correct Apache paths:
 
 ```bash
-npm run build
+./scripts/deploy/deploy-frontend.sh        # Aptitude
+./scripts/deploy/deploy-frontend-cattle.sh # Cattle
 ```
 
-### Step 2: Upload to Server
-
-#### For Aptitude (Test Server):
-
-```bash
-# From your local machine
-scp -r dist/* murray87@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/frontend/
-```
-
-#### For Cattle (Production Server):
-
-```bash
-# From your local machine
-scp -r dist/* murray87@cattle.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/frontend/
-```
-
-### Step 3: Access Your Application
-
-- **Aptitude:** https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442b/frontend/
-- **Cattle:** https://cattle.cse.buffalo.edu/CSE442/2026-Spring/cse-442b/frontend/
+Or see [../documents/DEPLOY_SERVERS.md](../documents/DEPLOY_SERVERS.md) for manual `scp` and URLs.
 
 ## Project Structure
 

@@ -1,9 +1,10 @@
 #!/bin/bash
 # Deploy frontend to .../cse-442b/ on Aptitude (.htaccess handles routing)
-# Run from project root: ./deploy-frontend.sh
+# Run from repo root: ./scripts/deploy/deploy-frontend.sh
 
 set -e
-cd "$(dirname "$0")"
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$REPO_ROOT"
 
 echo "Building frontend..."
 cd frontend

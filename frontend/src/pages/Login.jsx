@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
 import './Login.css'
 import illustrationImage from '../assets/login-illustration.png'
+import { isInstructor } from '../utils/userRole'
 
 function Login() {
   const navigate = useNavigate()
@@ -113,10 +114,12 @@ function Login() {
           const meRes = await fetch(meUrl, { credentials: 'include' })
           const meData = meRes.ok ? await meRes.json() : null
           const role = meData?.user?.role || data.user?.role
+          const emailForRole =
+            meData?.user?.email || data.user?.email || formData.email
           const onboardingComplete =
             meData?.onboarding_complete ?? meData?.user?.onboarding_complete
-          const isStudent = role !== 'instructor'
-          const shouldOnboard = isStudent && !onboardingComplete
+          const shouldOnboard =
+            !isInstructor(role, emailForRole) && !onboardingComplete
           setLoginSuccessPopup(null)
           navigate(shouldOnboard ? '/onboarding' : '/homepage')
         } catch {

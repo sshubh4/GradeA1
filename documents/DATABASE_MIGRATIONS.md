@@ -46,7 +46,7 @@ Adds `password_reset_token`, `password_reset_expires`, and an index on the token
 - **Run** if the `users` table existed **before** those columns were added.
 - **Skip** if you created `users` from the latest `backend/schema/users.sql` that already includes them.
 
-**On Aptitude/Cattle** (after `deploy-backend.sh`), from `backend/`:
+**On Aptitude/Cattle** (after `scripts/deploy/deploy-backend.sh`), from `backend/`:
 
 ```bash
 mysql -u YOUR_DB_USER -p cse442_2026_spring_team_b_db < scripts/migrate_add_password_reset.sql
