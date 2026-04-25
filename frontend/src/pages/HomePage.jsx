@@ -28,6 +28,22 @@ const toCourseSlug = (course) => {
   return slug || String(course?.id || '')
 }
 
+/** Integer 0–100 for bar width; null when API omitted progress (e.g. minimal overrides). */
+function normalizedCourseProgress(course) {
+  const v = course?.progress
+  if (v === null || v === undefined || v === '') return null
+  const n = Number(v)
+  if (!Number.isFinite(n)) return null
+  return Math.min(100, Math.max(0, Math.round(n)))
+}
+
+function courseNextLabel(course) {
+  const n = course?.next
+  if (n == null) return '—'
+  const s = String(n).trim()
+  return s || '—'
+}
+
 export default function HomePage() {
   const navigate = useNavigate()
   const [courses, setCourses] = useState([])
@@ -226,7 +242,9 @@ export default function HomePage() {
             <p className="homepage-empty">{isInstructor(userRole, userEmail) ? 'No current courses assigned.' : 'No courses yet.'}</p>
           ) : (
           <div className="courses">
-            {courses.map((c) => (
+            {courses.map((c) => {
+              const progressPct = normalizedCourseProgress(c)
+              return (
               <div
                 className="card course-card course-card-with-actions course-card-clickable"
                 key={c.id}
@@ -270,14 +288,19 @@ export default function HomePage() {
                 <div className="course-left">
                   <div className="course-code">{c.code}</div>
                   <div className="course-title">{c.title}</div>
-                  <div className="course-next">Next class: {c.next}</div>
+                  <div className="course-next">Next class: {courseNextLabel(c)}</div>
                   <div className="course-progress">
                     <div className="progress-label">Course Progress</div>
                     <div className="progress-row">
                       <div className="progress-bar">
-                        <div className="progress-fill" style={{ width: `${c.progress}%` }} />
+                        <div
+                          className="progress-fill"
+                          style={{ width: `${progressPct == null ? 0 : progressPct}%` }}
+                        />
                       </div>
-                      <div className="progress-percent">{c.progress}%</div>
+                      <div className="progress-percent">
+                        {progressPct == null ? '—' : `${progressPct}%`}
+                      </div>
                     </div>
                   </div>
                   {(c.grading_criteria || c.course_start_date || c.course_end_date) && (
@@ -297,7 +320,7 @@ export default function HomePage() {
                   )}
                 </div>
               </div>
-            ))}
+            )})}
           </div>
           )}
         </section>
