@@ -6,5 +6,7 @@ export const INSTRUCTOR_EMAILS = [
 ]
 
 export function isInstructor(userRole, email) {
-  return userRole === 'instructor' || (email && INSTRUCTOR_EMAILS.includes(email.toLowerCase()))
+  const r = String(userRole || '').toLowerCase()
+  if (r === 'instructor') return true
+  return Boolean(email && INSTRUCTOR_EMAILS.includes(String(email).toLowerCase()))
 }

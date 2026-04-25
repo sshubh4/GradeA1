@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run on Aptitude: create_test_user, create_instructor_user, seed_demo_data
 # Migrations must be run manually (need DB password)
-# Run from project root: ./setup-aptitude.sh
+# Run from repo root: ./scripts/deploy/setup-aptitude.sh
 
 REMOTE_USER="ss695"
 REMOTE_HOST="aptitude.cse.buffalo.edu"
@@ -10,7 +10,8 @@ DB_USER="murray87"   # MySQL user (often the teammate who set up the DB) - NOT y
 DB_NAME="cse442_2026_spring_team_b_db"
 
 set -e
-cd "$(dirname "$0")"
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$REPO_ROOT"
 
 echo "=== Run MIGRATIONS first (SSH in and run these - need DB password): ==="
 echo "  ssh $REMOTE_USER@$REMOTE_HOST"

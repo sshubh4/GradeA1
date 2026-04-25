@@ -1,13 +1,14 @@
 #!/bin/bash
 # Deploy frontend to .../cse-442b/ on Cattle (.htaccess handles routing)
-# Run from project root: ./deploy-frontend-cattle.sh
+# Run from repo root: ./scripts/deploy/deploy-frontend-cattle.sh
 
 REMOTE_USER="ss695"
 REMOTE_HOST="cattle.cse.buffalo.edu"
 REMOTE_PATH="/data/web/CSE442/2026-Spring/cse-442b"
 
 set -e
-cd "$(dirname "$0")"
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$REPO_ROOT"
 
 echo "Building frontend..."
 cd frontend

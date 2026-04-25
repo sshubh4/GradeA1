@@ -5,6 +5,9 @@ node_modules/
 frontend/dist/
 dist/
 
+# Accidental Vite output at repo root (real static assets live in frontend/src/assets/)
+/assets/
+
 # macOS
 .DS_Store
 .AppleDouble
@@ -44,3 +47,4 @@ documents/MYSQL_SETUP.md
 # Cookie exports
 cookies.txt
 student_cookies.txt
+instructor_cookies.txt

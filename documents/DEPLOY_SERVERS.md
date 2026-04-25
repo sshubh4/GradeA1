@@ -31,7 +31,7 @@ scp -r backend/ YOUR_UBIT@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/
 scp -r frontend/dist/. YOUR_UBIT@aptitude.cse.buffalo.edu:/data/web/CSE442/2026-Spring/cse-442b/
 ```
 
-Use **`cattle.cse.buffalo.edu`** the same way for production. Team deploy scripts: `./deploy-backend.sh`, `./deploy-backend-cattle.sh`, `./deploy-all.sh`, `./deploy-all-cattle.sh`.
+Use **`cattle.cse.buffalo.edu`** the same way for production. Team deploy scripts (from repo root): `scripts/deploy/deploy-backend.sh`, `scripts/deploy/deploy-backend-cattle.sh`, `scripts/deploy/deploy-all.sh`, `scripts/deploy/deploy-all-cattle.sh`.
 
 **Test DB from server:**
 
