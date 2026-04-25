@@ -184,6 +184,23 @@ function getDisplayStatus(item) {
   return { label: "Upcoming", variant: "upcoming" };
 }
 
+/** Matches deadlines.php / course_assignments stress_weight + color fallback */
+function getStressWeightDisplay(item) {
+  const sw = String(item?.stress_weight ?? "")
+    .trim()
+    .toLowerCase();
+  if (sw === "heavy") return { label: "Heavy", variant: "heavy" };
+  if (sw === "light") return { label: "Light", variant: "light" };
+  if (sw === "moderate") return { label: "Moderate", variant: "moderate" };
+  const c = String(item?.color ?? "")
+    .trim()
+    .toLowerCase();
+  if (c === "red") return { label: "Heavy", variant: "heavy" };
+  if (c === "green") return { label: "Light", variant: "light" };
+  if (c === "yellow") return { label: "Moderate", variant: "moderate" };
+  return { label: "Moderate", variant: "moderate" };
+}
+
 function AssignmentCard({
   item,
   onEditInstructor,
@@ -191,6 +208,7 @@ function AssignmentCard({
   onInstructorOpenGrading,
 }) {
   const st = getDisplayStatus(item);
+  const stress = getStressWeightDisplay(item);
   const kindLabel = item.event_kind === "exam" ? "Exam" : "Assignment";
   const showActions = Boolean(onEditInstructor);
   const studentClickable = Boolean(onStudentOpenSubmission);
@@ -242,6 +260,13 @@ function AssignmentCard({
             {st.label}
           </span>
         </div>
+        <div className="course-home-meta-row course-home-stress-row">
+          <span
+            className={`course-home-stress-pill course-home-stress-${stress.variant}`}
+          >
+            {stress.label}
+          </span>
+        </div>
       </div>
       {showActions && (
         <div className="course-home-assignment-actions">
@@ -287,6 +312,7 @@ function AssignmentsTable({
             <th scope="col">Type</th>
             <th scope="col">Due date</th>
             <th scope="col">Status</th>
+            <th scope="col">Stress weight</th>
             {instructorMode && (
               <th scope="col" className="course-home-th-actions">
                 Actions
@@ -297,6 +323,7 @@ function AssignmentsTable({
         <tbody>
           {rows.map((item) => {
             const st = getDisplayStatus(item);
+            const stress = getStressWeightDisplay(item);
             const kindLabel = item.event_kind === "exam" ? "Exam" : "Assignment";
             const studentRowClick =
               !instructorMode && onStudentOpenSubmission
@@ -344,6 +371,13 @@ function AssignmentsTable({
                     className={`course-home-status-pill course-home-status-${st.variant}`}
                   >
                     {st.label}
+                  </span>
+                </td>
+                <td>
+                  <span
+                    className={`course-home-stress-pill course-home-stress-${stress.variant}`}
+                  >
+                    {stress.label}
                   </span>
                 </td>
                 {instructorMode && (
