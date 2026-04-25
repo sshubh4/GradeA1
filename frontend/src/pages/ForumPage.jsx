@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import AppNav from '../components/AppNav'
 import { isInstructor } from '../utils/userRole'
@@ -87,6 +87,8 @@ export default function ForumPage() {
   const [replyErrors, setReplyErrors] = useState({})
   const [replySuccess, setReplySuccess] = useState({})
   const [replySavingByPost, setReplySavingByPost] = useState({})
+  /** Synchronous guard: state updates do not commit before a second click in the same frame. */
+  const replySubmitLockRef = useRef({})
   const [localRepliesByPost, setLocalRepliesByPost] = useState({})
   const [fallbackLocalMode, setFallbackLocalMode] = useState(false)
 
@@ -238,6 +240,10 @@ export default function ForumPage() {
       return
     }
 
+    const lockKey = String(post.id)
+    if (replySubmitLockRef.current[lockKey]) return
+    replySubmitLockRef.current[lockKey] = true
+
     const newReply = {
       id: `local-reply-${Date.now()}`,
       body: draft,
@@ -352,6 +358,7 @@ export default function ForumPage() {
 
   const handleReplySubmit = (post, e) => {
     handleCreateReply(post, e).finally(() => {
+      replySubmitLockRef.current[String(post.id)] = false
       setReplySavingByPost((prev) => ({ ...prev, [post.id]: false }))
     })
   }
