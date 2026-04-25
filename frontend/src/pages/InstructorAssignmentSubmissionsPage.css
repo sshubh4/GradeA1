@@ -1,0 +1,145 @@
+.ins-sub-root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #f9fafb;
+  color: #101828;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.ins-sub-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 14px 48px;
+  box-sizing: border-box;
+}
+
+.ins-sub-back {
+  background: none;
+  border: none;
+  color: #0f2c59;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  font-family: inherit;
+}
+
+.ins-sub-header {
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+
+.ins-sub-title {
+  margin: 0;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+
+.ins-sub-subtitle {
+  margin: 8px 0 0;
+  color: #6a7282;
+}
+
+.ins-sub-muted {
+  color: #6a7282;
+}
+
+.ins-sub-error {
+  color: #b91c1c;
+}
+
+.ins-sub-banner {
+  background: #fee2e2;
+  color: #7f1d1d;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.ins-sub-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.ins-sub-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ins-sub-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.ins-sub-table thead th {
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6a7282;
+  padding: 10px 8px;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+.ins-sub-table tbody td {
+  padding: 12px 8px;
+  border-bottom: 1px solid #f3f4f6;
+  vertical-align: middle;
+}
+
+.ins-sub-row {
+  cursor: pointer;
+}
+
+.ins-sub-row:hover td {
+  background: #f9fafb;
+}
+
+.ins-sub-row:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: -2px;
+}
+
+.ins-sub-student-name {
+  font-weight: 600;
+}
+
+.ins-sub-student-email {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #6a7282;
+}
+
+.ins-sub-file {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #6a7282;
+  overflow-wrap: anywhere;
+}
+
+.ins-sub-grade-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+@media (max-width: 420px) {
+  .ins-sub-title {
+    font-size: 22px;
+  }
+  .ins-sub-card {
+    padding: 12px;
+  }
+}
+

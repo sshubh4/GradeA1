@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import AppNav from '../components/AppNav'
 import WeeklyStressForecast from '../components/WeeklyStressForecast'
 import InstructorTeachingSchedule from '../components/InstructorTeachingSchedule'
 import DailyInsight from '../components/DailyInsight'
 import { isInstructor } from '../utils/userRole'
+import gearIcon from '../assets/gear.svg'
 import './HomePage.css'
 
 const getApiBase = () => {
@@ -27,6 +28,22 @@ const toCourseSlug = (course) => {
   return slug || String(course?.id || '')
 }
 
+/** Integer 0–100 for bar width; null when API omitted progress (e.g. minimal overrides). */
+function normalizedCourseProgress(course) {
+  const v = course?.progress
+  if (v === null || v === undefined || v === '') return null
+  const n = Number(v)
+  if (!Number.isFinite(n)) return null
+  return Math.min(100, Math.max(0, Math.round(n)))
+}
+
+function courseNextLabel(course) {
+  const n = course?.next
+  if (n == null) return '—'
+  const s = String(n).trim()
+  return s || '—'
+}
+
 export default function HomePage() {
   const navigate = useNavigate()
   const [courses, setCourses] = useState([])
@@ -40,18 +57,48 @@ export default function HomePage() {
   const [deleteConfirmError, setDeleteConfirmError] = useState('')
   const [deleteSuccessMessage, setDeleteSuccessMessage] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [settingsSavedToast, setSettingsSavedToast] = useState(false)
+
+  // Read flag once on mount (do not tie dismiss timer cleanup to this effect — Strict Mode would cancel it).
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('courseSettingsSavedToast')) {
+        sessionStorage.removeItem('courseSettingsSavedToast')
+        setSettingsSavedToast(true)
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!settingsSavedToast) return
+    const id = setTimeout(() => setSettingsSavedToast(false), 2200)
+    return () => clearTimeout(id)
+  }, [settingsSavedToast])
 
   useEffect(() => {
     const base = getApiBase()
-    const opts = { credentials: 'include' }
+    /*
+     * Aborting on unmount prevents two annoyances:
+     *   1. A stale 401 response handler calling navigate('/login') after the
+     *      user has already clicked through to a course page (the "click too
+     *      fast and it logs you out" bug).
+     *   2. setState on an unmounted HomePage.
+     */
+    const ac = new AbortController()
+    const { signal } = ac
+    const opts = { credentials: 'include', signal }
     Promise.all([
       fetch(`${base}/courses.php`, opts),
       fetch(`${base}/deadlines.php`, opts)
     ])
       .then(async ([coursesRes, deadlinesRes]) => {
-        // 401 = not logged in: redirect to login
+        if (signal.aborted) return
+        // Never auto-redirect to /login on a 401 from background fetches.
+        // Sessions only end when the user clicks Logout; if they do, any
+        // in-flight 401 here is harmless and we just skip rendering.
         if (coursesRes.status === 401 || deadlinesRes.status === 401) {
-          navigate('/login')
           return
         }
         let errorMsg = null
@@ -95,16 +142,25 @@ export default function HomePage() {
         }
 
         const meRes = await fetch(`${base}/me.php`, opts)
+        if (signal.aborted) return
         if (meRes.ok) {
           const meData = await meRes.json()
+          if (signal.aborted) return
           if (meData.success && meData.user) {
             setUserEmail(meData.user.email)
             setUserRole(meData.user.role || null)
           }
         }
       })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false))
+      .catch((err) => {
+        /* Aborts are expected on unmount; ignore them silently. */
+        if (signal.aborted || err?.name === 'AbortError') return
+        setError(err.message)
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false)
+      })
+    return () => ac.abort()
   }, [navigate])
 
   const openDeleteModal = (course, e) => {
@@ -186,7 +242,9 @@ export default function HomePage() {
             <p className="homepage-empty">{isInstructor(userRole, userEmail) ? 'No current courses assigned.' : 'No courses yet.'}</p>
           ) : (
           <div className="courses">
-            {courses.map((c) => (
+            {courses.map((c) => {
+              const progressPct = normalizedCourseProgress(c)
+              return (
               <div
                 className="card course-card course-card-with-actions course-card-clickable"
                 key={c.id}
@@ -201,37 +259,68 @@ export default function HomePage() {
                 }}
               >
                 {isInstructor(userRole, userEmail) && (
-                  <button
-                    type="button"
-                    className="course-delete-btn"
-                    onClick={(e) => openDeleteModal(c, e)}
-                    aria-label="Delete course"
-                    title="Delete course"
-                  >
-                    <svg className="course-delete-icon" viewBox="0 0 24 24" fill="none" stroke="#fb2c36" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-                      <polyline points="3 6 5 6 21 6" />
-                      <path d="M19 6 v14 a 2 2 0 0 1 -2 2 H7 a 2 2 0 0 1 -2 -2 V6 M8 6 V4 a 2 2 0 0 1 2 -2 h4 a 2 2 0 0 1 2 2 v2" />
-                      <line x1="10" y1="11" x2="10" y2="17" />
-                      <line x1="14" y1="11" x2="14" y2="17" />
-                    </svg>
-                  </button>
+                  <div className="course-instructor-actions">
+                    <button
+                      type="button"
+                      className="course-settings-btn"
+                      onClick={(e) => { e.stopPropagation(); navigate(`/course_settings?course_id=${c.id}`) }}
+                      aria-label="Course settings"
+                      title="Course settings"
+                    >
+                      <img className="course-settings-img" src={gearIcon} alt="" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="course-delete-btn"
+                      onClick={(e) => openDeleteModal(c, e)}
+                      aria-label="Delete course"
+                      title="Delete course"
+                    >
+                      <svg className="course-delete-icon" viewBox="0 0 24 24" fill="none" stroke="#fb2c36" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6 v14 a 2 2 0 0 1 -2 2 H7 a 2 2 0 0 1 -2 -2 V6 M8 6 V4 a 2 2 0 0 1 2 -2 h4 a 2 2 0 0 1 2 2 v2" />
+                        <line x1="10" y1="11" x2="10" y2="17" />
+                        <line x1="14" y1="11" x2="14" y2="17" />
+                      </svg>
+                    </button>
+                  </div>
                 )}
                 <div className="course-left">
                   <div className="course-code">{c.code}</div>
                   <div className="course-title">{c.title}</div>
-                  <div className="course-next">Next class: {c.next}</div>
+                  <div className="course-next">Next class: {courseNextLabel(c)}</div>
                   <div className="course-progress">
                     <div className="progress-label">Course Progress</div>
                     <div className="progress-row">
                       <div className="progress-bar">
-                        <div className="progress-fill" style={{ width: `${c.progress}%` }} />
+                        <div
+                          className="progress-fill"
+                          style={{ width: `${progressPct == null ? 0 : progressPct}%` }}
+                        />
                       </div>
-                      <div className="progress-percent">{c.progress}%</div>
+                      <div className="progress-percent">
+                        {progressPct == null ? '—' : `${progressPct}%`}
+                      </div>
                     </div>
                   </div>
+                  {(c.grading_criteria || c.course_start_date || c.course_end_date) && (
+                    <div className="course-settings-preview">
+                      {c.grading_criteria && (
+                        <div className="course-settings-line">
+                          <span className="course-settings-label">Grading:</span> {c.grading_criteria}
+                        </div>
+                      )}
+                      {(c.course_start_date || c.course_end_date) && (
+                        <div className="course-settings-line">
+                          <span className="course-settings-label">Dates:</span>{' '}
+                          {c.course_start_date || '—'} to {c.course_end_date || '—'}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
-            ))}
+            )})}
           </div>
           )}
         </section>
@@ -258,22 +347,37 @@ export default function HomePage() {
               <p className="homepage-empty">No upcoming deadlines.</p>
             ) : (
             <ul className="deadlines">
-              {deadlines.map((d) => (
-                <li key={d.id} className="deadline-item">
-                  <span className={`dot ${d.color}`} />
-                  <div className="deadline-info">
-                    <div className="deadline-title">{d.title}</div>
-                    <div className="deadline-course">{d.course}</div>
-                    <div className="deadline-date">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.5"/>
-                        <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                      </svg>
-                      <span>{d.date}</span>
+              {deadlines.map((d) => {
+                const isExam = String(d.event_kind ?? '').toLowerCase() === 'exam'
+                const canSubmit = !isInstructor(userRole, userEmail) && !isExam
+                const inner = (
+                  <>
+                    <span className={`dot ${d.color}`} />
+                    <div className="deadline-info">
+                      <div className="deadline-title">{d.title}</div>
+                      <div className="deadline-course">{d.course}</div>
+                      <div className="deadline-date">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.5"/>
+                          <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                        </svg>
+                        <span>{d.date}</span>
+                      </div>
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </>
+                )
+                return (
+                  <li key={d.id} className={`deadline-item${canSubmit ? ' deadline-item--actionable' : ''}`}>
+                    {canSubmit ? (
+                      <Link className="deadline-item-link" to={`/submit-deadline/${d.id}`}>
+                        {inner}
+                      </Link>
+                    ) : (
+                      inner
+                    )}
+                  </li>
+                )
+              })}
             </ul>
             )
             )}
@@ -326,6 +430,12 @@ export default function HomePage() {
       {deleteSuccessMessage && (
         <div className="delete-success-popup" role="status">
           {deleteSuccessMessage}
+        </div>
+      )}
+
+      {settingsSavedToast && (
+        <div className="settings-saved-toast" role="status">
+          Settings updated
         </div>
       )}
     </div>

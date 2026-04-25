@@ -68,7 +68,7 @@ function findNextBlockKey(list) {
 }
 
 function blockKey(b) {
-  return `${b.day}-${b.start}-${b.end}-${b.label}`
+  return `${b.courseId}-${b.day}-${b.start}-${b.end}`
 }
 
 function toMinutes(t) {
@@ -99,10 +99,13 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
 
   const { minMin, maxMin, blocks, officeHint } = useMemo(() => {
     const raw = []
+    const seenSlot = new Set()
     let min = 8 * 60
     let max = 18 * 60
 
-    courses.forEach((c) => {
+    courses.forEach((c, courseIndex) => {
+      const courseId =
+        c.id != null ? String(c.id) : `row-${courseIndex}`
       const daysStr = c.schedule_days
       const start = toMinutes(c.schedule_start)
       const end = toMinutes(c.schedule_end)
@@ -111,7 +114,11 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
       days.forEach((d) => {
         if (!DAY_ORDER.includes(d)) return
         const endClamped = end > start ? end : start + 60
+        const dedupeKey = `${courseId}|${d}|${start}|${endClamped}`
+        if (seenSlot.has(dedupeKey)) return
+        seenSlot.add(dedupeKey)
         raw.push({
+          courseId,
           day: d,
           start,
           end: endClamped,
@@ -158,8 +165,7 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
 
   const weekLine = useMemo(() => formatWeekRangeLine(viewMonday), [viewMonday])
 
-  /** Taller grid so each hour row has more pixels — avoids clipped course names in event tiles. */
-  const GRID_PX = 560
+  const GRID_PX = 320
 
   return (
     <section className="instructor-schedule" aria-labelledby="instructor-schedule-title">
@@ -203,7 +209,7 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
 
       {officeHint ? (
         <p className="instructor-schedule-empty">
-          No class times on file yet. When you create a course, add meeting days and start/end times to see them here.
+          No class times on file yet. Add meeting days when you create a course, or upload a schedule file on the dashboard, to see them here.
         </p>
       ) : (
         <div className="instructor-schedule-panel">
@@ -252,21 +258,16 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
                     const h = (1 - 2 * CHART_PAD) * ((b.end - b.start) / range) * 100
                     const k = blockKey(b)
                     const isNext = nextKey === k
-                    // Do not clamp to a large min % — that makes blocks taller than their time slot and overlaps back-to-back classes.
-                    const heightPct = Math.max(h, 0.35)
                     return (
                       <div
                         key={k}
                         className={`instructor-schedule-block instructor-schedule-block--inclass${isNext ? ' instructor-schedule-block--next' : ''}`}
                         style={{
                           top: `${top}%`,
-                          height: `${heightPct}%`,
+                          height: `${Math.max(h, 10)}%`,
                         }}
                         title={`${b.label} ${formatHm(b.start)} – ${formatHm(b.end)}`}
                       >
-                        {isNext && (
-                          <span className="instructor-schedule-block-next-dot" aria-hidden />
-                        )}
                         <span className="instructor-schedule-block-kind">Class</span>
                         <span className="instructor-schedule-block-main">{b.label}</span>
                         {b.title ? (
@@ -275,13 +276,6 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
                         <span className="instructor-schedule-block-time">
                           {formatHm(b.start)} – {formatHm(b.end)}
                         </span>
-                        {isNext && (
-                          <span className="instructor-schedule-block-next-icon" aria-hidden>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                              <path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                          </span>
-                        )}
                       </div>
                     )
                   })}

@@ -5,6 +5,9 @@ node_modules/
 frontend/dist/
 dist/
 
+# Accidental Vite output at repo root (real static assets live in frontend/src/assets/)
+/assets/
+
 # macOS
 .DS_Store
 .AppleDouble
@@ -27,8 +30,21 @@ dist/
 # PHP (if you add Composer later)
 vendor/
 
+# Student submission PDFs (keep directory via .gitkeep; never commit uploads)
+backend/uploads/submissions/*
+!backend/uploads/submissions/.gitkeep
+
+# Instructor assignment attachments (keep directory via .gitkeep)
+backend/uploads/assignment_attachments/*
+!backend/uploads/assignment_attachments/.gitkeep
+
 # Local DB password (Aptitude/Cattle) – do not commit
 backend/config.local.php
 
 # Local MySQL setup (credentials)
 documents/MYSQL_SETUP.md
+
+# Cookie exports
+cookies.txt
+student_cookies.txt
+instructor_cookies.txt

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
 import './Login.css'
 import illustrationImage from '../assets/login-illustration.png'
+import { isInstructor } from '../utils/userRole'
 
 function Login() {
   const navigate = useNavigate()
@@ -98,30 +99,34 @@ function Login() {
       const data = await response.json()
 
       if (data.success) {
-        // Login successful - show popup, then redirect
+        /*
+         * Login success: redirect immediately. The me.php probe tells us the
+         * user's role and whether onboarding is complete; we navigate as soon
+         * as it resolves (no artificial delay). The brief success popup stays
+         * on screen only for the duration of that probe (usually <300 ms).
+         */
         const displayName = data.user?.username || data.user?.email || formData.email
         setLoginSuccessPopup(displayName)
-        const apiUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+        const meUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
           ? 'http://localhost:8000/backend/api/me.php'
           : '/CSE442/2026-Spring/cse-442b/backend/api/me.php'
-        fetch(apiUrl, { credentials: 'include' })
-          .then((r) => r.ok ? r.json() : null)
-          .then((meData) => {
-            const role = meData?.user?.role || data.user?.role
-            const onboardingComplete = meData?.onboarding_complete ?? meData?.user?.onboarding_complete
-            const isStudent = role !== 'instructor'
-            const shouldOnboard = isStudent && !onboardingComplete
-            setTimeout(() => {
-              setLoginSuccessPopup(null)
-              navigate(shouldOnboard ? '/onboarding' : '/homepage')
-            }, 1500)
-          })
-          .catch(() => {
-            setTimeout(() => {
-              setLoginSuccessPopup(null)
-              navigate('/homepage')
-            }, 1500)
-          })
+        try {
+          const meRes = await fetch(meUrl, { credentials: 'include' })
+          const meData = meRes.ok ? await meRes.json() : null
+          const role = meData?.user?.role || data.user?.role
+          const emailForRole =
+            meData?.user?.email || data.user?.email || formData.email
+          const onboardingComplete =
+            meData?.onboarding_complete ?? meData?.user?.onboarding_complete
+          const shouldOnboard =
+            !isInstructor(role, emailForRole) && !onboardingComplete
+          setLoginSuccessPopup(null)
+          navigate(shouldOnboard ? '/onboarding' : '/homepage')
+        } catch {
+          setLoginSuccessPopup(null)
+          navigate('/homepage')
+        }
+        return
       } else {
         // Login failed - show error message
         setError(data.message || 'Login failed. Please check your credentials.')

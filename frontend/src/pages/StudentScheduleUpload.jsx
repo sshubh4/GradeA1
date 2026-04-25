@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AppNav from '../components/AppNav'
-import WorkScheduleCalendar, { parseScheduleFile } from '../components/WorkScheduleCalendar'
+import WorkScheduleCalendar, { parseScheduleStoragePayload } from '../components/WorkScheduleCalendar'
 import './StudentScheduleUpload.css'
 
 const getApiBase = () => {
@@ -14,13 +14,13 @@ const getApiBase = () => {
 
 const ACCEPT = '.csv,.json,.txt,.ics'
 
-function saveEventsToBackend(events) {
+function saveEventsToBackend(events, tagPalette = { userTags: [], tagColors: {} }) {
   const base = getApiBase()
   return fetch(`${base}/save_student_schedule.php`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
-    body: JSON.stringify({ events }),
+    body: JSON.stringify({ events, tagPalette }),
   }).then(r => r.json()).catch(() => null)
 }
 
@@ -35,21 +35,23 @@ export default function StudentScheduleUpload() {
   const [uploadError, setUploadError] = useState(null)
   const [uploadMessage, setUploadMessage] = useState(null)
   const [scheduleEvents, setScheduleEvents] = useState([])
+  const [tagPalette, setTagPalette] = useState({ userTags: [], tagColors: {} })
   const [scheduleFilename, setScheduleFilename] = useState(null)
 
   useEffect(() => {
     let navigated = false
     const base = getApiBase()
     fetch(`${base}/me.php`, { credentials: 'include' })
-      .then((res) => {
-        if (res.status === 401) { navigated = true; navigate('/login'); return null }
-        return res.ok ? res.json() : null
-      })
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.success && data?.user) setUserEmail(data.user.email)
       })
-      .catch(() => { navigated = true; navigate('/login') })
-      .finally(() => { if (!navigated) setAuthChecked(true) })
+      .catch(() => {
+        /* Silent: the app never auto-redirects to /login. */
+      })
+      .finally(() => {
+        if (!navigated) setAuthChecked(true)
+      })
   }, [navigate])
 
   useEffect(() => {
@@ -58,8 +60,12 @@ export default function StudentScheduleUpload() {
       .then(res => res.ok ? res.json() : null)
       .then(data => {
         if (data?.success && data.schedule) {
-          const parsed = parseScheduleFile(data.schedule.file_contents, data.schedule.file_type)
-          setScheduleEvents(parsed)
+          const { events, tagPalette: tp } = parseScheduleStoragePayload(
+            data.schedule.file_contents,
+            data.schedule.file_type,
+          )
+          setScheduleEvents(events)
+          setTagPalette(tp)
           setScheduleFilename(data.schedule.original_filename)
         }
       })
@@ -104,8 +110,12 @@ export default function StudentScheduleUpload() {
       const reader = new FileReader()
       reader.onload = (evt) => {
         const ext = fileToRead.name.split('.').pop().toLowerCase()
-        const parsed = parseScheduleFile(evt.target.result, ext)
-        setScheduleEvents(parsed)
+        const { events, tagPalette: tp } = parseScheduleStoragePayload(
+          evt.target.result,
+          ext,
+        )
+        setScheduleEvents(events)
+        setTagPalette(tp)
         setScheduleFilename(fileToRead.name)
       }
       reader.readAsText(fileToRead)
@@ -117,42 +127,65 @@ export default function StudentScheduleUpload() {
   }
 
   const handleAddEvent = useCallback((newEvent) => {
-    setScheduleEvents(prev => {
+    setScheduleEvents((prev) => {
       const next = [...prev, newEvent]
-      saveEventsToBackend(next)
+      setTagPalette((p) => {
+        const nextP =
+          newEvent.tag && newEvent.tagColor
+            ? { ...p, tagColors: { ...p.tagColors, [newEvent.tag]: newEvent.tagColor } }
+            : p
+        saveEventsToBackend(next, nextP)
+        return nextP
+      })
       return next
     })
-    setScheduleFilename(prev => prev || 'calendar-edits.json')
+    setScheduleFilename((prev) => prev || 'calendar-edits.json')
     setUploadMessage(null)
   }, [])
 
   const handleDeleteEvent = useCallback((index) => {
-    setScheduleEvents(prev => {
+    setScheduleEvents((prev) => {
       const next = prev.filter((_, i) => i !== index)
-      saveEventsToBackend(next)
+      setTagPalette((p) => {
+        saveEventsToBackend(next, p)
+        return p
+      })
       return next
     })
     setUploadMessage(null)
   }, [])
 
   const handleRecolorTag = useCallback((tagName, color) => {
-    setScheduleEvents(prev => {
-      const next = prev.map(e =>
-        (e.tag || 'Work') === tagName ? { ...e, tagColor: color } : e
+    setScheduleEvents((prev) => {
+      const next = prev.map((e) =>
+        (e.tag || 'Work') === tagName ? { ...e, tagColor: color } : e,
       )
-      saveEventsToBackend(next)
+      setTagPalette((p) => {
+        const nextP = { ...p, tagColors: { ...p.tagColors, [tagName]: color } }
+        saveEventsToBackend(next, nextP)
+        return nextP
+      })
       return next
+    })
+  }, [])
+
+  const handleTagPaletteChange = useCallback((nextPalette) => {
+    setTagPalette(nextPalette)
+    setScheduleEvents((se) => {
+      saveEventsToBackend(se, nextPalette)
+      return se
     })
   }, [])
 
   const handleDeleteSchedule = useCallback(() => {
     if (!window.confirm('Delete your entire schedule? This cannot be undone.')) return
     setScheduleEvents([])
+    setTagPalette({ userTags: [], tagColors: {} })
     setScheduleFilename(null)
     setSelectedFile(null)
     setUploadMessage('Schedule deleted.')
     setUploadError(null)
-    saveEventsToBackend([])
+    saveEventsToBackend([], { userTags: [], tagColors: {} })
   }, [])
 
   if (!authChecked) {
@@ -235,6 +268,8 @@ export default function StudentScheduleUpload() {
 
         <WorkScheduleCalendar
           events={scheduleEvents}
+          tagPalette={tagPalette}
+          onTagPaletteChange={handleTagPaletteChange}
           onAddEvent={handleAddEvent}
           onDeleteEvent={handleDeleteEvent}
           onRecolorTag={handleRecolorTag}

@@ -84,6 +84,37 @@ const CAREER_PREP_OPTIONS = [
   { value: '11_plus', label: '11+' },
 ];
 
+/** Q4(i) — clarity of assignment expectations (stable trait, not “this week”) */
+const CLARITY_FREQUENCY_OPTIONS = [
+  { value: 'never', label: 'Never' },
+  { value: 'rarely', label: 'Rarely' },
+  { value: 'occasionally', label: 'Occasionally' },
+  { value: 'frequently', label: 'Frequently' },
+];
+
+/** Q12 — outside commitments (hours per week by type); same buckets as work hours */
+const COMMITMENT_TYPES = [
+  { key: 'desk_job', label: 'Part-time job (desk / office)' },
+  { key: 'physical', label: 'Part-time job (physical / labor)' },
+  { key: 'athletics', label: 'Varsity or club athletics' },
+  { key: 'research', label: 'Research assistant / TA' },
+  { key: 'club', label: 'Student club / organization' },
+  { key: 'family', label: 'Family responsibilities' },
+  { key: 'religious', label: 'Religious / community' },
+  { key: 'other', label: 'Other commitments' },
+];
+
+const DEFAULT_COMMITMENTS = () => ({
+  desk_job: 'none',
+  physical: 'none',
+  athletics: 'none',
+  research: 'none',
+  club: 'none',
+  family: 'none',
+  religious: 'none',
+  other: 'none',
+});
+
 const getOnboardingStorageKey = (email) =>
   email ? `onboarding_draft_${email}` : 'onboarding_draft';
 
@@ -104,12 +135,15 @@ const DEFAULT_FORM_DATA = {
   lecture_hours: '',
   classwork_hours: '',
   academic_field: 'engineering',
+  clarity_frequency: '',
+  clarity_delay: '',
   recovery_time: '',
   productivity_drop: '',
   exam_sensitivity: '',
   overwhelm_threshold: '',
   work_hours: 'none',
   career_prep_hours: 'none',
+  commitments: DEFAULT_COMMITMENTS(),
 };
 
 const OnboardingSetup = () => {
@@ -130,8 +164,17 @@ const OnboardingSetup = () => {
       const draft = getStoredDraft(userEmail);
       if (draft) {
         hasRestoredDraft.current = true;
-        if (draft.formData) setFormData((prev) => ({ ...prev, ...draft.formData }));
-        if (draft.step === 2) setStep(2);
+        if (draft.formData) {
+          setFormData((prev) => ({
+            ...prev,
+            ...draft.formData,
+            commitments: {
+              ...DEFAULT_COMMITMENTS(),
+              ...(draft.formData.commitments || {}),
+            },
+          }));
+        }
+        if (draft.step === 2 || draft.step === 3) setStep(draft.step);
       }
     }
   }, [authChecked, userEmail, submitted]);
@@ -150,14 +193,7 @@ const OnboardingSetup = () => {
   useEffect(() => {
     let navigated = false;
     fetch(`${getApiBase()}/me.php`, { credentials: 'include' })
-      .then((res) => {
-        if (res.status === 401) {
-          navigated = true;
-          navigate('/login');
-          return null;
-        }
-        return res.ok ? res.json() : null;
-      })
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.success && data?.user) {
           if (data.user.role === 'instructor') {
@@ -169,8 +205,7 @@ const OnboardingSetup = () => {
         }
       })
       .catch(() => {
-        navigated = true;
-        navigate('/login');
+        /* Silent: the app never auto-redirects to /login. */
       })
       .finally(() => {
         if (!navigated) setAuthChecked(true);
@@ -182,6 +217,20 @@ const OnboardingSetup = () => {
     if (error) setError('');
   };
 
+  const updateCommitment = (key, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      commitments: { ...prev.commitments, [key]: value },
+    }));
+    if (error) setError('');
+  };
+
+  const handleBack = () => {
+    setError('');
+    if (step === 2) setStep(1);
+    else if (step === 3) setStep(2);
+  };
+
   const validateStep1 = () => {
     if (!formData.commute) return 'Please select your commute time to campus.';
     if (!formData.credits) return 'Please select your credits this semester.';
@@ -191,6 +240,12 @@ const OnboardingSetup = () => {
   };
 
   const validateStep2 = () => {
+    if (!formData.clarity_frequency) {
+      return 'Please select how often assignment expectations become clear with under 48 hours notice.';
+    }
+    if (!formData.clarity_delay) {
+      return 'Please answer whether delays usually happen once expectations are clear.';
+    }
     if (!formData.recovery_time) return 'Please select recovery time after deadlines.';
     if (!formData.productivity_drop) return 'Please answer whether productivity drops if you skip recovery.';
     if (!formData.exam_sensitivity) return 'Please select exam sensitivity.';
@@ -199,17 +254,30 @@ const OnboardingSetup = () => {
   };
 
   const handleNext = () => {
-    const err = validateStep1();
-    if (err) {
-      setError(err);
+    if (step === 1) {
+      const err = validateStep1();
+      if (err) {
+        setError(err);
+        return;
+      }
+      setError('');
+      setStep(2);
       return;
     }
-    setError('');
-    setStep(2);
+    if (step === 2) {
+      const err = validateStep2();
+      if (err) {
+        setError(err);
+        return;
+      }
+      setError('');
+      setStep(3);
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (step !== 3) return;
     const err = validateStep2();
     if (err) {
       setError(err);
@@ -271,7 +339,7 @@ const OnboardingSetup = () => {
               {workload}
             </div>
             <p className="onboarding-workload-desc">
-              Based on your commute, schedule, and commitments.
+              From your profile plus this week&apos;s deadlines (same forecast as the home page). Your weekly bar updates as assignments change.
             </p>
             <button
               type="button"
@@ -297,7 +365,7 @@ const OnboardingSetup = () => {
           </p>
 
           <div className="onboarding-step-indicator">
-            Step {step} of 2
+            Step {step} of 3
           </div>
 
           <form onSubmit={handleSubmit} className="onboarding-form">
@@ -472,6 +540,53 @@ const OnboardingSetup = () => {
                   </div>
 
                   <div className="onboarding-form-group">
+                    <label>How often do assignments become clear with under 48 hours notice?</label>
+                    <p className="onboarding-field-hint">
+                      Not about this week specifically — your typical experience.
+                    </p>
+                    <div className="onboarding-radio-group">
+                      {CLARITY_FREQUENCY_OPTIONS.map((opt) => (
+                        <label key={opt.value} className="onboarding-radio-label">
+                          <input
+                            type="radio"
+                            name="clarity_frequency"
+                            value={opt.value}
+                            checked={formData.clarity_frequency === opt.value}
+                            onChange={() => updateField('clarity_frequency', opt.value)}
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="onboarding-form-group">
+                    <label>When expectations become clear late, do deadlines usually get delayed?</label>
+                    <div className="onboarding-radio-group">
+                      <label className="onboarding-radio-label">
+                        <input
+                          type="radio"
+                          name="clarity_delay"
+                          value="yes"
+                          checked={formData.clarity_delay === 'yes'}
+                          onChange={() => updateField('clarity_delay', 'yes')}
+                        />
+                        <span>Yes</span>
+                      </label>
+                      <label className="onboarding-radio-label">
+                        <input
+                          type="radio"
+                          name="clarity_delay"
+                          value="no"
+                          checked={formData.clarity_delay === 'no'}
+                          onChange={() => updateField('clarity_delay', 'no')}
+                        />
+                        <span>No</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="onboarding-form-group">
                     <label>Recovery time after deadlines</label>
                     <div className="onboarding-radio-group">
                       {RECOVERY_OPTIONS.map((opt) => (
@@ -588,11 +703,43 @@ const OnboardingSetup = () => {
                   </div>
 
                   <div className="onboarding-actions">
-                    <button
-                      type="button"
-                      className="onboarding-back"
-                      onClick={() => setStep(1)}
-                    >
+                    <button type="button" className="onboarding-back" onClick={handleBack}>
+                      Back
+                    </button>
+                    <button type="button" className="onboarding-submit" onClick={handleNext}>
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {step === 3 && (
+                <div className="onboarding-step">
+                  <p className="onboarding-field-hint onboarding-commitments-intro">
+                    Outside commitments — average hours per week for each (not limited to this week).
+                  </p>
+                  {COMMITMENT_TYPES.map(({ key, label }) => (
+                    <div key={key} className="onboarding-form-group onboarding-commitment-row">
+                      <label>{label}</label>
+                      <div className="onboarding-radio-group onboarding-radio-group--wrap">
+                        {WORK_HOURS_OPTIONS.map((opt) => (
+                          <label key={opt.value} className="onboarding-radio-label">
+                            <input
+                              type="radio"
+                              name={`commitment_${key}`}
+                              value={opt.value}
+                              checked={(formData.commitments?.[key] ?? 'none') === opt.value}
+                              onChange={() => updateCommitment(key, opt.value)}
+                            />
+                            <span>{opt.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+
+                  <div className="onboarding-actions">
+                    <button type="button" className="onboarding-back" onClick={handleBack}>
                       Back
                     </button>
                     <button

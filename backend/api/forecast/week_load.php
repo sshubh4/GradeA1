@@ -1,6 +1,6 @@
 <?php
 /**
- * Single 0–100 score reflecting workload for the current calendar week (Mon–Sun).
+ * Weekly workload from deadlines: 0–100 score, per-day points, label.
  * GET forecast/week_load.php?week_offset=0
  */
 
@@ -40,43 +40,28 @@ if ($conn === null) {
 
 $user_id = (int) $user['id'];
 
-$has_event_kind = false;
-$ek = $conn->query("SHOW COLUMNS FROM deadlines LIKE 'event_kind'");
-if ($ek && $ek->num_rows > 0) {
-    $has_event_kind = true;
+$agg = forecast_user_week_load($conn, $user_id, $week_offset, $user);
+$deadline_signal = ($agg['load'] > 0) || (array_sum($agg['daily']) > 1e-9);
+$onboarding_row = forecast_user_onboarding_row($conn, $user_id);
+// Blend profile only when this week has real deadline-driven load; otherwise keep 0
+// so the home "Load (today)" bar stays at 0 with nothing due.
+if ($onboarding_row !== null && $deadline_signal) {
+    $profile = forecast_onboarding_profile_score($onboarding_row);
+    $field_mult = forecast_academic_field_deadline_multiplier($onboarding_row['academic_field'] ?? null);
+    $deadline_adj = (int) min(100, max(0, round($agg['load'] * $field_mult)));
+    $agg = forecast_blend_deadline_agg_with_profile($agg, $profile, $deadline_adj);
 }
-
-$select_cols = $has_event_kind
-    ? 'id, title, course_code, due_date, color, event_kind'
-    : 'id, title, course_code, due_date, color';
-
-list($monday, $sunday) = forecast_week_bounds($week_offset);
-$from = $monday->format('Y-m-d H:i:s');
-$to = $sunday->format('Y-m-d H:i:s');
-
-$sql = "SELECT $select_cols FROM deadlines WHERE user_id = ? AND due_date >= ? AND due_date <= ? ORDER BY due_date ASC";
-$stmt = $conn->prepare($sql);
-if ($stmt === false) {
-    $conn->close();
-    send_json_response(['success' => false, 'message' => 'Database error'], 500);
-}
-$stmt->bind_param('iss', $user_id, $from, $to);
-$stmt->execute();
-$result = $stmt->get_result();
-
-$sum = 0;
-while ($row = $result->fetch_assoc()) {
-    $w = forecast_workload_from_row($row, $has_event_kind);
-    $sum += forecast_load_points($w);
-}
-
-$stmt->close();
 $conn->close();
 
-// Scale: many items in one week can approach 100; empty week = 0
-$load = (int) min(100, round($sum));
+$load = $agg['load'];
+$label = forecast_load_label_from_percent($load);
+$band = forecast_load_band_from_percent($load);
 
 send_json_response([
     'success' => true,
     'load' => $load,
+    'label' => $label,
+    'band' => $band,
+    'daily_load' => array_map('floatval', $agg['daily']),
+    'week_offset' => $week_offset,
 ], 200);

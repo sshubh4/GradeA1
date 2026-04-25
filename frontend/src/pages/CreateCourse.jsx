@@ -18,6 +18,8 @@ const DEPARTMENTS = [
   'Other'
 ]
 
+const COURSE_TERMS = ['Spring 2026', 'Fall 2026', 'Spring 2027']
+
 const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 const HOURS_12 = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
@@ -25,6 +27,14 @@ const MINUTES = ['00', '15', '30', '45']
 const PERIODS = ['AM', 'PM']
 
 const formatTime12 = (hour, minute, period) => `${hour}:${minute} ${period}`
+const toMinutes12 = (hour, minute, period) => {
+  let h = Number(hour)
+  const m = Number(minute)
+  const p = String(period).toUpperCase()
+  if (h === 12) h = 0
+  if (p === 'PM') h += 12
+  return (h * 60) + m
+}
 
 // Validation: Course Code - alphanumeric and spaces
 const isValidCourseCode = (val) => /^[A-Za-z0-9 ]*$/.test(val)
@@ -56,6 +66,7 @@ export default function CreateCourse() {
   const navigate = useNavigate()
   const [courseName, setCourseName] = useState('')
   const [courseCode, setCourseCode] = useState('')
+  const [term, setTerm] = useState('')
   const [department, setDepartment] = useState('')
   const [description, setDescription] = useState('')
   const [descLength, setDescLength] = useState(0)
@@ -66,6 +77,8 @@ export default function CreateCourse() {
   const [scheduleEndHour, setScheduleEndHour] = useState(11)
   const [scheduleEndMinute, setScheduleEndMinute] = useState('00')
   const [scheduleEndPeriod, setScheduleEndPeriod] = useState('AM')
+  const [courseStartDate, setCourseStartDate] = useState('')
+  const [courseEndDate, setCourseEndDate] = useState('')
   const [submitError, setSubmitError] = useState(null)
   const [courseNameError, setCourseNameError] = useState(null)
   const [courseCodeError, setCourseCodeError] = useState(null)
@@ -78,27 +91,17 @@ export default function CreateCourse() {
   const submitActionRef = useRef('continue')
 
   useEffect(() => {
-    let navigated = false
     const base = getApiBase()
     fetch(`${base}/me.php`, { credentials: 'include' })
-      .then((res) => {
-        if (res.status === 401) {
-          navigated = true
-          navigate('/login')
-          return null
-        }
-        return res.ok ? res.json() : null
-      })
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.success && data?.user?.email) setUserEmail(data.user.email)
       })
       .catch(() => {
-        navigated = true
-        navigate('/login')
+        /* Silent: the app never auto-redirects to /login. The user logs out
+           themselves from the Logout button in the nav. */
       })
-      .finally(() => {
-        if (!navigated) setAuthChecked(true)
-      })
+      .finally(() => setAuthChecked(true))
   }, [navigate])
 
   useEffect(() => {
@@ -108,6 +111,7 @@ export default function CreateCourse() {
         const draft = JSON.parse(saved)
         if (draft.courseName !== undefined) setCourseName(draft.courseName)
         if (draft.courseCode !== undefined) setCourseCode(draft.courseCode)
+        if (draft.term !== undefined && COURSE_TERMS.includes(draft.term)) setTerm(draft.term)
         if (draft.department !== undefined) setDepartment(draft.department)
         if (draft.description !== undefined) {
           setDescription(draft.description)
@@ -120,6 +124,8 @@ export default function CreateCourse() {
         if (draft.scheduleEndHour !== undefined) setScheduleEndHour(draft.scheduleEndHour)
         if (draft.scheduleEndMinute !== undefined) setScheduleEndMinute(draft.scheduleEndMinute)
         if (draft.scheduleEndPeriod !== undefined) setScheduleEndPeriod(draft.scheduleEndPeriod)
+        if (draft.courseStartDate !== undefined) setCourseStartDate(draft.courseStartDate)
+        if (draft.courseEndDate !== undefined) setCourseEndDate(draft.courseEndDate)
       }
     } catch (_) {}
   }, [])
@@ -176,8 +182,24 @@ export default function CreateCourse() {
       setSubmitError(null)
       return
     }
+    if (!COURSE_TERMS.includes(term)) {
+      setSubmitError('Please select a course term.')
+      return
+    }
     if (scheduleDays.length === 0) {
       setSubmitError('Please select at least one day for the weekly class schedule.')
+      return
+    }
+    if (toMinutes12(scheduleEndHour, scheduleEndMinute, scheduleEndPeriod) <= toMinutes12(scheduleStartHour, scheduleStartMinute, scheduleStartPeriod)) {
+      setSubmitError('Class end time must be after start time.')
+      return
+    }
+    if (!courseStartDate || !courseEndDate) {
+      setSubmitError('Course start date and end date are required.')
+      return
+    }
+    if (courseEndDate < courseStartDate) {
+      setSubmitError('Course end date cannot be before the start date.')
       return
     }
     setSubmitError(null)
@@ -193,11 +215,14 @@ export default function CreateCourse() {
         body: JSON.stringify({
           course_name: courseName,
           course_code: courseCode,
+          term,
           department,
           course_description: description,
           schedule_days: scheduleDays,
           schedule_start: scheduleStart,
-          schedule_end: scheduleEnd
+          schedule_end: scheduleEnd,
+          course_start_date: courseStartDate,
+          course_end_date: courseEndDate
         })
       })
       const data = await res.json().catch(() => ({}))
@@ -226,6 +251,7 @@ export default function CreateCourse() {
       localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
         courseName,
         courseCode,
+        term,
         department,
         description,
         scheduleDays,
@@ -234,7 +260,9 @@ export default function CreateCourse() {
         scheduleStartPeriod,
         scheduleEndHour,
         scheduleEndMinute,
-        scheduleEndPeriod
+        scheduleEndPeriod,
+        courseStartDate,
+        courseEndDate
       }))
     } catch (_) {}
   }
@@ -345,24 +373,47 @@ export default function CreateCourse() {
                   </div>
                 </div>
 
-                <div className="create-course-field">
-                  <label htmlFor="department" className="create-course-label">
-                    Department <span className="create-course-required">*</span>
-                  </label>
-                  <select
-                    id="department"
-                    name="department"
-                    className="create-course-select"
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
-                    required
-                  >
-                    <option value="">Select department</option>
-                    {DEPARTMENTS.map((d) => (
-                      <option key={d} value={d}>{d}</option>
-                    ))}
-                  </select>
-                  <p className="create-course-field-subtext">Choose the department this course belongs to</p>
+                <div className="create-course-field-row">
+                  <div className="create-course-field">
+                    <label htmlFor="department" className="create-course-label">
+                      Department <span className="create-course-required">*</span>
+                    </label>
+                    <select
+                      id="department"
+                      name="department"
+                      className="create-course-select"
+                      value={department}
+                      onChange={(e) => setDepartment(e.target.value)}
+                      required
+                    >
+                      <option value="">Select department</option>
+                      {DEPARTMENTS.map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                    <p className="create-course-field-subtext">Choose the department this course belongs to</p>
+                  </div>
+                  <div className="create-course-field">
+                    <label htmlFor="course-term" className="create-course-label">
+                      Course Term <span className="create-course-required">*</span>
+                    </label>
+                    <select
+                      id="course-term"
+                      name="term"
+                      className="create-course-select"
+                      value={term}
+                      onChange={(e) => setTerm(e.target.value)}
+                      required
+                    >
+                      <option value="">Select term</option>
+                      {COURSE_TERMS.map((t) => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                    <p className="create-course-field-subtext">
+                      The same course code may be reused across different terms, but not twice in the same term.
+                    </p>
+                  </div>
                 </div>
 
                 <div className="create-course-field">
@@ -387,6 +438,37 @@ export default function CreateCourse() {
                   <p className="create-course-char-count" aria-live="polite">
                     {descLength} / 1000 characters
                   </p>
+                </div>
+
+                <div className="create-course-field-row">
+                  <div className="create-course-field">
+                    <label htmlFor="course-start-date" className="create-course-label">
+                      Course start date <span className="create-course-required">*</span>
+                    </label>
+                    <input
+                      id="course-start-date"
+                      type="date"
+                      className="create-course-input"
+                      value={courseStartDate}
+                      onChange={(e) => setCourseStartDate(e.target.value)}
+                      required
+                    />
+                    <p className="create-course-field-subtext">First day of the term (used on the dashboard)</p>
+                  </div>
+                  <div className="create-course-field">
+                    <label htmlFor="course-end-date" className="create-course-label">
+                      Course end date <span className="create-course-required">*</span>
+                    </label>
+                    <input
+                      id="course-end-date"
+                      type="date"
+                      className="create-course-input"
+                      value={courseEndDate}
+                      onChange={(e) => setCourseEndDate(e.target.value)}
+                      required
+                    />
+                    <p className="create-course-field-subtext">Last day of the term</p>
+                  </div>
                 </div>
 
                 <div className="create-course-field create-course-schedule-section">

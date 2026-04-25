@@ -4,6 +4,18 @@ import AppNav from "../components/AppNav";
 import { isInstructor } from "../utils/userRole";
 import "./ClasslistSettingsPage.css";
 
+const BackArrow = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <path
+      d="M15 18l-6-6 6-6"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
 const getApiBase = () => {
   const host = window.location.hostname;
   if (
@@ -43,10 +55,7 @@ export default function ClasslistSettingsPage() {
 
   const loadRoster = useCallback(async (courseId, base, opts) => {
     const res = await fetch(`${base}/course_roster.php?course_id=${courseId}`, opts);
-    if (res.status === 401) {
-      navigate("/login");
-      return false;
-    }
+    if (res.status === 401) return false;
     if (res.status === 503) {
       const data = await res.json().catch(() => ({}));
       setPageError(
@@ -75,7 +84,8 @@ export default function ClasslistSettingsPage() {
     }
 
     const base = getApiBase();
-    const opts = { credentials: "include" };
+    const ac = new AbortController();
+    const opts = { credentials: "include", signal: ac.signal };
     let cancelled = false;
 
     (async () => {
@@ -87,12 +97,9 @@ export default function ClasslistSettingsPage() {
         fetch(`${base}/me.php`, opts),
       ]);
 
-      if (cancelled) return;
+      if (cancelled || ac.signal.aborted) return;
 
-      if (coursesRes.status === 401 || meRes.status === 401) {
-        navigate("/login");
-        return;
-      }
+      if (coursesRes.status === 401 || meRes.status === 401) return;
 
       if (!meRes.ok) {
         setPageError("Could not load your account.");
@@ -136,11 +143,7 @@ export default function ClasslistSettingsPage() {
         return;
       }
 
-      setCourse({
-        id: matched.id,
-        code: matched.code,
-        title: matched.title,
-      });
+      setCourse(matched);
 
       await loadRoster(matched.id, base, opts);
       if (!cancelled) setLoading(false);
@@ -148,6 +151,7 @@ export default function ClasslistSettingsPage() {
 
     return () => {
       cancelled = true;
+      ac.abort();
     };
   }, [validSlug, normalizedSlug, navigate, loadRoster]);
 
@@ -173,7 +177,7 @@ export default function ClasslistSettingsPage() {
       });
 
       if (res.status === 401) {
-        navigate("/login");
+        setFormError("You are no longer signed in. Please sign in again.");
         return;
       }
 
@@ -203,7 +207,7 @@ export default function ClasslistSettingsPage() {
   if (!validSlug) {
     return (
       <div className="classlist-root">
-        <AppNav userEmail={userEmail} activePage="homepage" />
+        <AppNav />
         <p className="classlist-page-error">Invalid course link.</p>
       </div>
     );
@@ -211,26 +215,16 @@ export default function ClasslistSettingsPage() {
 
   return (
     <div className="classlist-root">
-      <AppNav
-        userEmail={userEmail}
-        activePage="homepage"
-        brandMobileLabel={course?.code || "Classlist"}
-      />
-
+      <AppNav userEmail={userEmail || undefined} />
       <section className="classlist-hero" aria-labelledby="classlist-title">
         <div className="classlist-hero-inner">
           <button
             type="button"
             className="classlist-back"
-            onClick={() =>
-              navigate(
-                course
-                  ? `/course/${normalizedSlug}`
-                  : "/homepage",
-              )
-            }
+            onClick={() => navigate(`/course/${encodeURIComponent(normalizedSlug)}`)}
           >
-            ← Back to course
+            <BackArrow />
+            Back to course
           </button>
           <h1 id="classlist-title" className="classlist-hero-title">
             Classlist settings
@@ -352,3 +346,4 @@ export default function ClasslistSettingsPage() {
     </div>
   );
 }
+

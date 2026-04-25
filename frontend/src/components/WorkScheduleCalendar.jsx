@@ -155,28 +155,53 @@ function parseCsvSchedule(contents) {
   return events
 }
 
+function mapJsonScheduleItem(item) {
+  const label = item.label || item.assignment || item.title || item.name || item.event || item.shift || item.summary || 'Shift'
+  const dateKey = normalizeDate(item.date || item.day || item.datetime || '')
+  if (!dateKey) return null
+  const tag = item.tag || undefined
+  const tagColor = item.tagColor || undefined
+  if (typeof item.startMinutes === 'number') {
+    return { label, date: dateKey, startMinutes: item.startMinutes, endMinutes: typeof item.endMinutes === 'number' ? item.endMinutes : item.startMinutes + 120, ...(tag && { tag }), ...(tagColor && { tagColor }) }
+  }
+  const startMin = parseTimeToMinutes(item.time || item.start || item.start_time || '') ?? 9 * 60
+  const endMin = item.end_time || item.end || item.finish
+    ? (parseTimeToMinutes(item.end_time || item.end || item.finish) ?? startMin + 120)
+    : startMin + 120
+  return { label, date: dateKey, startMinutes: startMin, endMinutes: endMin, ...(tag && { tag }), ...(tagColor && { tagColor }) }
+}
+
+function sanitizeTagPalette(raw) {
+  const empty = { userTags: [], tagColors: {} }
+  if (!raw || typeof raw !== 'object') return empty
+  const userTags = Array.isArray(raw.userTags)
+    ? [...new Set(raw.userTags.map((t) => String(t).trim()).filter(Boolean))].slice(0, 50).map((t) => t.slice(0, 48))
+    : []
+  const tagColors = {}
+  if (raw.tagColors && typeof raw.tagColors === 'object') {
+    for (const [k, v] of Object.entries(raw.tagColors)) {
+      const key = String(k).trim().slice(0, 48)
+      const val = String(v).trim()
+      if (!key || !/^#[0-9A-Fa-f]{3,8}$/.test(val)) continue
+      tagColors[key] = val
+    }
+  }
+  return { userTags, tagColors }
+}
+
 function parseJsonSchedule(contents) {
   try {
     const data = JSON.parse(contents)
-    if (!Array.isArray(data)) return []
-    return data
-      .map(item => {
-        const label = item.label || item.assignment || item.title || item.name || item.event || item.shift || item.summary || 'Shift'
-        const dateKey = normalizeDate(item.date || item.day || item.datetime || '')
-        if (!dateKey) return null
-        const tag = item.tag || undefined
-        const tagColor = item.tagColor || undefined
-        if (typeof item.startMinutes === 'number') {
-          return { label, date: dateKey, startMinutes: item.startMinutes, endMinutes: typeof item.endMinutes === 'number' ? item.endMinutes : item.startMinutes + 120, ...(tag && { tag }), ...(tagColor && { tagColor }) }
-        }
-        const startMin = parseTimeToMinutes(item.time || item.start || item.start_time || '') ?? 9 * 60
-        const endMin = item.end_time || item.end || item.finish
-          ? (parseTimeToMinutes(item.end_time || item.end || item.finish) ?? startMin + 120)
-          : startMin + 120
-        return { label, date: dateKey, startMinutes: startMin, endMinutes: endMin, ...(tag && { tag }), ...(tagColor && { tagColor }) }
-      })
-      .filter(Boolean)
-  } catch { return [] }
+    if (Array.isArray(data)) {
+      return data.map(mapJsonScheduleItem).filter(Boolean)
+    }
+    if (data && typeof data === 'object' && Array.isArray(data.events)) {
+      return data.events.map(mapJsonScheduleItem).filter(Boolean)
+    }
+    return []
+  } catch {
+    return []
+  }
 }
 
 function parseIcsSchedule(contents) {
@@ -201,20 +226,56 @@ function parseIcsSchedule(contents) {
   return events
 }
 
-export function parseScheduleFile(contents, fileType) {
-  switch ((fileType || '').toLowerCase()) {
-    case 'csv': case 'txt': return parseCsvSchedule(contents)
-    case 'json': return parseJsonSchedule(contents)
-    case 'ics': return parseIcsSchedule(contents)
-    default: return []
+/**
+ * Full schedule payload: events plus optional tag registry (custom tags / colors)
+ * so tags created without shifts survive reload (saved with calendar-edits.json).
+ */
+export function parseScheduleStoragePayload(contents, fileType) {
+  const emptyPalette = { userTags: [], tagColors: {} }
+  const ft = (fileType || '').toLowerCase()
+  if (ft === 'json') {
+    try {
+      const data = JSON.parse(contents)
+      if (data && typeof data === 'object' && !Array.isArray(data) && Array.isArray(data.events)) {
+        const events = data.events.map(mapJsonScheduleItem).filter(Boolean)
+        return { events, tagPalette: sanitizeTagPalette(data.tagPalette) }
+      }
+    } catch {
+      /* fall through */
+    }
   }
+  const events = (() => {
+    switch (ft) {
+      case 'csv':
+      case 'txt':
+        return parseCsvSchedule(contents)
+      case 'json':
+        return parseJsonSchedule(contents)
+      case 'ics':
+        return parseIcsSchedule(contents)
+      default:
+        return []
+    }
+  })()
+  return { events, tagPalette: emptyPalette }
+}
+
+export function parseScheduleFile(contents, fileType) {
+  return parseScheduleStoragePayload(contents, fileType).events
 }
 
 // ---------------------------------------------------------------------------
 // Calendar component
 // ---------------------------------------------------------------------------
 
-export default function WorkScheduleCalendar({ events = [], onAddEvent, onDeleteEvent, onRecolorTag }) {
+export default function WorkScheduleCalendar({
+  events = [],
+  tagPalette = { userTags: [], tagColors: {} },
+  onTagPaletteChange,
+  onAddEvent,
+  onDeleteEvent,
+  onRecolorTag,
+}) {
   const [weekOffset, setWeekOffset] = useState(0)
   const hasEvents = events.length > 0
 
@@ -225,15 +286,10 @@ export default function WorkScheduleCalendar({ events = [], onAddEvent, onDelete
   const [addTag, setAddTag] = useState('Work')
   const [showCustomTag, setShowCustomTag] = useState(false)
   const [customTagInput, setCustomTagInput] = useState('')
-  const [userTags, setUserTags] = useState([])
-  const [tagColors, setTagColors] = useState({})
   const [colorPickTag, setColorPickTag] = useState(null)
 
-  useEffect(() => {
-    const map = {}
-    events.forEach(e => { if (e.tagColor && e.tag) map[e.tag] = e.tagColor })
-    if (Object.keys(map).length) setTagColors(prev => ({ ...prev, ...map }))
-  }, [events])
+  const userTags = tagPalette.userTags || []
+  const tagColors = tagPalette.tagColors || {}
 
   const allTags = useMemo(() => {
     const used = new Set(events.map(e => e.tag || 'Work'))
@@ -334,26 +390,27 @@ export default function WorkScheduleCalendar({ events = [], onAddEvent, onDelete
 
   const commitCustomTag = useCallback(() => {
     const name = customTagInput.trim()
-    if (name) {
-      setUserTags(prev => prev.includes(name) ? prev : [...prev, name])
-      setAddTag(name)
-      setShowCustomTag(false)
-      setCustomTagInput('')
-    }
-  }, [customTagInput])
+    if (!name || !onTagPaletteChange) return
+    onTagPaletteChange({
+      userTags: userTags.includes(name) ? userTags : [...userTags, name],
+      tagColors,
+    })
+    setAddTag(name)
+    setShowCustomTag(false)
+    setCustomTagInput('')
+  }, [customTagInput, onTagPaletteChange, userTags, tagColors])
 
   const handleColorPick = useCallback((color) => {
-    if (!colorPickTag) return
-    setTagColors(prev => ({ ...prev, [colorPickTag]: color }))
+    if (!colorPickTag || !onTagPaletteChange) return
+    const nextColors = { ...tagColors, [colorPickTag]: color }
+    onTagPaletteChange({ userTags, tagColors: nextColors })
     if (onRecolorTag) onRecolorTag(colorPickTag, color)
     setColorPickTag(null)
-  }, [colorPickTag, onRecolorTag])
+  }, [colorPickTag, onRecolorTag, onTagPaletteChange, userTags, tagColors])
 
   const addDateLabel = addingForDate
     ? new Date(addingForDate + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
     : ''
-
-  const usedTags = useMemo(() => allTags.filter(t => events.some(e => (e.tag || 'Work') === t)), [allTags, events])
 
   return (
     <section className="work-cal" aria-labelledby="work-cal-title">

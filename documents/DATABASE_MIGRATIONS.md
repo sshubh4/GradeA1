@@ -20,6 +20,7 @@ Run in this order when catching up an old database. Many steps use `ALTER TABLE`
 | 5 | `backend/schema/migrate_add_onboarding.sql` | Onboarding columns + `user_onboarding` |
 | 6 | `backend/schema/course_syllabi.sql` | Table `course_syllabi` |
 | 7 | `backend/schema/migrate_course_roster.sql` | **`course_roster` (instructor classlist)** |
+| 8 | `backend/schema/migrate_student_performance_tracking.sql` | **`daily_stress_checkin` + `student_activity_logs` (My Performance student tracking)** |
 
 **Copy-paste (from repo root; replace `YOUR_USER` / `YOUR_DATABASE`):**
 
@@ -33,6 +34,7 @@ mysql -u YOUR_USER -p YOUR_DATABASE < backend/schema/migrate_course_home.sql
 mysql -u YOUR_USER -p YOUR_DATABASE < backend/schema/migrate_add_onboarding.sql
 mysql -u YOUR_USER -p YOUR_DATABASE < backend/schema/course_syllabi.sql
 mysql -u YOUR_USER -p YOUR_DATABASE < backend/schema/migrate_course_roster.sql
+mysql -u YOUR_USER -p YOUR_DATABASE < backend/schema/migrate_student_performance_tracking.sql
 ```
 
 ---
@@ -44,7 +46,7 @@ Adds `password_reset_token`, `password_reset_expires`, and an index on the token
 - **Run** if the `users` table existed **before** those columns were added.
 - **Skip** if you created `users` from the latest `backend/schema/users.sql` that already includes them.
 
-**On Aptitude/Cattle** (after `deploy-backend.sh`), from `backend/`:
+**On Aptitude/Cattle** (after `scripts/deploy/deploy-backend.sh`), from `backend/`:
 
 ```bash
 mysql -u YOUR_DB_USER -p cse442_2026_spring_team_b_db < scripts/migrate_add_password_reset.sql

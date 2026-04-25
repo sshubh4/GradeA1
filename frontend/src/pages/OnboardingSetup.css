@@ -390,6 +390,17 @@
   line-height: 1.5;
 }
 
+.onboarding-commitments-intro {
+  margin: 0 0 8px;
+  font-size: 0.9375rem;
+  color: #475569;
+}
+
+.onboarding-commitment-row .onboarding-radio-group--wrap {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
 /* Mobile - same navbar (AppNav handles it), content fits */
 @media (max-width: 768px) {
   .onboarding-main {

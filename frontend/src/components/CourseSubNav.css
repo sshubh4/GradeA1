@@ -1,0 +1,63 @@
+/* Full-bleed white strip so the bar spans the viewport; tabs sit in a flex row */
+.course-subnav-shell {
+  width: 100%;
+  max-width: 100%;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  box-sizing: border-box;
+}
+
+.course-home-subnav {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  align-items: stretch;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 12px;
+  box-sizing: border-box;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.course-home-subnav-btn {
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 14px 16px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #6a7282;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+  white-space: nowrap;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+a.course-home-subnav-btn:visited {
+  color: #6a7282;
+}
+
+.course-home-subnav-btn:hover {
+  color: #0f2c59;
+}
+
+.course-home-subnav-btn--active {
+  color: #0f2c59;
+  border-bottom-color: #0f2c59;
+}
+
+a.course-home-subnav-btn.course-home-subnav-btn--active:visited {
+  color: #0f2c59;
+}

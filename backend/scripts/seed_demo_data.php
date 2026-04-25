@@ -49,6 +49,9 @@ function ensure_column_exists($conn, $table, $column, $alter_sql) {
 }
 ensure_column_exists($conn, 'courses', 'instructor_name', 'ALTER TABLE courses ADD COLUMN instructor_name VARCHAR(255) NULL');
 ensure_column_exists($conn, 'deadlines', 'event_kind', "ALTER TABLE deadlines ADD COLUMN event_kind VARCHAR(16) NOT NULL DEFAULT 'assignment'");
+ensure_column_exists($conn, 'courses', 'grading_criteria', 'ALTER TABLE courses ADD COLUMN grading_criteria TEXT NULL');
+ensure_column_exists($conn, 'courses', 'course_start_date', 'ALTER TABLE courses ADD COLUMN course_start_date DATE NULL');
+ensure_column_exists($conn, 'courses', 'course_end_date', 'ALTER TABLE courses ADD COLUMN course_end_date DATE NULL');
 
 // Find user
 if ($email !== null && $email !== '') {
@@ -146,9 +149,12 @@ if ($is_instructor) {
     ];
 }
 
-$stmt = $conn->prepare("INSERT INTO courses (user_id, code, title, instructor_name, next_class, progress) VALUES (?, ?, ?, ?, ?, ?)");
+$default_grading = "40% Homework, 30% Midterm, 30% Final";
+$stmt = $conn->prepare("INSERT INTO courses (user_id, code, title, instructor_name, next_class, progress, grading_criteria, course_start_date, course_end_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
 foreach ($courses as $c) {
-    $stmt->bind_param("issssi", $user_id, $c[0], $c[1], $c[2], $c[3], $c[4]);
+    $start = date('Y-m-d', strtotime('-14 days'));
+    $end = date('Y-m-d', strtotime('+90 days'));
+    $stmt->bind_param("issssisss", $user_id, $c[0], $c[1], $c[2], $c[3], $c[4], $default_grading, $start, $end);
     $stmt->execute();
 }
 $stmt->close();

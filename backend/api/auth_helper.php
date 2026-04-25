@@ -8,12 +8,15 @@ require_once __DIR__ . '/../db_connection.php';
 
 /**
  * Get allowed CORS origin based on request
- * Local dev: http://localhost:5173 | Production: https://aptitude.cse.buffalo.edu
+ * Local dev: http://localhost:5173 | UB: same host as the API (aptitude, cattle, etc.)
  */
 function get_cors_origin() {
     $host = $_SERVER['HTTP_HOST'] ?? '';
     if ($host === 'localhost' || $host === 'localhost:8000' || strpos($host, '127.0.0.1') !== false) {
         return 'http://localhost:5173';
+    }
+    if (strpos($host, 'cse.buffalo.edu') !== false) {
+        return 'https://' . $host;
     }
     return 'https://aptitude.cse.buffalo.edu';
 }
@@ -25,6 +28,9 @@ function get_reset_base_url() {
     $host = $_SERVER['HTTP_HOST'] ?? '';
     if ($host === 'localhost' || $host === 'localhost:8000' || strpos($host, '127.0.0.1') !== false) {
         return 'http://localhost:5173';
+    }
+    if (strpos($host, 'cse.buffalo.edu') !== false) {
+        return 'https://' . $host . '/CSE442/2026-Spring/cse-442b';
     }
     return 'https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442b';
 }
@@ -143,33 +149,40 @@ function clear_auth_token($token) {
 }
 
 /**
- * Set authentication token for a user
- * Stores token in database with expiration time
- * 
+ * Set authentication token for a user.
+ *
+ * Sessions are kept alive until the user clicks Logout, so by default we
+ * store NULL for token_expires (validate_auth_token already treats NULL as
+ * "never expires"). If a caller passes a positive $expires_in_days we still
+ * honour it for backward compatibility.
+ *
  * @param int $user_id User ID
  * @param string $token Authentication token
- * @param int $expires_in_days Number of days until token expires (default: 7)
+ * @param int|null $expires_in_days Optional lifetime in days (null = no expiry)
  * @return bool True if token was set successfully, false otherwise
  */
-function set_auth_token($user_id, $token, $expires_in_days = 7) {
+function set_auth_token($user_id, $token, $expires_in_days = null) {
     $conn = get_db_connection();
     if ($conn === null) {
         return false;
     }
-    
-    $expires = date('Y-m-d H:i:s', strtotime("+{$expires_in_days} days"));
-    
+
+    $expires = null;
+    if ($expires_in_days !== null && (int) $expires_in_days > 0) {
+        $expires = date('Y-m-d H:i:s', strtotime("+{$expires_in_days} days"));
+    }
+
     $stmt = $conn->prepare("UPDATE users SET auth_token = ?, token_expires = ? WHERE id = ?");
     if ($stmt === false) {
         $conn->close();
         return false;
     }
-    
+
     $stmt->bind_param("ssi", $token, $expires, $user_id);
     $success = $stmt->execute();
     $stmt->close();
     $conn->close();
-    
+
     return $success;
 }
 
