@@ -150,6 +150,7 @@ function courses_normalize_course_code_key($code)
 }
 
 $has_next_class = courses_table_has_column($conn, 'next_class');
+$has_term = courses_table_has_column($conn, 'term');
 $has_schedule_days = courses_table_has_column($conn, 'schedule_days');
 $has_schedule_start = courses_table_has_column($conn, 'schedule_start');
 $has_schedule_end = courses_table_has_column($conn, 'schedule_end');
@@ -162,6 +163,9 @@ $has_roster = course_roster_table_exists($conn);
 $has_meeting_schedule_uploaded = courses_table_has_column($conn, 'meeting_schedule_file_uploaded');
 
 $select_parts = ['id', 'code', 'title'];
+if ($has_term) {
+    $select_parts[] = 'term';
+}
 if ($has_next_class) {
     $select_parts[] = 'next_class';
 }
@@ -222,6 +226,9 @@ while ($row = $result->fetch_assoc()) {
         'next' => $next,
         'progress' => (int) $row['progress']
     ];
+    if ($has_term) {
+        $course_payload['term'] = $row['term'] ?? null;
+    }
     if ($has_schedule_days) {
         $course_payload['schedule_days'] = $row['schedule_days'] ?? null;
     }

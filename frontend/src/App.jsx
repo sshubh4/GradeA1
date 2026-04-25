@@ -27,6 +27,11 @@ function App() {
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/homepage" element={<HomePage />} />
+        {/* Student submission from course card: slug in path so HashRouter keeps course context (query alone is unreliable). */}
+        <Route
+          path="/course/:courseSlug/submit/:deadlineId"
+          element={<DeadlineSubmissionPage />}
+        />
         <Route path="/submit-deadline/:deadlineId" element={<DeadlineSubmissionPage />} />
         {/* Full-page views (not nested in course shell — same as old hero buttons next to syllabus) */}
         <Route path="/course/:courseSlug/forum" element={<ForumPage />} />

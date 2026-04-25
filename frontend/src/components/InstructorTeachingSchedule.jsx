@@ -68,7 +68,7 @@ function findNextBlockKey(list) {
 }
 
 function blockKey(b) {
-  return `${b.day}-${b.start}-${b.end}-${b.label}`
+  return `${b.courseId}-${b.day}-${b.start}-${b.end}`
 }
 
 function toMinutes(t) {
@@ -99,10 +99,13 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
 
   const { minMin, maxMin, blocks, officeHint } = useMemo(() => {
     const raw = []
+    const seenSlot = new Set()
     let min = 8 * 60
     let max = 18 * 60
 
-    courses.forEach((c) => {
+    courses.forEach((c, courseIndex) => {
+      const courseId =
+        c.id != null ? String(c.id) : `row-${courseIndex}`
       const daysStr = c.schedule_days
       const start = toMinutes(c.schedule_start)
       const end = toMinutes(c.schedule_end)
@@ -111,7 +114,11 @@ export default function InstructorTeachingSchedule({ courses = [] }) {
       days.forEach((d) => {
         if (!DAY_ORDER.includes(d)) return
         const endClamped = end > start ? end : start + 60
+        const dedupeKey = `${courseId}|${d}|${start}|${endClamped}`
+        if (seenSlot.has(dedupeKey)) return
+        seenSlot.add(dedupeKey)
         raw.push({
+          courseId,
           day: d,
           start,
           end: endClamped,
