@@ -120,6 +120,31 @@ function dailyDotScales(daily) {
   return daily.map((v) => 0.35 + (Math.min(v, max) / max) * 0.65)
 }
 
+/**
+ * Same weights as backend forecast_load_points + forecast_workload_from_row
+ * so UI scores match what we render from `deadlines` (avoids PHP vs browser TZ drift).
+ */
+function stressPointsFromDeadlineForForecast(item) {
+  if (!item) return 0
+  const ek = String(item.event_kind ?? '').toLowerCase()
+  if (ek === 'exam') return 28
+  const t = String(item.title || '').toLowerCase()
+  const examish =
+    t.includes('exam') || t.includes('midterm') || (t.includes('final') && t.includes('exam'))
+  if (!item.event_kind || ek === 'assignment') {
+    if (examish) return 28
+  }
+  const c = String(item.color || '').toLowerCase()
+  if (c === 'green') return 9
+  if (c === 'yellow') return 16
+  return 28
+}
+
+function sumBucketStressPoints(items) {
+  if (!Array.isArray(items) || items.length === 0) return 0
+  return items.reduce((s, it) => s + stressPointsFromDeadlineForForecast(it), 0)
+}
+
 export default function WeeklyStressForecast({ deadlines = [] }) {
   const [open, setOpen] = useState(false)
   const [weekOffset, setWeekOffset] = useState(0)
@@ -162,13 +187,38 @@ export default function WeeklyStressForecast({ deadlines = [] }) {
       .catch(() => setModalDaily(null))
   }, [open, weekOffset])
 
-  // Homepage bar = today’s load only (updates when deadlines refresh or a new calendar day after reload)
-  const tileDayPoints = tileDaily?.[todayIndex] ?? 0
+  const viewedMonday = useMemo(() => mondayForOffset(weekOffset), [weekOffset])
+
+  const weekRangeLabel = useMemo(() => formatWeekRangeLabel(viewedMonday), [viewedMonday])
+  const weeklyDeadlineBuckets = useMemo(
+    () => buildWeeklyDeadlineBuckets(deadlines, viewedMonday),
+    [deadlines, viewedMonday]
+  )
+
+  const thisWeekStartId = (() => {
+    const m = mondayForOffset(0)
+    return `${m.getFullYear()}-${m.getMonth()}-${m.getDate()}`
+  })()
+  const thisWeekBuckets = useMemo(
+    () => buildWeeklyDeadlineBuckets(deadlines, mondayForOffset(0)),
+    [deadlines, thisWeekStartId]
+  )
+  const tileClientDaily = useMemo(
+    () => thisWeekBuckets.map((items) => sumBucketStressPoints(items)),
+    [thisWeekBuckets]
+  )
+  const tileMergedDaily = useMemo(() => {
+    if (!tileDaily || tileDaily.length !== 7) return tileClientDaily
+    return tileClientDaily.map((c, i) => Math.max(c, tileDaily[i] ?? 0))
+  }, [tileDaily, tileClientDaily])
+
+  // Homepage bar: merge API with same deadlines used for the calendar (fixes TZ / query drift)
+  const tileDayPointsFromApi = tileDaily?.[todayIndex] ?? 0
+  const tileDayPointsFromBuckets = tileClientDaily[todayIndex] ?? 0
+  const tileDayPoints = Math.max(tileDayPointsFromApi, tileDayPointsFromBuckets)
   const tileDayPercent = pointsToPercent(tileDayPoints)
   const tileDayLabel = loadLabelFromPercent(tileDayPercent)
   const tileDayBand = loadBandFromPercent(tileDayPercent)
-
-  const viewedMonday = useMemo(() => mondayForOffset(weekOffset), [weekOffset])
 
   useEffect(() => {
     if (open) {
@@ -176,12 +226,20 @@ export default function WeeklyStressForecast({ deadlines = [] }) {
     }
   }, [open])
 
-  const modalDayPoints = useMemo(() => {
+  const modalBucketsClientDaily = useMemo(
+    () => weeklyDeadlineBuckets.map((items) => sumBucketStressPoints(items)),
+    [weeklyDeadlineBuckets]
+  )
+
+  const modalDayPointsFromApi = useMemo(() => {
     if (!open) return 0
     if (modalDaily != null) return modalDaily[modalDayIndex] ?? 0
     if (weekOffset === 0 && tileDaily != null) return tileDaily[modalDayIndex] ?? 0
     return 0
   }, [open, modalDaily, tileDaily, weekOffset, modalDayIndex])
+
+  const modalDayPointsFromBuckets = modalBucketsClientDaily[modalDayIndex] ?? 0
+  const modalDayPoints = Math.max(modalDayPointsFromApi, modalDayPointsFromBuckets)
 
   const modalDayPercent = pointsToPercent(modalDayPoints)
   const modalDayLabel = loadLabelFromPercent(modalDayPercent)
@@ -190,13 +248,11 @@ export default function WeeklyStressForecast({ deadlines = [] }) {
     () => formatDayDateLabel(viewedMonday, modalDayIndex),
     [viewedMonday, modalDayIndex]
   )
-  const modalSummaryReady = !open || modalDaily != null || (weekOffset === 0 && tileDaily != null)
-
-  const weekRangeLabel = useMemo(() => formatWeekRangeLabel(viewedMonday), [viewedMonday])
-  const weeklyDeadlineBuckets = useMemo(
-    () => buildWeeklyDeadlineBuckets(deadlines, viewedMonday),
-    [deadlines, viewedMonday]
-  )
+  const modalSummaryReady =
+    !open ||
+    modalDaily != null ||
+    (weekOffset === 0 && tileDaily != null) ||
+    modalDayPointsFromBuckets > 0
 
   const close = useCallback(() => setOpen(false), [])
 
@@ -205,7 +261,7 @@ export default function WeeklyStressForecast({ deadlines = [] }) {
     setOpen(true)
   }, [])
 
-  const tileScales = useMemo(() => dailyDotScales(tileDaily), [tileDaily])
+  const tileScales = useMemo(() => dailyDotScales(tileMergedDaily), [tileMergedDaily])
 
   useEffect(() => {
     if (!open) return

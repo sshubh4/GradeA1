@@ -40,9 +40,12 @@ if ($conn === null) {
 
 $user_id = (int) $user['id'];
 
-$agg = forecast_user_week_load($conn, $user_id, $week_offset);
+$agg = forecast_user_week_load($conn, $user_id, $week_offset, $user);
+$deadline_signal = ($agg['load'] > 0) || (array_sum($agg['daily']) > 1e-9);
 $onboarding_row = forecast_user_onboarding_row($conn, $user_id);
-if ($onboarding_row !== null) {
+// Blend profile only when this week has real deadline-driven load; otherwise keep 0
+// so the home "Load (today)" bar stays at 0 with nothing due.
+if ($onboarding_row !== null && $deadline_signal) {
     $profile = forecast_onboarding_profile_score($onboarding_row);
     $field_mult = forecast_academic_field_deadline_multiplier($onboarding_row['academic_field'] ?? null);
     $deadline_adj = (int) min(100, max(0, round($agg['load'] * $field_mult)));

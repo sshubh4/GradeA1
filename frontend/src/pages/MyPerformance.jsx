@@ -566,6 +566,14 @@ export default function MyPerformance() {
     typeof summary.completion_rate === 'number' ? summary.completion_rate : 0
   const workloadLevel = summary.workload_level ?? 'Low'
   const stressTrend = summary.stress_trend ?? 'Stable'
+  const workloadBarPct =
+    typeof summary.workload_bar_percent === 'number'
+      ? Math.min(100, Math.max(0, Math.round(summary.workload_bar_percent)))
+      : workloadBarWidth(workloadLevel)
+  const stressBarPct =
+    typeof summary.stress_bar_percent === 'number'
+      ? Math.min(100, Math.max(0, Math.round(summary.stress_bar_percent)))
+      : stressBarWidth(stressTrend)
 
   const weekEnd = addDaysToYmd(weekStart, 6)
   const stressRecorded = !!dailyCheckin && String(dailyCheckin.checkin_date) === String(todayYmd)
@@ -772,7 +780,7 @@ export default function MyPerformance() {
                     <div className="myperf-status-track-ref">
                       <div
                         className="myperf-status-fill-gradient myperf-status-fill-wl"
-                        style={{ width: `${workloadBarWidth(workloadLevel)}%` }}
+                        style={{ width: `${workloadBarPct}%` }}
                       />
                     </div>
                   </div>
@@ -784,7 +792,7 @@ export default function MyPerformance() {
                     <div className="myperf-status-track-ref">
                       <div
                         className="myperf-status-fill-gradient myperf-status-fill-st"
-                        style={{ width: `${stressBarWidth(stressTrend)}%` }}
+                        style={{ width: `${stressBarPct}%` }}
                       />
                     </div>
                   </div>
@@ -1210,7 +1218,7 @@ export default function MyPerformance() {
                 <span className="myperf-load-label">Load:</span>
                 <div className="myperf-load-bar-wrap">
                   <div className="myperf-load-bar">
-                    <div className="myperf-load-fill" style={{ width: `${Math.round(completionRate * 100)}%` }} />
+                    <div className="myperf-load-fill" style={{ width: `${workloadBarPct}%` }} />
                   </div>
                   <div className="myperf-load-labels">
                     <span>Low</span>
@@ -1227,7 +1235,7 @@ export default function MyPerformance() {
                   <span className="myperf-status-label">Overall Workload Level</span>
                   <div className="myperf-status-bar-wrap">
                     <div className="myperf-status-bar">
-                      <div className="myperf-status-fill" style={{ width: `${workloadBarWidth(workloadLevel)}%` }} />
+                      <div className="myperf-status-fill" style={{ width: `${workloadBarPct}%` }} />
                     </div>
                   </div>
                   <span className="myperf-status-value">{workloadLevel}</span>
@@ -1236,7 +1244,7 @@ export default function MyPerformance() {
                   <span className="myperf-status-label">Current Stress Trend</span>
                   <div className="myperf-status-bar-wrap">
                     <div className="myperf-status-bar">
-                      <div className="myperf-status-fill" style={{ width: `${stressBarWidth(stressTrend)}%` }} />
+                      <div className="myperf-status-fill" style={{ width: `${stressBarPct}%` }} />
                     </div>
                   </div>
                   <span className="myperf-status-value">{stressTrend}</span>

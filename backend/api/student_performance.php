@@ -184,10 +184,18 @@ if ($role === 'instructor') {
     }
 
     $completion_rate = $avg_progress > 0 ? min(1.0, max(0.0, $avg_progress / 100.0)) : 0.0;
+    $workload_bar_percent = $upcoming_deadlines_total <= 0
+        ? 0
+        : (int) min(100, max(0, (int) round(($upcoming_deadlines_total / 8) * 100)));
+    $stress_bar_percent = $soon_deadlines_total <= 0
+        ? 0
+        : (int) min(100, max(0, (int) round(($soon_deadlines_total / 3) * 100)));
     $summary = [
         'workload_level' => workload_level_from_deadlines($upcoming_deadlines_total),
         'stress_trend' => stress_trend_from_soon_deadlines($soon_deadlines_total),
         'completion_rate' => $completion_rate,
+        'workload_bar_percent' => $workload_bar_percent,
+        'stress_bar_percent' => $stress_bar_percent,
         'num_students' => $num_students,
         'num_courses' => $num_courses_total,
         'upcoming_deadlines' => $upcoming_deadlines_total
@@ -319,10 +327,18 @@ if ($course_count > 0) {
 
 $completion_rate = $course_count > 0 ? min(1.0, max(0.0, $avg_progress / 100.0)) : 0.0;
 
+$workload_bar_percent = $upcoming_deadlines_total <= 0
+    ? 0
+    : (int) min(100, max(0, (int) round(($upcoming_deadlines_total / 8) * 100)));
+$stress_bar_percent = $soon_deadlines_total <= 0
+    ? 0
+    : (int) min(100, max(0, (int) round(($soon_deadlines_total / 3) * 100)));
 $summary = [
     'workload_level' => workload_level_from_deadlines($upcoming_deadlines_total),
     'stress_trend' => stress_trend_from_soon_deadlines($soon_deadlines_total),
-    'completion_rate' => $completion_rate
+    'completion_rate' => $completion_rate,
+    'workload_bar_percent' => $workload_bar_percent,
+    'stress_bar_percent' => $stress_bar_percent,
 ];
 
 // Per-day load from upcoming deadlines by day-of-week (student course codes)

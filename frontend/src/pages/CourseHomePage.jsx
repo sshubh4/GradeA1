@@ -101,6 +101,22 @@ function toTimePartValue(iso) {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/** US-style display (MM/DD/YYYY) for the native date picker value (YYYY-MM-DD). */
+function formatYmdUs(ymd) {
+  if (!ymd || typeof ymd !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+    return "—";
+  }
+  const [y, m, da] = ymd.split("-").map(Number);
+  const d = new Date(y, m - 1, da);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "2-digit",
+    day: "2-digit",
+    year: "numeric",
+  });
+}
+
 function assignmentRowKey(item) {
   if (item.assignment_source === "instructor") return `ins-${item.id}`;
   return `me-${item.id}`;
@@ -969,12 +985,16 @@ export function CourseAssignmentsOutlet() {
                       </span>
                       <input
                         type="date"
+                        lang="en-US"
                         className="course-home-form-input course-home-form-input--date"
                         value={formDueDate}
                         onChange={(e) => setFormDueDate(e.target.value)}
-                        placeholder="mm/dd/yy"
                         required
                       />
+                      <span className="course-home-form-hint">
+                        <CalendarIcon size={12} /> Calendar picker · shown as{" "}
+                        <strong>{formatYmdUs(formDueDate)}</strong> (MM/DD/YYYY)
+                      </span>
                     </label>
                     <label className="course-home-form-field">
                       <span className="course-home-form-label">
